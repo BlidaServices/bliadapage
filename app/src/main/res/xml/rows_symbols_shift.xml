@@ -32,26 +32,24 @@
             latin:keyboardLayout="@xml/rowkeys_symbols_shift1" />
     </Row>
     <Row
-        latin:keyWidth="10%p"
+        latin:keyWidth="11.11%p"
     >
         <include
             latin:keyboardLayout="@xml/rowkeys_symbols_shift2" />
-        <Key
-            latin:keySpec="\\" />
     </Row>
     <Row
         latin:keyWidth="10%p"
     >
         <Key
             latin:keyStyle="backFromMoreSymbolKeyStyle"
-            latin:keyWidth="14%p" />
+            latin:keyWidth="15%p" />
         <include
             latin:keyXPos="15%p"
             latin:keyboardLayout="@xml/rowkeys_symbols_shift3" />
         <Key
             latin:keyStyle="deleteKeyStyle"
-            latin:keyXPos="86%p"
-            latin:keyWidth="14%p" />
+            latin:keyXPos="85%p"
+            latin:keyWidth="15%p" />
     </Row>
     <Row
         latin:keyWidth="10%p"
