@@ -1042,7 +1042,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private static boolean isOtpInputType(final EditorInfo editorInfo) {
         if (editorInfo == null) return false;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            final String[] hints = editorInfo.getAutofillHints();
+            final String[] hints = editorInfo.autofillHints;
             if (hints != null) {
                 for (final String h : hints) {
                     if (h == null) continue;
@@ -1064,7 +1064,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             // Common OTP field setups
             if (variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
                     || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD) {
-                final CharSequence hint = editorInfo.getHintText();
+                final CharSequence hint = editorInfo.hintText;
                 if (hint != null) {
                     final String h = hint.toString().toLowerCase(java.util.Locale.US);
                     if (h.contains("otp") || h.contains("code") || h.contains("رمز") || h.contains("الرمز")) return true;
