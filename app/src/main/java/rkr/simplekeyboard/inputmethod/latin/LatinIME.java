@@ -475,7 +475,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             final CharSequence text = clip.getItemAt(0).coerceToText(this);
             return text != null && text.length() > 0;
         } catch (final Throwable ignored) {
-            return false;
+            // If we cannot read clipboard state (platform restriction), keep paste enabled.
+            return true;
         }
     }
 
@@ -528,19 +529,25 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     private void selectAllText(final InputConnection ic) {
         try {
-            ic.performContextMenuAction(android.R.id.selectAll);
+            final android.view.inputmethod.ExtractedTextRequest req = new android.view.inputmethod.ExtractedTextRequest();
+            req.hintMaxChars = 200000;
+            req.hintMaxLines = 10000;
+            final android.view.inputmethod.ExtractedText et = ic.getExtractedText(req, 0);
+            if (et != null && et.text != null) {
+                final int len = et.text.length();
+                if (len > 0) {
+                    ic.finishComposingText();
+                    ic.setSelection(0, 0);
+                    ic.setSelection(0, len);
+                    mHasSelection = true;
+                    updateToolbarState();
+                    return;
+                }
+            }
         } catch (final Throwable ignored) {
         }
         try {
-            final android.view.inputmethod.ExtractedTextRequest req = new android.view.inputmethod.ExtractedTextRequest();
-            req.hintMaxChars = 100000;
-            req.hintMaxLines = 10000;
-            final android.view.inputmethod.ExtractedText et = ic.getExtractedText(req, 0);
-            if (et != null && et.text != null && et.text.length() > 0) {
-                ic.setSelection(0, et.text.length());
-                mHasSelection = et.selectionStart != et.selectionEnd || et.text.length() > 0;
-                return;
-            }
+            ic.performContextMenuAction(android.R.id.selectAll);
         } catch (final Throwable ignored) {
         }
         try {
@@ -552,13 +559,18 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             final int afterLen = after == null ? 0 : after.length();
             final int total = beforeLen + selectedLen + afterLen;
             if (total > 0) {
-                ic.performContextMenuAction(android.R.id.selectAll);
+                ic.finishComposingText();
                 ic.setSelection(0, total);
                 mHasSelection = true;
+                updateToolbarState();
+                return;
             }
         } catch (final Throwable t) {
             Log.w(TAG, "Select all fallback failed", t);
         }
+        mHandler.postDelayed(new Runnable() {
+            @Override public void run() { updateToolbarState(); }
+        }, 100);
     }
 
     private void copySelection(final InputConnection ic) {
