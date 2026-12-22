@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="com.blida.keyboard.MainActivity"
+    android:supportsSwitchingToNextInputMethod="false">
+    <!-- One fixed subtype: the keyboard itself switches only between Arabic and English. -->
+    <subtype
+        android:label="@string/subtype_label"
+        android:imeSubtypeLocale="en_US"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="KeyboardLayoutSet=azerty" />
+</input-method>

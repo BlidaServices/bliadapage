@@ -1,0 +1,59 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'com.blida.keyboard'
+    compileSdk 37
+
+    defaultConfig {
+        applicationId "com.blida.keyboard"
+        minSdk 24
+        targetSdk 37
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    def keystorePath = System.getenv("DEBUG_KEYSTORE")
+
+    signingConfigs {
+        releaseFixed {
+            if (keystorePath != null && keystorePath.length() > 0) {
+                storeFile file(keystorePath)
+                storePassword System.getenv("DEBUG_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("DEBUG_KEY_ALIAS")
+                keyPassword System.getenv("DEBUG_KEY_PASSWORD")
+                storeType "PKCS12"
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (keystorePath != null && keystorePath.length() > 0) {
+                signingConfig signingConfigs.releaseFixed
+            }
+        }
+        debug {
+            // Never create a throwaway debug key: use the same configured key only.
+            if (keystorePath != null && keystorePath.length() > 0) {
+                signingConfig signingConfigs.releaseFixed
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+}
+
+dependencies {
+    // Intentionally empty: pure Android framework, no AndroidX/Kotlin/Material libraries.
+}

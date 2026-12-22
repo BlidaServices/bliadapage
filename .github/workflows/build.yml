@@ -1,0 +1,79 @@
+name: Build signed release APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+
+      - name: Decode existing signing key (never generate a new one)
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$DEBUG_KEYSTORE_B64" ]; then
+            echo "::error::DEBUG_KEYSTORE_B64 is missing; refusing to create a new key"
+            exit 1
+          fi
+          echo "$DEBUG_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/blida-release.p12"
+          echo "DEBUG_KEYSTORE=$RUNNER_TEMP/blida-release.p12" >> "$GITHUB_ENV"
+
+      - name: Build signed release
+        env:
+          DEBUG_KEYSTORE_PASSWORD: ${{ secrets.DEBUG_KEYSTORE_PASSWORD }}
+          DEBUG_KEY_ALIAS: ${{ secrets.DEBUG_KEY_ALIAS }}
+          DEBUG_KEY_PASSWORD: ${{ secrets.DEBUG_KEY_PASSWORD }}
+        run: gradle --no-daemon :app:assembleRelease
+
+      - name: Verify size and signing certificate
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          test -f "$APK"
+          SIZE=$(stat -c%s "$APK")
+          echo "APK size: $SIZE bytes"
+          echo "### APK size: $SIZE bytes" >> "$GITHUB_STEP_SUMMARY"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "$APK" | tee "$RUNNER_TEMP/certs.txt"
+          grep -q "SHA-256 digest: 367954338019a918f36227bfaff62a07cb080249d489d9ea40921755c80b3bd7" "$RUNNER_TEMP/certs.txt" \
+            || { echo "::error::Unexpected signer certificate"; exit 1; }
+          if [ "$SIZE" -gt 1000000 ]; then
+            echo "::error::APK exceeded the 1 MB target"
+            exit 1
+          fi
+          cp "$APK" "$RUNNER_TEMP/BlidaKeyboard.apk"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlidaKeyboard-release
+          path: ${{ runner.temp }}/BlidaKeyboard.apk
+
+      - name: Publish latest release APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Blida Keyboard — latest APK
+          prerelease: true
+          make_latest: true
+          files: ${{ runner.temp }}/BlidaKeyboard.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
