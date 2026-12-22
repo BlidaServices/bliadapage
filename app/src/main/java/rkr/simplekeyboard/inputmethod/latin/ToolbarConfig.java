@@ -6,6 +6,8 @@ import android.content.SharedPreferences;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import rkr.simplekeyboard.inputmethod.R;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
