@@ -103,7 +103,7 @@ public class SettingsActivity extends PreferenceActivity {
                     .setNeutralButton("Clear", (dialog, which) -> {
                         rkr.simplekeyboard.inputmethod.latin.CrashLogger.clearLastCrash(this);
                     })
-                    .setNegativeButton(android.R.string.close, null)
+                    .setNegativeButton(android.R.string.cancel, null)
                     .show();
         } catch (final Throwable ignored) {
             // Never block settings on crash display.
