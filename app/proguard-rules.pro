@@ -29,6 +29,4 @@
 -keep class com.sun.activation.** { *; }
 -keep class mailcap.** { *; }
 -keep class mimetypes.** { *; }
--keepresourcefiles META-INF/mailcap
--keepresourcefiles META-INF/mailcap.default
--keepresourcefiles META-INF/mimetypes.default
+
