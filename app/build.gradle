@@ -1,15 +1,15 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace 'com.blida.keyboard'
+    namespace 'rkr.simplekeyboard.inputmethod'
     compileSdk 37
 
     defaultConfig {
-        applicationId "com.blida.keyboard"
-        minSdk 24
-        targetSdk 37
-        versionCode 1
-        versionName "1.0.0"
+        applicationId "rkr.simplekeyboard.inputmethod"
+        minSdkVersion 24
+        targetSdkVersion 37
+        versionCode 152
+        versionName "6.10-blida"
     }
 
     def keystorePath = System.getenv("DEBUG_KEYSTORE")
@@ -36,7 +36,6 @@ android {
             }
         }
         debug {
-            // Never create a throwaway debug key: use the same configured key only.
             if (keystorePath != null && keystorePath.length() > 0) {
                 signingConfig signingConfigs.releaseFixed
             }
@@ -60,5 +59,4 @@ android {
 }
 
 dependencies {
-    // Intentionally empty: pure Android framework, no AndroidX/Kotlin/Material libraries.
 }

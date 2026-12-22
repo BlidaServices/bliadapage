@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="toolbar_copy">Copy</string>
+    <string name="toolbar_paste">Paste</string>
+    <string name="toolbar_cut">Cut</string>
+    <string name="toolbar_select_all">Select all</string>
+    <string name="toolbar_history">Clipboard history</string>
+    <string name="toolbar_theme">Toggle light or dark theme</string>
+    <string name="toolbar_settings">Settings</string>
+    <string name="clipboard_history_title">Clipboard</string>
+    <string name="clipboard_history_empty">Nothing copied yet</string>
+    <string name="clipboard_history_clear">Clear all</string>
+</resources>

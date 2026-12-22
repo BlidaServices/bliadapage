@@ -1,64 +1,40 @@
-# Blida Keyboard
+# Simple Keyboard
 
-لوحة مفاتيح خفيفة جدًا شبيهة بـ Gboard، مكتوبة بالكامل بـ Java على إطار أندرويد فقط، بدون AndroidX ولا Kotlin ولا Material Components ولا أي تبعيات خارجية.
+[![Crowdin](https://d322cqt584bo4o.cloudfront.net/simple-keyboard/localized.svg)](https://crowdin.com/project/simple-keyboard)
 
-**الحجم الحالي: ‎34.3 كيلوبايت فقط** (الـ APK النهائي الموقّع).
+<img src="images/screenshot-0.png"
+      alt="closeup"
+      width="500"/>
+      
+## About
 
-## التحميل
+Features:
+- Small size (<1MB)
+- Adjustable keyboard height for more screen space
+- Number row
+- Swipe space to move pointer
+- Delete swipe
+- Custom theme colors
+- Minimal permissions (only Vibrate)
+- Ads-free
 
-- الرابط المباشر:
-  https://github.com/BlidaServices/bliadapage/releases/download/latest/BlidaKeyboard.apk
-- صفحة الإصدارات:
-  https://github.com/BlidaServices/bliadapage/releases
+Feature it doesn't have and probably will never have:
+- Emojis
+- GIFs
+- Spell checker
+- Swipe typing
 
-## المزايا
+## Downloads
 
-- لغتان فقط: **العربية** و**English** بتخطيط **AZERTY** للاتينية، ولا توجد طريقة لإضافة أي لغة أخرى.
-- أرقام غربية فقط (`0-9`) في اللغتين، والضغط المطول على أي رقم يُدخل الرقم العربي المقابل (`٠-٩`).
-- صف أرقام دائم في الأعلى، وزر `?123` للرموز.
-- الضغط المطول يبدأ بعد **200 مللي ثانية** بدل 300.
-- ارتفاع اللوحة **95%** من الارتفاع الأساسي.
-- تصميم أقرب إلى Gboard: أزرار بيضاء مستديرة بدون حدود ظاهرة، صف أرقام أقصر، زر لغة بأيقونة كرة أرضية، وزخرفة خفيفة للأزرار الخاصة.
-- السحب يمينًا/يسارًا على زر المسافة لتحريك المؤشر.
-- السحب على زر الحذف لحذف الكلمات، والضغط المطول للحذف المتكرر.
-- شريط علوي بأيقونات Material: نسخ، لصق، قص، محفوظات الحافظة، تبديل الوضع الليلي/النهاري، الإعدادات.
-- حافظة محلية: عرض النصوص المنسوخة، لصقها بضغطة، **تثبيت الرسائل المهمة**، وحذف أي عنصر.
-- وضعان فقط: نهاري واحد وليلي واحد.
-- شاشة إعداد عند أول فتح تطلب تفعيل الكيبورد ثم اختياره من قائمة لوحات المفاتيح.
-- لا يطلب أي صلاحية خطرة (حتى `VIBRATE` غير موجود؛ الاهتزاز عبر `performHapticFeedback`).
-- تدوين تلقائي لحرف البداية في الإنجليزية، وزر Shift بثلاث حالات (عادي/حرف كبير/أقفال).
+[<img src="https://f-droid.org/badge/get-it-on.png"
+      alt="Get it on F-Droid"
+      height="80">](https://f-droid.org/packages/rkr.simplekeyboard.inputmethod/)
+[<img src="https://play.google.com/intl/en_us/badges/images/generic/en-play-badge.png"
+      alt="Get it on Google Play"
+      height="80">](https://play.google.com/store/apps/details?id=rkr.simplekeyboard.inputmethod)
 
-## التثبيت
+## Credits
 
-1. ثبّت ملف `BlidaKeyboard.apk`.
-2. افتح تطبيق **Blida Keyboard**؛ ستظهر نافذة لتفعيله. اضغط «فتح الإعدادات» وفعّل **Blida Keyboard**.
-3. ارجع إلى التطبيق؛ ستظهر نافذة لاختياره. اضغط «اختيار الآن» ثم اختر **Blida Keyboard**.
-4. جرّب الكتابة في مربع الاختبار داخل التطبيق.
+Licensed under Apache License Version 2
 
-## البناء
-
-يتم البناء والتوقيع والنشر تلقائيًا عبر GitHub Actions عند كل دفع إلى `main`.
-
-- المستودع: https://github.com/BlidaServices/bliadapage
-- سير العمل: `.github/workflows/build.yml`
-- أمر البناء: `gradle --no-daemon :app:assembleRelease`
-- بصمة شهادة التوقيع (SHA-256):
-  `367954338019a918f36227bfaff62a07cb080249d489d9ea40921755c80b3bd7`
-
-قواعد التطوير والبناء الكاملة موجودة في [`AGENTS.md`](AGENTS.md).
-
-## البنية
-
-```
-app/src/main/java/com/blida/keyboard/
-  KeyboardImeService.java   خدمة لوحة المفاتيح وكل أوامر الإدخال
-  KeyboardView.java         الرسم واللمس: الشريط، الأزرار، النوافذ المنبثقة، الحافظة
-  Layouts.java              تخطيطات العربية والإنجليزية AZERTY والرموز
-  ClipStore.java            محفوظات الحافظة والتثبيت (JSON محلي)
-  Prefs.java                اللغة والثيم (وضع نهاري/ليلي واحد لكل منهما)
-  MainActivity.java         شاشة التفعيل والاختيار والاختبار
-```
-
-## الترخيص
-
-مشروع خاص بالمستخدم؛ الأيقونات من مجموعة Google Material Icons (Apache 2.0).
+This keyboard is based on AOSP LatinIME keyboard. You can get the original source code in https://android.googlesource.com/platform/packages/inputmethods/LatinIME/
