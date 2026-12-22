@@ -948,7 +948,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             labels.add(a.name + "  —  " + (code == null ? "??????" : code) + "  (" + rem + "s)");
         }
         final CharSequence[] items = labels.toArray(new CharSequence[0]);
-        final AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        final AlertDialog.Builder builder = new AlertDialog.Builder(new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert));
         builder.setTitle(R.string.toolbar_otp_title);
         if (items.length == 0) {
             builder.setMessage(R.string.toolbar_otp_empty);
@@ -983,7 +983,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         for (int i = 0; i < items.size(); i++) {
             labels[i] = items.get(i).replace('\n', ' ');
         }
-        final AlertDialog dialog = new AlertDialog.Builder(this)
+        final AlertDialog dialog = new AlertDialog.Builder(new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert))
                 .setTitle(R.string.clipboard_history_title)
                 .setItems(labels, (d, which) -> onTextInput(items.get(which)))
                 .setNeutralButton(R.string.clipboard_history_clear,
