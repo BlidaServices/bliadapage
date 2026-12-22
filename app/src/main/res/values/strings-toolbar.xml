@@ -32,4 +32,11 @@
     <string name="toolbar_otp_invalid">Invalid secret key</string>
     <string name="toolbar_otp_added">Account added</string>
     <string name="toolbar_otp_deleted">Account deleted</string>
+    <string name="toolbar_otp_import">Import accounts</string>
+    <string name="toolbar_otp_import_hint">Import from Ente Auth / Bitwarden / Proton Authenticator / Aegis / otpauth:// JSON or text export.</string>
+    <string name="toolbar_otp_import_failed">Could not import file</string>
+    <string name="toolbar_otp_import_none">No OTP accounts found in file</string>
+    <string name="toolbar_otp_imported">Imported %1$d account(s)</string>
+    <string name="toolbar_otp_manage_accounts">OTP accounts</string>
+    <string name="toolbar_otp_manage_accounts_summary">Add or import OTP accounts (encrypted)</string>
 </resources>

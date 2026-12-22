@@ -56,4 +56,8 @@
         android:key="pref_toolbar_settings"
         android:title="@string/toolbar_settings_title"
         android:summary="@string/toolbar_settings_summary" />
+    <Preference
+        android:key="pref_otp_accounts"
+        android:title="@string/toolbar_otp_manage_accounts"
+        android:summary="@string/toolbar_otp_manage_accounts_summary" />
 </PreferenceScreen>

@@ -57,6 +57,11 @@
             android:label="@string/toolbar_settings_title"
             android:exported="false"
             android:theme="@style/platformSettingsTheme" />
+        <activity
+            android:name=".latin.settings.OtpAccountsActivity"
+            android:label="@string/toolbar_otp_manage_accounts"
+            android:exported="false"
+            android:theme="@style/platformSettingsTheme" />
 
         <receiver
             android:name=".latin.SystemBroadcastReceiver"

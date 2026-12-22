@@ -59,5 +59,16 @@ public final class PreferencesSettingsFragment extends SubScreenFragment {
                 }
             });
         }
+        final Preference otpPref = findPreference("pref_otp_accounts");
+        if (otpPref != null) {
+            otpPref.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+                @Override
+                public boolean onPreferenceClick(final Preference preference) {
+                    final Intent intent = new Intent(getActivity(), OtpAccountsActivity.class);
+                    startActivity(intent);
+                    return true;
+                }
+            });
+        }
     }
 }
