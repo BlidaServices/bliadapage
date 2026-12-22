@@ -2,10 +2,12 @@ package com.blida.keyboard;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Insets;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextPaint;
@@ -14,6 +16,7 @@ import android.util.SparseArray;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.WindowInsets;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -97,6 +100,7 @@ final class KeyboardView extends View {
     private List<Layouts.Row> rows = new ArrayList<>();
     private float toolbarHeight;
     private float rowHeight;
+    private int bottomInset;
 
     private boolean clipboardOpen;
     private List<ClipStore.ClipItem> clipItems = new ArrayList<>();
@@ -194,6 +198,24 @@ final class KeyboardView extends View {
         popupTextPaint.setTextAlign(Paint.Align.CENTER);
         strokePaint.setStyle(Paint.Style.STROKE);
         strokePaint.setStrokeWidth(Math.max(1f, 0.9f * density));
+
+        // On Android 15+ the IME window can extend behind the gesture/navigation bar.
+        // Keep the bottom row above it while still painting the bar area with the board color.
+        setOnApplyWindowInsetsListener((v, insets) -> {
+            int bottom;
+            if (Build.VERSION.SDK_INT >= 30) {
+                Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+                bottom = bars.bottom;
+            } else {
+                bottom = insets.getSystemWindowInsetBottom();
+            }
+            if (bottom != bottomInset) {
+                bottomInset = Math.max(0, bottom);
+                requestLayout();
+                invalidate();
+            }
+            return insets;
+        });
 
         reloadPrefs();
         // Build rows immediately; onSizeChanged() positions them once the window is measured.
@@ -327,7 +349,7 @@ final class KeyboardView extends View {
             return;
         }
         toolbarHeight = 42f * density;
-        float bottomPad = 4f * density;
+        float bottomPad = bottomPad();
         float area = h - toolbarHeight - bottomPad;
         rowHeight = area / rows.size();
 
@@ -363,7 +385,7 @@ final class KeyboardView extends View {
 
         boolean landscape = w > displayH;
         float baseRatio = landscape ? 0.55f : 0.38f;
-        int desired = (int) (displayH * baseRatio * HEIGHT_SCALE);
+        int desired = (int) (displayH * baseRatio * HEIGHT_SCALE) + bottomInset;
 
         int hMode = MeasureSpec.getMode(heightMeasureSpec);
         int h;
@@ -692,7 +714,7 @@ final class KeyboardView extends View {
             return;
         }
         float listTop = listTop();
-        float listBottom = getHeight() - 4f * density;
+        float listBottom = getHeight() - bottomPad();
         if (y < listTop || y > listBottom) {
             return;
         }
@@ -723,9 +745,13 @@ final class KeyboardView extends View {
         return toolbarHeight + 36f * density;
     }
 
+    private float bottomPad() {
+        return 4f * density + bottomInset;
+    }
+
     private float clampPanelScroll(float value) {
         float listTop = listTop();
-        float listH = getHeight() - 4f * density - listTop;
+        float listH = getHeight() - bottomPad() - listTop;
         float contentH = clipItems.size() * 60f * density;
         float max = Math.max(0f, contentH - listH);
         return Math.max(0f, Math.min(max, value));
@@ -964,7 +990,7 @@ final class KeyboardView extends View {
         canvas.drawText("إغلاق", getWidth() - 14f * density, titleBaseline, textPaint);
 
         float listTop = listTop();
-        float listBottom = getHeight() - 4f * density;
+        float listBottom = getHeight() - bottomPad();
         if (clipItems.isEmpty()) {
             textPaint.setColor(colorSubText);
             textPaint.setTextAlign(Paint.Align.CENTER);
