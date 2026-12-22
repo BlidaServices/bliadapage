@@ -90,7 +90,6 @@ final class KeyboardView extends View {
     private final Paint popupPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint popupTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint toolbarBgPaint = new Paint();
-    private final Paint dividerPaint = new Paint();
 
     private boolean dark;
     private boolean arabic;
@@ -296,33 +295,33 @@ final class KeyboardView extends View {
 
     private void applyPalette() {
         if (dark) {
-            colorKeyboardBg = 0xFF101114;
-            colorToolbarBg = 0xFF1B1C1F;
-            colorKeyBg = 0xFF292B2F;
-            colorKeyPressed = 0xFF3E4A5E;
-            colorSpecialBg = 0xFF1F2125;
-            colorSpecialPressed = 0xFF343942;
+            colorKeyboardBg = 0xFF131314;
+            colorToolbarBg = 0xFF131314;
+            colorKeyBg = 0xFF2D2E31;
+            colorKeyPressed = 0xFF3D4E66;
+            colorSpecialBg = 0xFF202124;
+            colorSpecialPressed = 0xFF34363A;
             colorKeyBorder = 0xFF3D4046;
             colorText = 0xFFE8EAED;
             colorSubText = 0xFF9AA0A6;
             colorAccent = 0xFFA8C7FA;
             colorOnAccent = 0xFF0A2A5E;
-            colorPanelCard = 0xFF222428;
-            colorPanelStroke = 0xFF3B3E44;
+            colorPanelCard = 0xFF242528;
+            colorPanelStroke = 0xFF35373B;
             colorPopupBg = 0xFF303237;
-            colorPopupStroke = 0xFF50545C;
+            colorPopupStroke = 0xFF45484E;
             colorToolbarIcon = 0xFFC4C7C5;
             colorToolbarPressed = 0xFF2B3240;
             colorToolbarActive = 0xFF2E3A4D;
         } else {
-            colorKeyboardBg = 0xFFEEF0F4;
-            colorToolbarBg = 0xFFFBFBFD;
+            colorKeyboardBg = 0xFFF1F3F4;
+            colorToolbarBg = 0xFFF1F3F4;
             colorKeyBg = 0xFFFFFFFF;
             colorKeyPressed = 0xFFD3E3FD;
-            colorSpecialBg = 0xFFD9DCE1;
-            colorSpecialPressed = 0xFFB8C4D9;
-            colorKeyBorder = 0xFFD5D8DE;
-            colorText = 0xFF1F1F1F;
+            colorSpecialBg = 0xFFE3E6EA;
+            colorSpecialPressed = 0xFFC9D3E0;
+            colorKeyBorder = 0xFFDADCE0;
+            colorText = 0xFF202124;
             colorSubText = 0xFF5F6368;
             colorAccent = 0xFF0B57D0;
             colorOnAccent = 0xFFFFFFFF;
@@ -351,7 +350,12 @@ final class KeyboardView extends View {
         toolbarHeight = 42f * density;
         float bottomPad = bottomPad();
         float area = h - toolbarHeight - bottomPad;
-        rowHeight = area / rows.size();
+
+        float totalHeightWeight = 0f;
+        for (Layouts.Row row : rows) {
+            totalHeightWeight += row.heightWeight;
+        }
+        float unitHeight = area / totalHeightWeight;
 
         float gapX = 2f * density;
         float gapY = 2.6f * density;
@@ -361,6 +365,8 @@ final class KeyboardView extends View {
 
         float top = toolbarHeight;
         for (Layouts.Row row : rows) {
+            float thisRowHeight = unitHeight * row.heightWeight;
+            rowHeight = thisRowHeight;
             float totalWeight = 0f;
             for (Layouts.Key key : row.keys) {
                 totalWeight += key.weight;
@@ -368,10 +374,10 @@ final class KeyboardView extends View {
             float x = leftPad;
             for (Layouts.Key key : row.keys) {
                 float cellW = available * (key.weight / totalWeight);
-                key.rect.set(x + gapX, top + gapY, x + cellW - gapX, top + rowHeight - gapY);
+                key.rect.set(x + gapX, top + gapY, x + cellW - gapX, top + thisRowHeight - gapY);
                 x += cellW;
             }
-            top += rowHeight;
+            top += thisRowHeight;
         }
     }
 
@@ -787,8 +793,6 @@ final class KeyboardView extends View {
     private void drawToolbar(Canvas canvas) {
         toolbarBgPaint.setColor(colorToolbarBg);
         canvas.drawRect(0, 0, getWidth(), toolbarHeight, toolbarBgPaint);
-        dividerPaint.setColor(colorKeyBorder);
-        canvas.drawRect(0, toolbarHeight - Math.max(1f, density * 0.6f), getWidth(), toolbarHeight, dividerPaint);
 
         float cell = getWidth() / (float) TB_COUNT;
         for (int i = 0; i < TB_COUNT; i++) {
@@ -832,7 +836,8 @@ final class KeyboardView extends View {
     private void drawKeys(Canvas canvas) {
         textPaint.setTextAlign(Paint.Align.CENTER);
         smallPaint.setTextAlign(Paint.Align.CENTER);
-        float radius = 9f * density;
+        // Gboard-style keys are clean filled rounded rectangles with no visible outline.
+        float radius = 6.5f * density;
         for (Layouts.Row row : rows) {
             for (Layouts.Key key : row.keys) {
                 boolean isPressed = touchMode == TOUCH_KEY && pressedKey == key
@@ -856,11 +861,6 @@ final class KeyboardView extends View {
                 fillPaint.setColor(fill);
                 canvas.drawRoundRect(key.rect, radius, radius, fillPaint);
 
-                if (!accentKey) {
-                    strokePaint.setColor(colorKeyBorder);
-                    canvas.drawRoundRect(key.rect, radius, radius, strokePaint);
-                }
-
                 float cx = key.rect.centerX();
                 float cy = key.rect.centerY();
                 if (key.icon != 0) {
@@ -871,7 +871,7 @@ final class KeyboardView extends View {
                     }
                 } else if (key.code == Layouts.CODE_SPACE) {
                     smallPaint.setColor(colorSubText);
-                    smallPaint.setTextSize(12f * scaledDensity);
+                    smallPaint.setTextSize(13f * scaledDensity);
                     String label = arabic ? "العربية" : "English";
                     canvas.drawText(label, cx, baselineFor(smallPaint, cy), smallPaint);
                 } else {
@@ -882,9 +882,9 @@ final class KeyboardView extends View {
                     } else if (key.special) {
                         sizeSp = 16f;
                     } else if (arabic) {
-                        sizeSp = 22f;
+                        sizeSp = 23f;
                     } else {
-                        sizeSp = 20f;
+                        sizeSp = 21f;
                     }
                     textPaint.setTextSize(sizeSp * scaledDensity);
                     textPaint.setTypeface(key.special || arabic ? boldTypeface : regularTypeface);

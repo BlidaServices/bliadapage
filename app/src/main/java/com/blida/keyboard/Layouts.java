@@ -32,6 +32,7 @@ final class Layouts {
 
     static final class Row {
         final List<Key> keys = new ArrayList<>();
+        float heightWeight = 1f;
 
         Row add(Key key) {
             keys.add(key);
@@ -72,6 +73,8 @@ final class Layouts {
 
     private static Row numberRow() {
         Row row = new Row();
+        // Gboard keeps the number row slightly shorter than the letter rows.
+        row.heightWeight = 0.84f;
         for (int i = 0; i < 10; i++) {
             Key key = textKey(WESTERN_DIGITS[i], WESTERN_DIGITS[i]);
             key.alts = new String[]{ARABIC_DIGITS[i]};
@@ -123,7 +126,7 @@ final class Layouts {
         // Bottom row: symbols, language, comma, space, period, enter.
         Row bottom = new Row();
         bottom.add(specialKey(CODE_SYMBOLS, symbols ? "ABC" : "?123", 0, 1.7f));
-        bottom.add(specialKey(CODE_LANGUAGE, arabic ? "EN" : "AR", 0, 1.2f));
+        bottom.add(specialKey(CODE_LANGUAGE, "", R.drawable.ic_language, 1.2f));
 
         Key comma = textKey(arabic ? "،" : ",", arabic ? "،" : ",");
         comma.alts = arabic ? new String[]{"؛"} : new String[]{";", ":"};
