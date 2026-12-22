@@ -10,18 +10,30 @@ adb shell am start -W -a android.settings.INPUT_METHOD_SETTINGS
 sleep 3
 adb shell input tap 400 680
 sleep 3
-snap s1-gboard-settings
-
 ui tap "Languages" exact
 sleep 3
-snap s2-languages
-
 ui tap "Add keyboard" exact
 sleep 3
-snap s3-add
+ui tapdesc "Search for a language" exact
+sleep 2
+adb shell input text Arabic
+sleep 3
+snap s4-search-ar
 
 ui tap "Arabic" exact
 sleep 3
-snap s4-after-ar
+snap s5-after-ar
 
-adb shell dumpsys input_method | grep -iE 'mCurSubtype|subtype' | head -20
+ui tap "Add keyboard" exact
+sleep 3
+ui tapdesc "Search for a language" exact
+sleep 2
+adb shell input text French
+sleep 3
+snap s6-search-fr
+
+ui tap "French" exact
+sleep 3
+snap s7-after-fr
+
+adb shell dumpsys input_method | grep -iE 'mCurSubtype|subtype' | head -30
