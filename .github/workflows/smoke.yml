@@ -45,8 +45,8 @@ jobs:
           disable-animations: true
           script: |
             adb install -r app/build/outputs/apk/release/app-release.apk
-            adb shell ime enable com.blida.keyboard/.KeyboardImeService
-            adb shell ime set com.blida.keyboard/.KeyboardImeService
+            for i in 1 2 3 4 5 6; do adb shell ime enable com.blida.keyboard/.KeyboardImeService && break; sleep 3; done
+            for i in 1 2 3 4 5 6; do adb shell ime set com.blida.keyboard/.KeyboardImeService && break; sleep 3; done
             adb logcat -c
             adb shell am start -W -n com.blida.keyboard/.MainActivity
             sleep 4
