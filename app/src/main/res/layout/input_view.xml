@@ -38,25 +38,25 @@
             android:paddingLeft="8dp"
             android:paddingRight="8dp">
             <ImageButton
+                android:id="@+id/toolbar_select_all"
+                style="@style/KeyboardToolbarButton"
+                android:src="@drawable/ic_material_select_all"
+                android:contentDescription="@string/toolbar_select_all" />
+            <ImageButton
                 android:id="@+id/toolbar_copy"
                 style="@style/KeyboardToolbarButton"
                 android:src="@drawable/ic_material_content_copy"
                 android:contentDescription="@string/toolbar_copy" />
-            <ImageButton
-                android:id="@+id/toolbar_paste"
-                style="@style/KeyboardToolbarButton"
-                android:src="@drawable/ic_material_content_paste"
-                android:contentDescription="@string/toolbar_paste" />
             <ImageButton
                 android:id="@+id/toolbar_cut"
                 style="@style/KeyboardToolbarButton"
                 android:src="@drawable/ic_material_content_cut"
                 android:contentDescription="@string/toolbar_cut" />
             <ImageButton
-                android:id="@+id/toolbar_select_all"
+                android:id="@+id/toolbar_paste"
                 style="@style/KeyboardToolbarButton"
-                android:src="@drawable/ic_material_select_all"
-                android:contentDescription="@string/toolbar_select_all" />
+                android:src="@drawable/ic_material_content_paste"
+                android:contentDescription="@string/toolbar_paste" />
             <ImageButton
                 android:id="@+id/toolbar_history"
                 style="@style/KeyboardToolbarButton"

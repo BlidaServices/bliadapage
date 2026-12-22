@@ -107,6 +107,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     private ClipboardManager mClipboardManager;
     private View mToolbar;
+    private boolean mHasSelection;
     private final ClipboardManager.OnPrimaryClipChangedListener mPrimaryClipListener =
             new ClipboardManager.OnPrimaryClipChangedListener() {
                 @Override
@@ -426,12 +427,55 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             foregroundRes = R.color.key_text_color_lxx_system;
         }
         mToolbar.setBackgroundColor(getResources().getColor(backgroundRes));
+        updateToolbarState();
+    }
+
+    private void updateToolbarState() {
+        if (mToolbar == null) {
+            return;
+        }
+        final int themeId = KeyboardTheme.getKeyboardTheme(this).mThemeId;
+        final int foregroundRes;
+        if (themeId == KeyboardTheme.THEME_ID_DARK || themeId == KeyboardTheme.THEME_ID_DARK_BORDER) {
+            foregroundRes = R.color.key_text_color_lxx_dark;
+        } else if (themeId == KeyboardTheme.THEME_ID_LIGHT
+                || themeId == KeyboardTheme.THEME_ID_LIGHT_BORDER) {
+            foregroundRes = R.color.key_text_color_lxx_light;
+        } else {
+            foregroundRes = R.color.key_text_color_lxx_system;
+        }
         final int foreground = getResources().getColor(foregroundRes);
-        for (final int id : TOOLBAR_BUTTON_IDS) {
-            final View button = mToolbar.findViewById(id);
-            if (button instanceof ImageButton) {
-                ((ImageButton) button).setColorFilter(foreground);
-            }
+        final boolean hasClipboard = hasClipboardText();
+        final boolean hasSelection = mHasSelection;
+        setToolbarButtonState(R.id.toolbar_select_all, true, foreground);
+        setToolbarButtonState(R.id.toolbar_copy, hasSelection, foreground);
+        setToolbarButtonState(R.id.toolbar_cut, hasSelection, foreground);
+        setToolbarButtonState(R.id.toolbar_paste, hasClipboard, foreground);
+        setToolbarButtonState(R.id.toolbar_history, true, foreground);
+    }
+
+    private void setToolbarButtonState(final int id, final boolean enabled, final int foreground) {
+        final View button = mToolbar.findViewById(id);
+        if (button instanceof ImageButton) {
+            button.setEnabled(enabled);
+            button.setClickable(enabled);
+            ((ImageButton) button).setColorFilter(foreground);
+            button.setAlpha(enabled ? 1.0f : 0.35f);
+        }
+    }
+
+    private boolean hasClipboardText() {
+        if (mClipboardManager == null) {
+            return false;
+        }
+        try {
+            if (!mClipboardManager.hasPrimaryClip()) return false;
+            final ClipData clip = mClipboardManager.getPrimaryClip();
+            if (clip == null || clip.getItemCount() == 0) return false;
+            final CharSequence text = clip.getItemAt(0).coerceToText(this);
+            return text != null && text.length() > 0;
+        } catch (final Throwable ignored) {
+            return false;
         }
     }
 
@@ -453,12 +497,17 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         if (ic == null) {
             return;
         }
-        ic.performContextMenuAction(actionId);
+        if (actionId == android.R.id.selectAll) {
+            selectAllText(ic);
+        } else {
+            ic.performContextMenuAction(actionId);
+        }
         if (actionId == android.R.id.copy || actionId == android.R.id.cut) {
             mHandler.postDelayed(new Runnable() {
                 @Override
                 public void run() {
                     recordCurrentClip();
+                    updateToolbarState();
                 }
             }, 150);
         }
@@ -468,11 +517,50 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 if (isInputViewShown()) {
                     mInputLogic.reloadTextCache();
                 }
+                updateToolbarState();
             }
         }, 150);
     }
 
+    private void selectAllText(final InputConnection ic) {
+        // Try standard action first.
+        if (ic.performContextMenuAction(android.R.id.selectAll)) {
+            return;
+        }
+        try {
+            final CharSequence before = ic.getTextBeforeCursor(10000, 0);
+            final CharSequence after = ic.getTextAfterCursor(10000, 0);
+            final CharSequence selected = ic.getSelectedText(0);
+            if (before == null && after == null && selected == null) {
+                return;
+            }
+            final int beforeLen = before == null ? 0 : before.length();
+            final int selectedLen = selected == null ? 0 : selected.length();
+            final int afterLen = after == null ? 0 : after.length();
+            final int total = beforeLen + selectedLen + afterLen;
+            if (total <= 0) {
+                return;
+            }
+            // Best effort: select the range around cursor from extracted text.
+            final android.view.inputmethod.ExtractedTextRequest req = new android.view.inputmethod.ExtractedTextRequest();
+            req.hintMaxChars = 100000;
+            req.hintMaxLines = 10000;
+            final android.view.inputmethod.ExtractedText et = ic.getExtractedText(req, 0);
+            if (et != null && et.text != null) {
+                ic.setSelection(0, et.text.length());
+                return;
+            }
+            ic.setSelection(0, total);
+        } catch (final Throwable t) {
+            Log.w(TAG, "Select all fallback failed", t);
+        }
+    }
+
     private void pasteFromClipboard() {
+        if (!hasClipboardText()) {
+            updateToolbarState();
+            return;
+        }
         recordCurrentClip();
         mInputLogic.mConnection.pasteClipboard();
         mHandler.postDelayed(new Runnable() {
@@ -481,20 +569,24 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 if (isInputViewShown()) {
                     mInputLogic.reloadTextCache();
                 }
+                updateToolbarState();
             }
         }, 150);
     }
 
     private void recordCurrentClip() {
         if (mClipboardManager == null) {
+            updateToolbarState();
             return;
         }
         try {
             if (!mClipboardManager.hasPrimaryClip()) {
+                updateToolbarState();
                 return;
             }
             final ClipData clip = mClipboardManager.getPrimaryClip();
             if (clip == null || clip.getItemCount() == 0) {
+                updateToolbarState();
                 return;
             }
             CharSequence text = clip.getItemAt(0).getText();
@@ -507,6 +599,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         } catch (final Exception ignored) {
             // Clipboard access can be denied while the IME is not focused.
         }
+        updateToolbarState();
     }
 
     private void showClipboardHistory() {
@@ -548,6 +641,15 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         // To ensure that CandidatesView will never be set.
     }
 
+
+    @Override
+    public void onUpdateSelection(final int oldSelStart, final int oldSelEnd,
+            final int newSelStart, final int newSelEnd,
+            final int candidatesStart, final int candidatesEnd) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd);
+        mHasSelection = (newSelStart != newSelEnd);
+        updateToolbarState();
+    }
     @Override
     public void onStartInput(final EditorInfo editorInfo, final boolean restarting) {
         mHandler.onStartInput(editorInfo, restarting);
@@ -578,6 +680,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     void onStartInputInternal(final EditorInfo editorInfo, final boolean restarting) {
         super.onStartInput(editorInfo, restarting);
+        mHasSelection = false;
 
         // If the primary hint language does not match the current subtype language, then try
         // to switch to the primary hint language.
