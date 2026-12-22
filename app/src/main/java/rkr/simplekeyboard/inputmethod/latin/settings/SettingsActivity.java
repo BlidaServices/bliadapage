@@ -96,19 +96,26 @@ public class SettingsActivity extends PreferenceActivity {
         super.onCreate(savedState);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            final View container = (View) getListView().getParent().getParent();
-            // com.android.internal.R.id.prefs_container in
-            // https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/preference_list_content.xml
-            container.setOnApplyWindowInsetsListener((view, windowInsets) -> {
-                android.graphics.Insets insets = windowInsets.getInsets(WindowInsets.Type.systemBars());
-                ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) view.getLayoutParams();
-                mlp.topMargin = insets.top;
-                mlp.leftMargin = insets.left;
-                mlp.bottomMargin = insets.bottom;
-                mlp.rightMargin = insets.right;
-                view.setLayoutParams(mlp);
-                return WindowInsets.CONSUMED;
-            });
+            try {
+                final View container = (View) getListView().getParent().getParent();
+                // com.android.internal.R.id.prefs_container in
+                // https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/preference_list_content.xml
+                container.setOnApplyWindowInsetsListener((view, windowInsets) -> {
+                    android.graphics.Insets insets = windowInsets.getInsets(WindowInsets.Type.systemBars());
+                    final ViewGroup.LayoutParams lp = view.getLayoutParams();
+                    if (lp instanceof ViewGroup.MarginLayoutParams) {
+                        final ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+                        mlp.topMargin = insets.top;
+                        mlp.leftMargin = insets.left;
+                        mlp.bottomMargin = insets.bottom;
+                        mlp.rightMargin = insets.right;
+                        view.setLayoutParams(mlp);
+                    }
+                    return WindowInsets.CONSUMED;
+                });
+            } catch (final Throwable ignored) {
+                // Keep settings usable even if inset adjustment fails on OEM layouts.
+            }
         }
 
         final ActionBar actionBar = getActionBar();

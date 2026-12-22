@@ -294,9 +294,13 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         filter.addAction(AudioManager.RINGER_MODE_CHANGED_ACTION);
         registerReceiver(mRingerModeChangeReceiver, filter);
 
-        mClipboardManager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        if (mClipboardManager != null) {
-            mClipboardManager.addPrimaryClipChangedListener(mPrimaryClipListener);
+        try {
+            mClipboardManager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (mClipboardManager != null) {
+                mClipboardManager.addPrimaryClipChangedListener(mPrimaryClipListener);
+            }
+        } catch (final Throwable t) {
+            Log.w(TAG, "Clipboard listener unavailable", t);
         }
     }
 
@@ -311,8 +315,11 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     @Override
     public void onDestroy() {
-        if (mClipboardManager != null) {
-            mClipboardManager.removePrimaryClipChangedListener(mPrimaryClipListener);
+        try {
+            if (mClipboardManager != null) {
+                mClipboardManager.removePrimaryClipChangedListener(mPrimaryClipListener);
+            }
+        } catch (final Throwable ignored) {
         }
         mSettings.onDestroy();
         unregisterReceiver(mRingerModeChangeReceiver);
@@ -366,17 +373,21 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     }
 
     private void setupToolbar(final View view) {
-        final View toolbar = view.findViewById(R.id.keyboard_toolbar);
-        if (toolbar == null) {
-            return;
-        }
-        mToolbar = toolbar;
-        applyToolbarColors();
-        for (final int id : TOOLBAR_BUTTON_IDS) {
-            final View button = view.findViewById(id);
-            if (button != null) {
-                button.setOnClickListener(mToolbarClickListener);
+        try {
+            final View toolbar = view.findViewById(R.id.keyboard_toolbar);
+            if (toolbar == null) {
+                return;
             }
+            mToolbar = toolbar;
+            applyToolbarColors();
+            for (final int id : TOOLBAR_BUTTON_IDS) {
+                final View button = view.findViewById(id);
+                if (button != null) {
+                    button.setOnClickListener(mToolbarClickListener);
+                }
+            }
+        } catch (final Throwable t) {
+            Log.w(TAG, "Toolbar setup failed; keyboard will continue without toolbar actions", t);
         }
     }
 
@@ -420,8 +431,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             backgroundRes = R.color.background_lxx_system;
             foregroundRes = R.color.key_text_color_lxx_system;
         }
-        mToolbar.setBackgroundColor(getResources().getColor(backgroundRes, getTheme()));
-        final int foreground = getResources().getColor(foregroundRes, getTheme());
+        mToolbar.setBackgroundColor(getResources().getColor(backgroundRes));
+        final int foreground = getResources().getColor(foregroundRes);
         for (final int id : TOOLBAR_BUTTON_IDS) {
             final View button = mToolbar.findViewById(id);
             if (button instanceof ImageButton) {
