@@ -108,6 +108,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private ClipboardManager mClipboardManager;
     private View mToolbar;
     private boolean mHasSelection;
+    private boolean mIsEmailField;
+    private String mLastDdgAlias = "";
     private final ClipboardManager.OnPrimaryClipChangedListener mPrimaryClipListener =
             new ClipboardManager.OnPrimaryClipChangedListener() {
                 @Override
@@ -435,7 +437,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             if (vid == null) continue;
             final View v = group.findViewById(vid);
             if (v == null) continue;
-            if (!item.enabled) {
+            final boolean forceShow = mIsEmailField && ToolbarConfig.ID_EMAIL.equals(item.id);
+            if (!item.enabled && !forceShow) {
                 v.setVisibility(View.GONE);
                 continue;
             }
@@ -699,6 +702,25 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             Toast.makeText(this, R.string.toolbar_ddg_not_set, Toast.LENGTH_SHORT).show();
             return;
         }
+        final InputConnection ic = getCurrentInputConnection();
+        boolean replaceSelection = false;
+        int deleteBefore = 0;
+        if (ic != null && mLastDdgAlias != null && !mLastDdgAlias.isEmpty()) {
+            try {
+                final CharSequence selected = ic.getSelectedText(0);
+                if (selected != null && mLastDdgAlias.contentEquals(selected)) {
+                    replaceSelection = true;
+                } else {
+                    final CharSequence before = ic.getTextBeforeCursor(mLastDdgAlias.length() + 8, 0);
+                    if (before != null && before.toString().endsWith(mLastDdgAlias)) {
+                        deleteBefore = mLastDdgAlias.length();
+                    }
+                }
+            } catch (final Throwable ignored) {
+            }
+        }
+        final boolean doReplaceSelection = replaceSelection;
+        final int doDeleteBefore = deleteBefore;
         Toast.makeText(this, R.string.toolbar_ddg_generating, Toast.LENGTH_SHORT).show();
         new Thread(new Runnable() {
             @Override
@@ -750,7 +772,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     @Override
                     public void run() {
                         if (finalEmail != null) {
-                            onDdgEmailGenerated(finalEmail);
+                            onDdgEmailGenerated(finalEmail, doReplaceSelection, doDeleteBefore);
                         } else {
                             Toast.makeText(LatinIME.this, getString(R.string.toolbar_ddg_failed)
                                     + (finalError != null ? (": " + finalError) : ""), Toast.LENGTH_SHORT).show();
@@ -761,14 +783,25 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }).start();
     }
 
-    private void onDdgEmailGenerated(final String email) {
+    private void onDdgEmailGenerated(final String email, final boolean replaceSelection, final int deleteBefore) {
         final InputConnection ic = getCurrentInputConnection();
         if (ic != null) {
             try {
-                ic.commitText(email, 1);
+                if (replaceSelection) {
+                    // Selection will be replaced by commitText.
+                    ic.commitText(email, 1);
+                } else if (deleteBefore > 0) {
+                    ic.beginBatchEdit();
+                    ic.deleteSurroundingText(deleteBefore, 0);
+                    ic.commitText(email, 1);
+                    ic.endBatchEdit();
+                } else {
+                    ic.commitText(email, 1);
+                }
             } catch (final Throwable ignored) {
             }
         }
+        mLastDdgAlias = email;
         Toast.makeText(this, R.string.toolbar_ddg_generated, Toast.LENGTH_SHORT).show();
         updateToolbarState();
     }
@@ -909,9 +942,21 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         loadKeyboard();
     }
 
+    private static boolean isEmailInputType(final EditorInfo editorInfo) {
+        if (editorInfo == null) return false;
+        final int inputType = editorInfo.inputType;
+        final int klass = inputType & InputType.TYPE_MASK_CLASS;
+        if (klass != InputType.TYPE_CLASS_TEXT) return false;
+        final int variation = inputType & InputType.TYPE_MASK_VARIATION;
+        return variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS;
+    }
+
     void onStartInputInternal(final EditorInfo editorInfo, final boolean restarting) {
         super.onStartInput(editorInfo, restarting);
         mHasSelection = false;
+        mIsEmailField = isEmailInputType(editorInfo);
+        mLastDdgAlias = "";
 
         // If the primary hint language does not match the current subtype language, then try
         // to switch to the primary hint language.
