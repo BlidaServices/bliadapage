@@ -1041,19 +1041,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     private static boolean isOtpInputType(final EditorInfo editorInfo) {
         if (editorInfo == null) return false;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            final String[] hints = editorInfo.autofillHints;
-            if (hints != null) {
-                for (final String h : hints) {
-                    if (h == null) continue;
-                    final String v = h.toLowerCase(java.util.Locale.US);
-                    if (v.contains("onetimecode") || v.contains("one_time_code") || v.contains("otc")
-                            || v.contains("smsotp") || v.contains("sms_otp")) {
-                        return true;
-                    }
-                }
-            }
-        }
         final int inputType = editorInfo.inputType;
         final int klass = inputType & InputType.TYPE_MASK_CLASS;
         final int variation = inputType & InputType.TYPE_MASK_VARIATION;
