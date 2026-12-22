@@ -23,6 +23,8 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.preference.PreferenceActivity;
@@ -44,6 +46,7 @@ public class SettingsActivity extends PreferenceActivity {
     @Override
     protected void onStart() {
         super.onStart();
+        showLastCrashIfAny();
 
         boolean enabled = false;
         try {
@@ -75,6 +78,37 @@ public class SettingsActivity extends PreferenceActivity {
         }
     }
 
+
+    private void showLastCrashIfAny() {
+        try {
+            final String crash = rkr.simplekeyboard.inputmethod.latin.CrashLogger.getLastCrash(this);
+            if (crash == null || crash.isEmpty()) {
+                return;
+            }
+            final android.widget.TextView text = new android.widget.TextView(this);
+            text.setText(crash);
+            text.setTextIsSelectable(true);
+            text.setPadding(32, 24, 32, 24);
+            final android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+            scroll.addView(text);
+            new AlertDialog.Builder(this)
+                    .setTitle("Last crash")
+                    .setView(scroll)
+                    .setPositiveButton("Copy", (dialog, which) -> {
+                        final ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                        if (cm != null) {
+                            cm.setPrimaryClip(ClipData.newPlainText("crash", crash));
+                        }
+                    })
+                    .setNeutralButton("Clear", (dialog, which) -> {
+                        rkr.simplekeyboard.inputmethod.latin.CrashLogger.clearLastCrash(this);
+                    })
+                    .setNegativeButton(android.R.string.close, null)
+                    .show();
+        } catch (final Throwable ignored) {
+            // Never block settings on crash display.
+        }
+    }
     /**
      * Check if this IME is enabled in the system.
      * @return whether this IME is enabled in the system.
