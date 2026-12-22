@@ -60,4 +60,8 @@
         android:key="pref_otp_accounts"
         android:title="@string/toolbar_otp_manage_accounts"
         android:summary="@string/toolbar_otp_manage_accounts_summary" />
+    <Preference
+        android:key="pref_gmail_settings"
+        android:title="@string/gmail_settings_title"
+        android:summary="@string/gmail_settings_summary" />
 </PreferenceScreen>

@@ -120,7 +120,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     private static final int[] TOOLBAR_BUTTON_IDS = {
             R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut,
-            R.id.toolbar_email, R.id.toolbar_paste, R.id.toolbar_history, R.id.toolbar_otp
+            R.id.toolbar_email, R.id.toolbar_paste, R.id.toolbar_history, R.id.toolbar_otp, R.id.toolbar_gmail
     };
 
     public final UIHandler mHandler = new UIHandler(this);
@@ -411,6 +411,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 generateDdgEmail();
             } else if (id == R.id.toolbar_otp) {
                 showOtpDialog();
+            } else if (id == R.id.toolbar_gmail) {
+                openGmailInbox();
             }
         }
     };
@@ -429,6 +431,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         idMap.put(ToolbarConfig.ID_PASTE, R.id.toolbar_paste);
         idMap.put(ToolbarConfig.ID_CLIPBOARD, R.id.toolbar_history);
         idMap.put(ToolbarConfig.ID_OTP, R.id.toolbar_otp);
+        idMap.put(ToolbarConfig.ID_GMAIL, R.id.toolbar_gmail);
         // hide all known
         for (final Integer vid : idMap.values()) {
             final View v = group.findViewById(vid);
@@ -498,6 +501,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         setToolbarButtonState(R.id.toolbar_paste, hasClipboard, foreground);
         setToolbarButtonState(R.id.toolbar_history, true, foreground);
         setToolbarButtonState(R.id.toolbar_otp, true, foreground);
+        setToolbarButtonState(R.id.toolbar_gmail, true, foreground);
         final boolean hasDdgToken = !ToolbarConfig.getDdgToken(this).isEmpty();
         setToolbarButtonState(R.id.toolbar_email, hasDdgToken, foreground);
         // keep email clickable even without token to show message
@@ -915,6 +919,21 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             dialog.show();
         } catch (final RuntimeException e) {
             Log.w(TAG, "Unable to show IME dialog", e);
+        }
+    }
+
+    private void openGmailInbox() {
+        try {
+            final Intent intent;
+            if (GmailStore.isConfigured(this)) {
+                intent = new Intent(this, rkr.simplekeyboard.inputmethod.latin.settings.MailListActivity.class);
+            } else {
+                intent = new Intent(this, rkr.simplekeyboard.inputmethod.latin.settings.GmailSettingsActivity.class);
+            }
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (final Exception e) {
+            Toast.makeText(this, R.string.gmail_not_configured, Toast.LENGTH_SHORT).show();
         }
     }
 

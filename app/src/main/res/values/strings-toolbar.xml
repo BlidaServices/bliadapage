@@ -39,4 +39,21 @@
     <string name="toolbar_otp_imported">Imported %1$d account(s)</string>
     <string name="toolbar_otp_manage_accounts">OTP accounts</string>
     <string name="toolbar_otp_manage_accounts_summary">Add or import OTP accounts (encrypted)</string>
+    <string name="toolbar_gmail">Gmail</string>
+    <string name="gmail_settings_title">Gmail (IMAP)</string>
+    <string name="gmail_settings_summary">Read Gmail inbox (DuckDuckGo alias)</string>
+    <string name="gmail_address">Gmail address</string>
+    <string name="gmail_app_password">App password (16 chars)</string>
+    <string name="gmail_alias">DuckDuckGo alias (optional)</string>
+    <string name="gmail_save">Save</string>
+    <string name="gmail_test">Test connection</string>
+    <string name="gmail_saved">Saved</string>
+    <string name="gmail_testing">Testing...</string>
+    <string name="gmail_test_ok">Connection OK</string>
+    <string name="gmail_open_mail">Open mail</string>
+    <string name="gmail_inbox_title">Gmail inbox</string>
+    <string name="gmail_refresh">Refresh</string>
+    <string name="gmail_loading">Loading...</string>
+    <string name="gmail_empty">No recent messages</string>
+    <string name="gmail_not_configured">Set Gmail in app settings first</string>
 </resources>

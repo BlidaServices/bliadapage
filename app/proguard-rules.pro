@@ -19,4 +19,16 @@
 -keep class rkr.simplekeyboard.inputmethod.R
 -keep class rkr.simplekeyboard.inputmethod.latin.settings.SettingsFragment
 -keep class rkr.simplekeyboard.inputmethod.latin.settings.LanguagesSettingsFragment
--keep class rkr.simplekeyboard.inputmethod.latin.settings.SingleLanguageSettingsFragment
+-keep class rkr.simplekeyboard.inputmethod.latin.settings.SingleLanguageSettingsFragment# JavaMail (android-mail)
+-dontwarn javax.activation.**
+-dontwarn java.awt.**
+-dontwarn javax.security.sasl.**
+-keep class com.sun.mail.** { *; }
+-keep class javax.mail.** { *; }
+-keep class javax.activation.** { *; }
+-keep class com.sun.activation.** { *; }
+-keep class mailcap.** { *; }
+-keep class mimetypes.** { *; }
+-keepresourcefiles META-INF/mailcap
+-keepresourcefiles META-INF/mailcap.default
+-keepresourcefiles META-INF/mimetypes.default

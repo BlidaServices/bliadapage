@@ -70,5 +70,16 @@ public final class PreferencesSettingsFragment extends SubScreenFragment {
                 }
             });
         }
+        final Preference gmailPref = findPreference("pref_gmail_settings");
+        if (gmailPref != null) {
+            gmailPref.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+                @Override
+                public boolean onPreferenceClick(final Preference preference) {
+                    final Intent intent = new Intent(getActivity(), GmailSettingsActivity.class);
+                    startActivity(intent);
+                    return true;
+                }
+            });
+        }
     }
 }

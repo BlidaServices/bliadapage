@@ -73,6 +73,11 @@
                 style="@style/KeyboardToolbarButton"
                 android:src="@drawable/ic_material_otp"
                 android:contentDescription="@string/toolbar_otp" />
+            <ImageButton
+                android:id="@+id/toolbar_gmail"
+                style="@style/KeyboardToolbarButton"
+                android:src="@drawable/ic_material_inbox"
+                android:contentDescription="@string/toolbar_gmail" />
         </LinearLayout>
         <rkr.simplekeyboard.inputmethod.keyboard.MainKeyboardView
             android:id="@+id/keyboard_view"
