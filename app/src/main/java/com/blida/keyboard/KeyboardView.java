@@ -75,6 +75,8 @@ final class KeyboardView extends View {
     private final Listener listener;
     private final float density;
     private final float scaledDensity;
+    private final Typeface regularTypeface = Typeface.create("sans-serif", Typeface.NORMAL);
+    private final Typeface boldTypeface = Typeface.create("sans-serif", Typeface.BOLD);
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final SparseArray<Drawable> iconCache = new SparseArray<>();
 
@@ -184,16 +186,18 @@ final class KeyboardView extends View {
         setFocusable(true);
         setClickable(true);
 
-        textPaint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        textPaint.setTypeface(regularTypeface);
         textPaint.setTextAlign(Paint.Align.CENTER);
-        smallPaint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        smallPaint.setTypeface(regularTypeface);
         smallPaint.setTextAlign(Paint.Align.CENTER);
-        popupTextPaint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        popupTextPaint.setTypeface(regularTypeface);
         popupTextPaint.setTextAlign(Paint.Align.CENTER);
         strokePaint.setStyle(Paint.Style.STROKE);
         strokePaint.setStrokeWidth(Math.max(1f, 0.9f * density));
 
         reloadPrefs();
+        // Build rows immediately; onSizeChanged() positions them once the window is measured.
+        rebuildLayout();
     }
 
     // ---------------------------------------------------------------------
@@ -857,8 +861,7 @@ final class KeyboardView extends View {
                         sizeSp = 20f;
                     }
                     textPaint.setTextSize(sizeSp * scaledDensity);
-                    textPaint.setTypeface(Typeface.create("sans-serif",
-                            key.special || arabic ? Typeface.BOLD : Typeface.NORMAL));
+                    textPaint.setTypeface(key.special || arabic ? boldTypeface : regularTypeface);
                     canvas.drawText(key.label, cx, baselineFor(textPaint, cy), textPaint);
                 }
             }
@@ -938,7 +941,7 @@ final class KeyboardView extends View {
 
             popupTextPaint.setColor(selected ? colorOnAccent : colorText);
             popupTextPaint.setTextSize((items.length > 1 ? 19f : 22f) * scaledDensity);
-            popupTextPaint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+            popupTextPaint.setTypeface(regularTypeface);
             canvas.drawText(items[i], r.centerX(), baselineFor(popupTextPaint, r.centerY()), popupTextPaint);
         }
     }
@@ -950,14 +953,14 @@ final class KeyboardView extends View {
         textPaint.setColor(colorText);
         textPaint.setTextAlign(Paint.Align.LEFT);
         textPaint.setTextSize(16f * scaledDensity);
-        textPaint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        textPaint.setTypeface(boldTypeface);
         float titleBaseline = baselineFor(textPaint, (headerTop + headerBottom) * 0.5f);
         canvas.drawText("الحافظة", 14f * density, titleBaseline, textPaint);
 
         textPaint.setColor(colorAccent);
         textPaint.setTextAlign(Paint.Align.RIGHT);
         textPaint.setTextSize(14f * scaledDensity);
-        textPaint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        textPaint.setTypeface(boldTypeface);
         canvas.drawText("إغلاق", getWidth() - 14f * density, titleBaseline, textPaint);
 
         float listTop = listTop();
@@ -966,7 +969,7 @@ final class KeyboardView extends View {
             textPaint.setColor(colorSubText);
             textPaint.setTextAlign(Paint.Align.CENTER);
             textPaint.setTextSize(15f * scaledDensity);
-            textPaint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+            textPaint.setTypeface(regularTypeface);
             canvas.drawText("لا يوجد نص منسوخ بعد", getWidth() * 0.5f,
                     (listTop + listBottom) * 0.5f, textPaint);
             return;
@@ -995,7 +998,7 @@ final class KeyboardView extends View {
             textPaint.setColor(colorText);
             textPaint.setTextAlign(Paint.Align.LEFT);
             textPaint.setTextSize(15.5f * scaledDensity);
-            textPaint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+            textPaint.setTypeface(regularTypeface);
             CharSequence shown = TextUtils.ellipsize(item.text, textPaint, avail, TextUtils.TruncateAt.END);
             canvas.drawText(shown.toString(), textLeft, baselineFor(textPaint, card.centerY()), textPaint);
 
