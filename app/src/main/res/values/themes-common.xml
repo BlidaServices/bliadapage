@@ -72,4 +72,14 @@
         name="MainKeyboardView"
         parent="KeyboardView" />
     <style name="MoreKeysKeyboardView" />
+    <style name="KeyboardToolbarButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+        <item name="android:scaleType">centerInside</item>
+        <item name="android:padding">10dp</item>
+        <item name="android:focusable">false</item>
+        <item name="android:clickable">true</item>
+    </style>
 </resources>
