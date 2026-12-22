@@ -57,6 +57,16 @@ jobs:
             sleep 4
             adb shell dumpsys input_method | grep -E 'mInputShown|mCurMethodId|mShowRequested' || true
             adb exec-out screencap -p > "$RUNNER_TEMP/02-keyboard-en.png"
+            # Pixel 6 in this workflow: 1080x2400. Bottom row language key / toolbar history / theme.
+            adb shell input tap 239 2115
+            sleep 2
+            adb exec-out screencap -p > "$RUNNER_TEMP/03-keyboard-ar.png"
+            adb shell input tap 630 1462
+            sleep 2
+            adb exec-out screencap -p > "$RUNNER_TEMP/04-clipboard-empty.png"
+            adb shell input tap 810 1462
+            sleep 2
+            adb exec-out screencap -p > "$RUNNER_TEMP/05-dark-clipboard.png"
             ! adb logcat -d -s AndroidRuntime:E | grep -q "FATAL EXCEPTION"
             echo "No AndroidRuntime fatal exception"
       - name: Upload screenshots
