@@ -325,7 +325,7 @@ public final class SubtypeLocaleUtils {
         }
         if (subtypes.size() == 0) {
             // there needs to be at least one default subtype
-            subtypes.add(getSubtypes(LOCALE_ENGLISH_UNITED_STATES, resources).get(0));
+            subtypes.add(getSubtypes(LOCALE_FRENCH, resources).get(0));
         }
         return subtypes;
     }
