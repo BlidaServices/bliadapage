@@ -708,8 +708,17 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     }
 
     public void switchToNextSubtype() {
-        final IBinder token = getWindow().getWindow().getAttributes().token;
+        final IBinder token = getKeyboardToken();
         mRichImm.switchToNextInputMethod(token, !shouldSwitchToOtherInputMethods(token));
+    }
+
+    private IBinder getKeyboardToken() {
+        final android.view.Window window = getWindow() != null ? getWindow().getWindow() : null;
+        if (window != null && window.getAttributes() != null && window.getAttributes().token != null) {
+            return window.getAttributes().token;
+        }
+        final View inputView = mKeyboardSwitcher.getMainKeyboardView();
+        return inputView != null ? inputView.getWindowToken() : null;
     }
 
     // TODO: Instead of checking for alphabetic keyboard here, separate keycodes for
@@ -914,7 +923,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             return true;
         }
 
-        final IBinder token = getWindow().getWindow().getAttributes().token;
+        final IBinder token = getKeyboardToken();
         if (token == null) {
             return false;
         }

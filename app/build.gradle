@@ -8,8 +8,8 @@ android {
         applicationId "rkr.simplekeyboard.inputmethod"
         minSdkVersion 24
         targetSdkVersion 37
-        versionCode 153
-        versionName "6.10-blida2"
+        versionCode 154
+        versionName "6.10-blida3"
     }
 
     def keystorePath = System.getenv("DEBUG_KEYSTORE")
