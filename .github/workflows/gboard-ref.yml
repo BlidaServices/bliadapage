@@ -24,27 +24,27 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -prop persist.sys.locale=ar-SA
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            adb shell pm list packages | grep -iE 'inputmethod|gboard' || true
-            adb shell getprop persist.sys.locale || true
-            adb shell getprop ro.product.locale || true
             adb shell ime list -a -s || true
             adb shell ime enable com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME || true
             adb shell ime set com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME || true
             adb shell am start -W -a android.settings.SETTINGS
             sleep 4
-            adb exec-out screencap -p > "$RUNNER_TEMP/settings.png"
-            adb shell uiautomator dump /sdcard/window.xml
-            adb pull /sdcard/window.xml "$RUNNER_TEMP/window.xml"
-            cat "$RUNNER_TEMP/window.xml"
-            adb shell input tap $(python3 -c 'import re,os,xml.etree.ElementTree as ET; r=ET.parse(os.environ["RUNNER_TEMP"]+"/window.xml").getroot(); ns=[n for n in r.iter("node") if n.attrib.get("class","").endswith("EditText") or "search" in n.attrib.get("resource-id","").lower()]; b=[n.attrib["bounds"] for n in ns if n.attrib.get("class","").endswith("EditText")][0]; x1,y1,x2,y2=map(int,re.findall(r"\d+",b)); print((x1+x2)//2,(y1+y2)//2)')
+            adb shell input tap 540 660
             sleep 4
             adb shell dumpsys input_method | grep -E 'mCurMethodId|mCurSubtype|mInputShown' || true
-            adb exec-out screencap -p > "$RUNNER_TEMP/gboard-ar.png"
-            adb shell ime list -s || true
+            adb exec-out screencap -p > "$RUNNER_TEMP/gboard-en.png"
+            adb shell am start -W -n com.google.android.inputmethod.latin/com.android.inputmethod.latin.settings.SettingsActivity || true
+            sleep 4
+            adb exec-out screencap -p > "$RUNNER_TEMP/gboard-settings.png"
+            adb shell uiautomator dump /sdcard/window.xml || true
+            adb pull /sdcard/window.xml "$RUNNER_TEMP/window.xml" || true
+            cat "$RUNNER_TEMP/window.xml" 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: gboard-reference
-          path: ${{ runner.temp }}/*.png
+          path: |
+            ${{ runner.temp }}/*.png
+            ${{ runner.temp }}/window.xml
