@@ -491,7 +491,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         final int foreground = getResources().getColor(foregroundRes);
         final boolean hasClipboard = hasClipboardText();
         final boolean hasSelection = mHasSelection;
-        setToolbarButtonState(R.id.toolbar_select_all, true, foreground);
+        final boolean hasText = hasAnyInputText();
+        setToolbarButtonState(R.id.toolbar_select_all, hasText, foreground);
         setToolbarButtonState(R.id.toolbar_copy, hasSelection, foreground);
         setToolbarButtonState(R.id.toolbar_cut, hasSelection, foreground);
         setToolbarButtonState(R.id.toolbar_paste, hasClipboard, foreground);
@@ -516,6 +517,27 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             ((ImageButton) button).setColorFilter(foreground);
             button.setAlpha(enabled ? 1.0f : 0.35f);
         }
+    }
+
+    private boolean hasAnyInputText() {
+        final InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return false;
+        try {
+            final CharSequence before = ic.getTextBeforeCursor(1, 0);
+            if (before != null && before.length() > 0) return true;
+            final CharSequence after = ic.getTextAfterCursor(1, 0);
+            if (after != null && after.length() > 0) return true;
+            final CharSequence selected = ic.getSelectedText(0);
+            if (selected != null && selected.length() > 0) return true;
+            // Fallback: some editors return null; try extracted text
+            final android.view.inputmethod.ExtractedTextRequest req = new android.view.inputmethod.ExtractedTextRequest();
+            req.hintMaxChars = 1;
+            req.hintMaxLines = 1;
+            final android.view.inputmethod.ExtractedText et = ic.getExtractedText(req, 0);
+            if (et != null && et.text != null && et.text.length() > 0) return true;
+        } catch (final Throwable ignored) {
+        }
+        return false;
     }
 
     private boolean hasClipboardText() {
