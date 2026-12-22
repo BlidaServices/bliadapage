@@ -21,8 +21,9 @@
 <merge
     xmlns:latin="http://schemas.android.com/apk/res-auto"
 >
+    <!-- U+2713: "✓" CHECK MARK -->
     <Key
-        latin:keySpec="\\" />
+        latin:keySpec="&#x2713;" />
     <!-- U+00A9: "©" COPYRIGHT SIGN -->
     <Key
         latin:keySpec="&#x00A9;" />

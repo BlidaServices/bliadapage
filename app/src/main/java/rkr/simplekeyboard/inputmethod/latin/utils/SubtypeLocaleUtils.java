@@ -126,87 +126,9 @@ public final class SubtypeLocaleUtils {
     private static final String LOCALE_VIETNAMESE = "vi";
     private static final String LOCALE_ZULU = "zu";
 
-    private static final String[] sSupportedLocales = new String[] {
-            LOCALE_ENGLISH_UNITED_STATES,
-            LOCALE_ENGLISH_GREAT_BRITAIN,
-            LOCALE_AFRIKAANS,
-            LOCALE_ARABIC,
-            LOCALE_AZERBAIJANI_AZERBAIJAN,
-            LOCALE_BELARUSIAN_BELARUS,
-            LOCALE_BULGARIAN,
-            LOCALE_BENGALI_BANGLADESH,
-            LOCALE_BENGALI_INDIA,
-            LOCALE_CATALAN,
-            LOCALE_CZECH,
-            LOCALE_DANISH,
-            LOCALE_GERMAN,
-            LOCALE_GERMAN_SWITZERLAND,
-            LOCALE_GREEK,
-            LOCALE_ENGLISH_INDIA,
-            LOCALE_ESPERANTO,
-            LOCALE_SPANISH,
-            LOCALE_SPANISH_UNITED_STATES,
-            LOCALE_SPANISH_LATIN_AMERICA,
-            LOCALE_ESTONIAN_ESTONIA,
-            LOCALE_BASQUE_SPAIN,
-            LOCALE_PERSIAN,
-            LOCALE_FINNISH,
+        private static final String[] sSupportedLocales = new String[] {
             LOCALE_FRENCH,
-            LOCALE_FRENCH_CANADA,
-            LOCALE_FRENCH_SWITZERLAND,
-            LOCALE_GALICIAN_SPAIN,
-            LOCALE_HINDI,
-            LOCALE_CROATIAN,
-            LOCALE_HUNGARIAN,
-            LOCALE_ARMENIAN_ARMENIA,
-            LOCALE_INDONESIAN_1,
-            LOCALE_INDONESIAN_2,
-            LOCALE_ICELANDIC,
-            LOCALE_ITALIAN,
-            LOCALE_ITALIAN_SWITZERLAND,
-            LOCALE_HEBREW_1,
-            LOCALE_HEBREW_2,
-            LOCALE_GEORGIAN_GEORGIA,
-            LOCALE_KAZAKH,
-            LOCALE_KHMER_CAMBODIA,
-            LOCALE_KANNADA_INDIA,
-            LOCALE_KYRGYZ,
-            LOCALE_LAO_LAOS,
-            LOCALE_LITHUANIAN,
-            LOCALE_LATVIAN,
-            LOCALE_MACEDONIAN,
-            LOCALE_MALAYALAM_INDIA,
-            LOCALE_MONGOLIAN_MONGOLIA,
-            LOCALE_MARATHI_INDIA,
-            LOCALE_MALAY_MALAYSIA,
-            LOCALE_NORWEGIAN_BOKMAL,
-            LOCALE_NEPALI_NEPAL,
-            LOCALE_DUTCH,
-            LOCALE_DUTCH_BELGIUM,
-            LOCALE_POLISH,
-            LOCALE_PORTUGUESE_BRAZIL,
-            LOCALE_PORTUGUESE_PORTUGAL,
-            LOCALE_ROMANIAN,
-            LOCALE_RUSSIAN,
-            LOCALE_SAKHA,
-            LOCALE_SLOVAK,
-            LOCALE_SLOVENIAN,
-            LOCALE_SERBIAN,
-            LOCALE_SERBIAN_LATIN,
-            LOCALE_SWEDISH,
-            LOCALE_SWAHILI,
-            LOCALE_TAMIL_INDIA,
-            LOCALE_TAMIL_SINGAPORE,
-            LOCALE_TELUGU_INDIA,
-            LOCALE_TAJIK,
-            LOCALE_THAI,
-            LOCALE_TAGALOG,
-            LOCALE_TURKISH,
-            LOCALE_UKRAINIAN,
-            LOCALE_URDU,
-            LOCALE_UZBEK_UZBEKISTAN,
-            LOCALE_VIETNAMESE,
-            LOCALE_ZULU
+            LOCALE_ARABIC,
     };
 
     /**
@@ -303,28 +225,16 @@ public final class SubtypeLocaleUtils {
      * @return the default list of subtypes based on the system's languages.
      */
     public static List<Subtype> getDefaultSubtypes(final Resources resources) {
-        final ArrayList<Locale> supportedLocales = new ArrayList<>(sSupportedLocales.length);
-        for (final String localeString : sSupportedLocales) {
-            supportedLocales.add(LocaleUtils.constructLocaleFromString(localeString));
-        }
-
-        final List<Locale> systemLocales = LocaleUtils.getSystemLocales();
-
         final ArrayList<Subtype> subtypes = new ArrayList<>();
-        final HashSet<Locale> addedLocales = new HashSet<>();
-        for (final Locale systemLocale : systemLocales) {
-            final Locale bestLocale = LocaleUtils.findBestLocale(systemLocale, supportedLocales);
-            if (bestLocale != null && !addedLocales.contains(bestLocale)) {
-                addedLocales.add(bestLocale);
-                final String bestLocaleString = LocaleUtils.getLocaleString(bestLocale);
-                final Subtype bestSubtype = getDefaultSubtype(bestLocaleString, resources);
-                if (bestSubtype != null) {
-                    subtypes.add(bestSubtype);
-                }
-            }
+        final Subtype french = getDefaultSubtype(LOCALE_FRENCH, resources);
+        final Subtype arabic = getDefaultSubtype(LOCALE_ARABIC, resources);
+        if (french != null) {
+            subtypes.add(french);
         }
-        if (subtypes.size() == 0) {
-            // there needs to be at least one default subtype
+        if (arabic != null) {
+            subtypes.add(arabic);
+        }
+        if (subtypes.isEmpty()) {
             subtypes.add(getSubtypes(LOCALE_FRENCH, resources).get(0));
         }
         return subtypes;

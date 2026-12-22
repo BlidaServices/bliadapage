@@ -35,8 +35,9 @@
         latin:keyWidth="10%p"
     >
         <include
-            latin:keyXPos="5%p"
             latin:keyboardLayout="@xml/rowkeys_symbols_shift2" />
+        <Key
+            latin:keySpec="\\" />
     </Row>
     <Row
         latin:keyWidth="10%p"
