@@ -26,21 +26,22 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            adb shell ime list -a -s || true
-            adb shell ime enable com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME || true
-            adb shell ime set com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME || true
-            adb shell am start -W -a android.settings.SETTINGS
+            adb shell cmd package dump com.google.android.inputmethod.latin | grep -iE 'Activity' | grep -iE 'settings|language|subtype' | head -30 || true
+            adb shell am start -W -a android.settings.INPUT_METHOD_SETTINGS
             sleep 4
-            adb shell input tap 540 660
-            sleep 4
-            adb shell dumpsys input_method | grep -E 'mCurMethodId|mCurSubtype|mInputShown' || true
-            adb exec-out screencap -p > "$RUNNER_TEMP/gboard-en.png"
-            adb shell am start -W -n com.google.android.inputmethod.latin/com.android.inputmethod.latin.settings.SettingsActivity || true
-            sleep 4
-            adb exec-out screencap -p > "$RUNNER_TEMP/gboard-settings.png"
+            adb exec-out screencap -p > "$RUNNER_TEMP/kb-list.png"
             adb shell uiautomator dump /sdcard/window.xml || true
             adb pull /sdcard/window.xml "$RUNNER_TEMP/window.xml" || true
-            cat "$RUNNER_TEMP/window.xml" 2>/dev/null || true
+            python3 - <<'PY'
+import os, xml.etree.ElementTree as ET
+p=os.environ["RUNNER_TEMP"]+"/window.xml"
+try:
+    r=ET.parse(p).getroot()
+    for n in r.iter("node"):
+        t=n.attrib.get("text",""); rid=n.attrib.get("resource-id",""); cls=n.attrib.get("class","")
+        if t or "keyboard" in rid.lower() or "gboard" in rid.lower(): print(repr(t), "|", rid, "|", cls, "|", n.attrib.get("bounds"))
+except Exception as e: print("parse err", e)
+PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
