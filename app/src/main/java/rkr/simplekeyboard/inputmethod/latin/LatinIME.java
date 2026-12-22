@@ -109,6 +109,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private View mToolbar;
     private boolean mHasSelection;
     private boolean mIsEmailField;
+    private boolean mIsOtpField;
+    private boolean mToolbarMainMode;
     private String mLastDdgAlias = "";
     private final ClipboardManager.OnPrimaryClipChangedListener mPrimaryClipListener =
             new ClipboardManager.OnPrimaryClipChangedListener() {
@@ -386,6 +388,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     button.setOnClickListener(mToolbarClickListener);
                 }
             }
+            final View back = view.findViewById(R.id.toolbar_back);
+            if (back != null) back.setOnClickListener(mToolbarClickListener);
             applyToolbarConfig();
             applyToolbarColors();
         } catch (final Throwable t) {
@@ -411,6 +415,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 generateDdgEmail();
             } else if (id == R.id.toolbar_otp) {
                 showOtpDialog();
+            } else if (id == R.id.toolbar_back) {
+                mToolbarMainMode = true;
+                updateToolbarState();
             }
         }
     };
@@ -429,19 +436,40 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         idMap.put(ToolbarConfig.ID_PASTE, R.id.toolbar_paste);
         idMap.put(ToolbarConfig.ID_CLIPBOARD, R.id.toolbar_history);
         idMap.put(ToolbarConfig.ID_OTP, R.id.toolbar_otp);
+
+        final View back = group.findViewById(R.id.toolbar_back);
         // hide all known
         for (final Integer vid : idMap.values()) {
             final View v = group.findViewById(vid);
             if (v != null) v.setVisibility(View.GONE);
         }
-        // add enabled in order
+        if (back != null) back.setVisibility(View.GONE);
+
+        if (!mToolbarMainMode && (mIsEmailField || mIsOtpField)) {
+            if (back != null) {
+                back.setVisibility(View.VISIBLE);
+                group.removeView(back);
+                group.addView(back);
+            }
+            // show email and otp in that order when context toolbar is active
+            final int[] ctxIds = {R.id.toolbar_email, R.id.toolbar_otp};
+            for (final int vid : ctxIds) {
+                final View v = group.findViewById(vid);
+                if (v == null) continue;
+                v.setVisibility(View.VISIBLE);
+                group.removeView(v);
+                group.addView(v);
+            }
+            return;
+        }
+
+        // Main toolbar
         for (final ToolbarConfig.Item item : items) {
             final Integer vid = idMap.get(item.id);
             if (vid == null) continue;
             final View v = group.findViewById(vid);
             if (v == null) continue;
-            final boolean forceShow = mIsEmailField && ToolbarConfig.ID_EMAIL.equals(item.id);
-            if (!item.enabled && !forceShow) {
+            if (!item.enabled) {
                 v.setVisibility(View.GONE);
                 continue;
             }
@@ -497,6 +525,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         setToolbarButtonState(R.id.toolbar_paste, hasClipboard, foreground);
         setToolbarButtonState(R.id.toolbar_history, true, foreground);
         setToolbarButtonState(R.id.toolbar_otp, true, foreground);
+        setToolbarButtonState(R.id.toolbar_back, true, foreground);
         final boolean hasDdgToken = !ToolbarConfig.getDdgToken(this).isEmpty();
         setToolbarButtonState(R.id.toolbar_email, hasDdgToken, foreground);
         // keep email clickable even without token to show message
@@ -1010,10 +1039,47 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS;
     }
 
+    private static boolean isOtpInputType(final EditorInfo editorInfo) {
+        if (editorInfo == null) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            final String[] hints = editorInfo.getAutofillHints();
+            if (hints != null) {
+                for (final String h : hints) {
+                    if (h == null) continue;
+                    final String v = h.toLowerCase(java.util.Locale.US);
+                    if (v.contains("onetimecode") || v.contains("one_time_code") || v.contains("otc")
+                            || v.contains("smsotp") || v.contains("sms_otp")) {
+                        return true;
+                    }
+                }
+            }
+        }
+        final int inputType = editorInfo.inputType;
+        final int klass = inputType & InputType.TYPE_MASK_CLASS;
+        final int variation = inputType & InputType.TYPE_MASK_VARIATION;
+        if (klass == InputType.TYPE_CLASS_NUMBER) {
+            if (variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD) return true;
+        }
+        if (klass == InputType.TYPE_CLASS_TEXT) {
+            // Common OTP field setups
+            if (variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                    || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD) {
+                final CharSequence hint = editorInfo.getHintText();
+                if (hint != null) {
+                    final String h = hint.toString().toLowerCase(java.util.Locale.US);
+                    if (h.contains("otp") || h.contains("code") || h.contains("رمز") || h.contains("الرمز")) return true;
+                }
+            }
+        }
+        return false;
+    }
+
     void onStartInputInternal(final EditorInfo editorInfo, final boolean restarting) {
         super.onStartInput(editorInfo, restarting);
         mHasSelection = false;
         mIsEmailField = isEmailInputType(editorInfo);
+        mIsOtpField = isOtpInputType(editorInfo);
+        mToolbarMainMode = !(mIsEmailField || mIsOtpField);
         mLastDdgAlias = "";
 
         // If the primary hint language does not match the current subtype language, then try
