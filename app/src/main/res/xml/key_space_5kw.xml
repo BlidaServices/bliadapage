@@ -27,10 +27,13 @@
             latin:languageSwitchKeyEnabled="true"
             >
             <Key
-                latin:keyStyle="languageSwitchKeyStyle" />
+                latin:keyStyle="languageSwitchKeyStyle"
+                latin:keyXPos="26%p"
+                latin:keyWidth="8%p" />
             <Key
                 latin:keyStyle="spaceKeyStyle"
-                latin:keyWidth="30%p" />
+                latin:keyXPos="36%p"
+                latin:keyWidth="28%p" />
             <Key
                 latin:keyStyle="zwnjKeyStyle" />
         </case>
@@ -48,10 +51,13 @@
             latin:languageSwitchKeyEnabled="true"
             >
             <Key
-                latin:keyStyle="languageSwitchKeyStyle" />
+                latin:keyStyle="languageSwitchKeyStyle"
+                latin:keyXPos="26%p"
+                latin:keyWidth="8%p" />
             <Key
                 latin:keyStyle="spaceKeyStyle"
-                latin:keyWidth="40%p" />
+                latin:keyXPos="36%p"
+                latin:keyWidth="38%p" />
         </case>
         <default>
             <Key
