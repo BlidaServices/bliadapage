@@ -32,16 +32,6 @@ jobs:
             adb exec-out screencap -p > "$RUNNER_TEMP/kb-list.png"
             adb shell uiautomator dump /sdcard/window.xml || true
             adb pull /sdcard/window.xml "$RUNNER_TEMP/window.xml" || true
-            python3 - <<'PY'
-import os, xml.etree.ElementTree as ET
-p=os.environ["RUNNER_TEMP"]+"/window.xml"
-try:
-    r=ET.parse(p).getroot()
-    for n in r.iter("node"):
-        t=n.attrib.get("text",""); rid=n.attrib.get("resource-id",""); cls=n.attrib.get("class","")
-        if t or "keyboard" in rid.lower() or "gboard" in rid.lower(): print(repr(t), "|", rid, "|", cls, "|", n.attrib.get("bounds"))
-except Exception as e: print("parse err", e)
-PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
