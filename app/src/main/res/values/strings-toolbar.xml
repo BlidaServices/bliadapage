@@ -20,5 +20,6 @@
     <string name="toolbar_ddg_generating">Generating email…</string>
     <string name="toolbar_ddg_failed">Failed to generate email</string>
     <string name="toolbar_ddg_copied">Email copied</string>
+    <string name="toolbar_ddg_generated">Email generated</string>
     <string name="toolbar_enabled">Enabled</string>
 </resources>

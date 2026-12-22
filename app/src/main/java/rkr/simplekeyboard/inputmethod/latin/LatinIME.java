@@ -762,13 +762,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     }
 
     private void onDdgEmailGenerated(final String email) {
-        try {
-            if (mClipboardManager != null) {
-                mClipboardManager.setPrimaryClip(ClipData.newPlainText("email", email));
-                recordCurrentClip();
-            }
-        } catch (final Throwable ignored) {
-        }
         final InputConnection ic = getCurrentInputConnection();
         if (ic != null) {
             try {
@@ -776,7 +769,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             } catch (final Throwable ignored) {
             }
         }
-        Toast.makeText(this, R.string.toolbar_ddg_copied, Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, R.string.toolbar_ddg_generated, Toast.LENGTH_SHORT).show();
         updateToolbarState();
     }
 
