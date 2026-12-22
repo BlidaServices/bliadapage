@@ -240,15 +240,15 @@ public final class Settings extends BroadcastReceiver implements SharedPreferenc
     }
 
     public static boolean readShowNumberRow(final SharedPreferences prefs) {
-        return prefs.getBoolean(PREF_SHOW_NUMBER_ROW, true);
+        return prefs.getBoolean(PREF_SHOW_NUMBER_ROW, false);
     }
 
     public static boolean readSpaceSwipeEnabled(final SharedPreferences prefs) {
-        return prefs.getBoolean(PREF_SPACE_SWIPE, false);
+        return prefs.getBoolean(PREF_SPACE_SWIPE, true);
     }
 
     public static boolean readDeleteSwipeEnabled(final SharedPreferences prefs) {
-        return prefs.getBoolean(PREF_DELETE_SWIPE, false);
+        return prefs.getBoolean(PREF_DELETE_SWIPE, true);
     }
 
     public static String readPrefSubtypes(final SharedPreferences prefs) {

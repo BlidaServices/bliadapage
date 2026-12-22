@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
 /*
+**
 ** Copyright 2011, The Android Open Source Project
 ** Copyright 2026, Raimondas Rimkus
 **
@@ -23,61 +24,11 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     style="?attr/inputViewStyle">
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+    <rkr.simplekeyboard.inputmethod.keyboard.MainKeyboardView
+        android:id="@+id/keyboard_view"
+        android:layoutDirection="ltr"
         android:layout_gravity="bottom"
-        android:orientation="vertical">
-        <LinearLayout
-            android:id="@+id/keyboard_toolbar"
-            android:layout_width="match_parent"
-            android:layout_height="42dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:paddingLeft="8dp"
-            android:paddingRight="8dp">
-            <ImageButton
-                android:id="@+id/toolbar_copy"
-                style="@style/KeyboardToolbarButton"
-                android:src="@drawable/ic_material_content_copy"
-                android:contentDescription="@string/toolbar_copy" />
-            <ImageButton
-                android:id="@+id/toolbar_paste"
-                style="@style/KeyboardToolbarButton"
-                android:src="@drawable/ic_material_content_paste"
-                android:contentDescription="@string/toolbar_paste" />
-            <ImageButton
-                android:id="@+id/toolbar_cut"
-                style="@style/KeyboardToolbarButton"
-                android:src="@drawable/ic_material_content_cut"
-                android:contentDescription="@string/toolbar_cut" />
-            <ImageButton
-                android:id="@+id/toolbar_select_all"
-                style="@style/KeyboardToolbarButton"
-                android:src="@drawable/ic_material_select_all"
-                android:contentDescription="@string/toolbar_select_all" />
-            <ImageButton
-                android:id="@+id/toolbar_history"
-                style="@style/KeyboardToolbarButton"
-                android:src="@drawable/ic_material_history"
-                android:contentDescription="@string/toolbar_history" />
-            <ImageButton
-                android:id="@+id/toolbar_theme"
-                style="@style/KeyboardToolbarButton"
-                android:src="@drawable/ic_material_dark_mode"
-                android:contentDescription="@string/toolbar_theme" />
-            <ImageButton
-                android:id="@+id/toolbar_settings"
-                style="@style/KeyboardToolbarButton"
-                android:src="@drawable/ic_material_settings"
-                android:contentDescription="@string/toolbar_settings" />
-        </LinearLayout>
-        <rkr.simplekeyboard.inputmethod.keyboard.MainKeyboardView
-            android:id="@+id/keyboard_view"
-            android:layoutDirection="ltr"
-            android:layout_gravity="bottom"
-            android:orientation="vertical"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-    </LinearLayout>
+        android:orientation="vertical"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
 </rkr.simplekeyboard.inputmethod.latin.InputView>

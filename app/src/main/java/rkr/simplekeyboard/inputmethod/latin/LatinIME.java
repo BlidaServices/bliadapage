@@ -23,8 +23,6 @@ package rkr.simplekeyboard.inputmethod.latin;
 
 import android.app.AlertDialog;
 import android.content.BroadcastReceiver;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -48,19 +46,13 @@ import android.view.ViewGroup.LayoutParams;
 import android.view.Window;
 import android.view.WindowInsetsController;
 import android.view.inputmethod.EditorInfo;
-import android.view.inputmethod.InputConnection;
-import android.widget.ImageButton;
-import android.widget.Toast;
-import android.view.WindowManager;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
-import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 import rkr.simplekeyboard.inputmethod.compat.EditorInfoCompatUtils;
-import rkr.simplekeyboard.inputmethod.R;
 import rkr.simplekeyboard.inputmethod.compat.PreferenceManagerCompat;
 import rkr.simplekeyboard.inputmethod.event.Event;
 import rkr.simplekeyboard.inputmethod.event.InputTransaction;
@@ -68,7 +60,6 @@ import rkr.simplekeyboard.inputmethod.keyboard.Keyboard;
 import rkr.simplekeyboard.inputmethod.keyboard.KeyboardActionListener;
 import rkr.simplekeyboard.inputmethod.keyboard.KeyboardId;
 import rkr.simplekeyboard.inputmethod.keyboard.KeyboardSwitcher;
-import rkr.simplekeyboard.inputmethod.keyboard.KeyboardTheme;
 import rkr.simplekeyboard.inputmethod.keyboard.MainKeyboardView;
 import rkr.simplekeyboard.inputmethod.latin.common.Constants;
 import rkr.simplekeyboard.inputmethod.latin.define.DebugFlags;
@@ -105,22 +96,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     final KeyboardSwitcher mKeyboardSwitcher;
 
     private AlertDialog mOptionsDialog;
-
-    private ClipboardManager mClipboardManager;
-    private View mToolbar;
-    private final ClipboardManager.OnPrimaryClipChangedListener mPrimaryClipListener =
-            new ClipboardManager.OnPrimaryClipChangedListener() {
-                @Override
-                public void onPrimaryClipChanged() {
-                    recordCurrentClip();
-                }
-            };
-
-    private static final int[] TOOLBAR_BUTTON_IDS = {
-            R.id.toolbar_copy, R.id.toolbar_paste, R.id.toolbar_cut,
-            R.id.toolbar_select_all, R.id.toolbar_history,
-            R.id.toolbar_theme, R.id.toolbar_settings
-    };
 
     public final UIHandler mHandler = new UIHandler(this);
 
@@ -276,7 +251,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     @Override
     public void onCreate() {
-        CrashLogger.install(this);
         Settings.init(this);
         DebugFlags.init(PreferenceManagerCompat.getDeviceSharedPreferences(this));
         RichInputMethodManager.init(this);
@@ -294,15 +268,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         final IntentFilter filter = new IntentFilter();
         filter.addAction(AudioManager.RINGER_MODE_CHANGED_ACTION);
         registerReceiver(mRingerModeChangeReceiver, filter);
-
-        try {
-            mClipboardManager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            if (mClipboardManager != null) {
-                mClipboardManager.addPrimaryClipChangedListener(mPrimaryClipListener);
-            }
-        } catch (final Throwable t) {
-            Log.w(TAG, "Clipboard listener unavailable", t);
-        }
     }
 
     private void loadSettings() {
@@ -316,12 +281,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     @Override
     public void onDestroy() {
-        try {
-            if (mClipboardManager != null) {
-                mClipboardManager.removePrimaryClipChangedListener(mPrimaryClipListener);
-            }
-        } catch (final Throwable ignored) {
-        }
         mSettings.onDestroy();
         unregisterReceiver(mRingerModeChangeReceiver);
         super.onDestroy();
@@ -370,208 +329,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         mInputView = view;
         updateSoftInputWindowLayoutParameters();
         view.requestApplyInsets();
-        setupToolbar(view);
-    }
-
-    private void setupToolbar(final View view) {
-        try {
-            final View toolbar = view.findViewById(R.id.keyboard_toolbar);
-            if (toolbar == null) {
-                return;
-            }
-            mToolbar = toolbar;
-            applyToolbarColors();
-            for (final int id : TOOLBAR_BUTTON_IDS) {
-                final View button = view.findViewById(id);
-                if (button != null) {
-                    button.setOnClickListener(mToolbarClickListener);
-                }
-            }
-        } catch (final Throwable t) {
-            Log.w(TAG, "Toolbar setup failed; keyboard will continue without toolbar actions", t);
-        }
-    }
-
-    private final View.OnClickListener mToolbarClickListener = new View.OnClickListener() {
-        @Override
-        public void onClick(final View v) {
-            final int id = v.getId();
-            if (id == R.id.toolbar_copy) {
-                performContextAction(android.R.id.copy);
-            } else if (id == R.id.toolbar_paste) {
-                pasteFromClipboard();
-            } else if (id == R.id.toolbar_cut) {
-                performContextAction(android.R.id.cut);
-            } else if (id == R.id.toolbar_select_all) {
-                performContextAction(android.R.id.selectAll);
-            } else if (id == R.id.toolbar_history) {
-                showClipboardHistory();
-            } else if (id == R.id.toolbar_theme) {
-                toggleLightDarkTheme();
-            } else if (id == R.id.toolbar_settings) {
-                openSettings();
-            }
-        }
-    };
-
-    private void applyToolbarColors() {
-        if (mToolbar == null) {
-            return;
-        }
-        final int themeId = KeyboardTheme.getKeyboardTheme(this).mThemeId;
-        final int backgroundRes;
-        final int foregroundRes;
-        if (themeId == KeyboardTheme.THEME_ID_DARK || themeId == KeyboardTheme.THEME_ID_DARK_BORDER) {
-            backgroundRes = R.color.background_lxx_dark;
-            foregroundRes = R.color.key_text_color_lxx_dark;
-        } else if (themeId == KeyboardTheme.THEME_ID_LIGHT
-                || themeId == KeyboardTheme.THEME_ID_LIGHT_BORDER) {
-            backgroundRes = R.color.background_lxx_light;
-            foregroundRes = R.color.key_text_color_lxx_light;
-        } else {
-            backgroundRes = R.color.background_lxx_system;
-            foregroundRes = R.color.key_text_color_lxx_system;
-        }
-        mToolbar.setBackgroundColor(getResources().getColor(backgroundRes));
-        final int foreground = getResources().getColor(foregroundRes);
-        for (final int id : TOOLBAR_BUTTON_IDS) {
-            final View button = mToolbar.findViewById(id);
-            if (button instanceof ImageButton) {
-                ((ImageButton) button).setColorFilter(foreground);
-            }
-        }
-        final View themeButton = mToolbar.findViewById(R.id.toolbar_theme);
-        if (themeButton instanceof ImageButton) {
-            ((ImageButton) themeButton).setImageResource(isDarkThemeActive()
-                    ? R.drawable.ic_material_light_mode
-                    : R.drawable.ic_material_dark_mode);
-        }
-    }
-
-    private boolean isDarkThemeActive() {
-        final int themeId = KeyboardTheme.getKeyboardTheme(this).mThemeId;
-        if (themeId == KeyboardTheme.THEME_ID_DARK || themeId == KeyboardTheme.THEME_ID_DARK_BORDER) {
-            return true;
-        }
-        if (themeId == KeyboardTheme.THEME_ID_LIGHT
-                || themeId == KeyboardTheme.THEME_ID_LIGHT_BORDER) {
-            return false;
-        }
-        return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                == Configuration.UI_MODE_NIGHT_YES;
-    }
-
-    private void performContextAction(final int actionId) {
-        final InputConnection ic = getCurrentInputConnection();
-        if (ic == null) {
-            return;
-        }
-        ic.performContextMenuAction(actionId);
-        if (actionId == android.R.id.copy || actionId == android.R.id.cut) {
-            mHandler.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    recordCurrentClip();
-                }
-            }, 150);
-        }
-        mHandler.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                if (isInputViewShown()) {
-                    mInputLogic.reloadTextCache();
-                }
-            }
-        }, 150);
-    }
-
-    private void pasteFromClipboard() {
-        recordCurrentClip();
-        mInputLogic.mConnection.pasteClipboard();
-        mHandler.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                if (isInputViewShown()) {
-                    mInputLogic.reloadTextCache();
-                }
-            }
-        }, 150);
-    }
-
-    private void recordCurrentClip() {
-        if (mClipboardManager == null) {
-            return;
-        }
-        try {
-            if (!mClipboardManager.hasPrimaryClip()) {
-                return;
-            }
-            final ClipData clip = mClipboardManager.getPrimaryClip();
-            if (clip == null || clip.getItemCount() == 0) {
-                return;
-            }
-            CharSequence text = clip.getItemAt(0).getText();
-            if (text == null) {
-                text = clip.getItemAt(0).coerceToText(this);
-            }
-            if (text != null && text.length() > 0) {
-                ClipboardHistory.add(this, text.toString());
-            }
-        } catch (final Exception ignored) {
-            // Clipboard access can be denied while the IME is not focused.
-        }
-    }
-
-    private void showClipboardHistory() {
-        final List<String> items = ClipboardHistory.load(this);
-        if (items.isEmpty()) {
-            Toast.makeText(this, R.string.clipboard_history_empty, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        final String[] labels = new String[items.size()];
-        for (int i = 0; i < items.size(); i++) {
-            labels[i] = items.get(i).replace('\n', ' ');
-        }
-        final AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(R.string.clipboard_history_title)
-                .setItems(labels, (d, which) -> onTextInput(items.get(which)))
-                .setNeutralButton(R.string.clipboard_history_clear,
-                        (d, which) -> ClipboardHistory.clear(this))
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        final android.view.Window window = dialog.getWindow();
-        final android.view.Window windowTokenSource = getWindow().getWindow();
-        final android.view.View tokenView = mInputView != null ? mInputView : windowTokenSource != null ? windowTokenSource.getDecorView() : null;
-        if (window != null && tokenView != null && tokenView.getWindowToken() != null) {
-            final WindowManager.LayoutParams lp = window.getAttributes();
-            lp.token = tokenView.getWindowToken();
-            lp.type = WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG;
-            window.setAttributes(lp);
-            window.addFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
-        }
-        try {
-            dialog.show();
-        } catch (final RuntimeException e) {
-            Log.w(TAG, "Unable to show clipboard history dialog", e);
-        }
-    }
-
-    private void toggleLightDarkTheme() {
-        final int target = isDarkThemeActive()
-                ? KeyboardTheme.THEME_ID_LIGHT : KeyboardTheme.THEME_ID_DARK;
-        KeyboardTheme.saveKeyboardThemeId(target,
-                PreferenceManagerCompat.getDeviceSharedPreferences(this));
-        mKeyboardSwitcher.updateKeyboardTheme();
-        if (isInputViewShown()) {
-            mKeyboardSwitcher.loadKeyboard(getCurrentInputEditorInfo(), mSettings.getCurrent(),
-                    getCurrentAutoCapsState(), getCurrentRecapitalizeState());
-        }
-    }
-
-    private void openSettings() {
-        final Intent intent = new Intent(this, SettingsActivity.class);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        startActivity(intent);
     }
 
     @Override

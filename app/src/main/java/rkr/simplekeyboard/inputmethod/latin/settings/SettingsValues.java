@@ -29,7 +29,7 @@ import rkr.simplekeyboard.inputmethod.latin.InputAttributes;
 
 // Non-final for testing via mock library.
 public class SettingsValues {
-    public static final float DEFAULT_SIZE_SCALE = 1.0f; // 100%
+    public static final float DEFAULT_SIZE_SCALE = 0.95f; // 95%
 
     // From resources:
     public final SpacingAndPunctuations mSpacingAndPunctuations;
