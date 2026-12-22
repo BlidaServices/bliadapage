@@ -878,6 +878,25 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         updateToolbarState();
     }
 
+    private void showImeDialog(final AlertDialog.Builder builder) {
+        final AlertDialog dialog = builder.create();
+        final android.view.Window window = dialog.getWindow();
+        final android.view.Window windowTokenSource = getWindow().getWindow();
+        final android.view.View tokenView = mInputView != null ? mInputView : windowTokenSource != null ? windowTokenSource.getDecorView() : null;
+        if (window != null && tokenView != null && tokenView.getWindowToken() != null) {
+            final android.view.WindowManager.LayoutParams lp = window.getAttributes();
+            lp.token = tokenView.getWindowToken();
+            lp.type = android.view.WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG;
+            window.setAttributes(lp);
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+        }
+        try {
+            dialog.show();
+        } catch (final RuntimeException e) {
+            Log.w(TAG, "Unable to show IME dialog", e);
+        }
+    }
+
     private void showOtpDialog() {
         final List<OtpStore.Account> accounts = OtpStore.getAccounts(this);
         final java.util.ArrayList<String> labels = new java.util.ArrayList<>();
