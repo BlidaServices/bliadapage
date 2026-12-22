@@ -61,7 +61,7 @@ public final class ImapMailReader {
             folder = store.getFolder("INBOX");
             folder.open(Folder.READ_ONLY);
 
-            final Message[] msgs;
+            Message[] msgs;
             // last 48 hours, then filter more precisely
             final Date since = new Date(System.currentTimeMillis() - 48L * 60L * 60L * 1000L);
             try {
