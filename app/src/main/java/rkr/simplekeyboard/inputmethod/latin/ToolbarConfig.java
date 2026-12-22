@@ -25,6 +25,7 @@ public final class ToolbarConfig {
     public static final String PREFS = "toolbar_prefs";
     public static final String KEY_ITEMS = "toolbar_items_v1";
     public static final String KEY_DDG_TOKEN = "ddg_token";
+    public static final String KEY_LAST_DDG_ALIAS = "last_ddg_alias";
 
     public static final List<String> DEFAULT_ORDER = Arrays.asList(
             ID_SELECT_ALL, ID_COPY, ID_CUT, ID_EMAIL, ID_PASTE, ID_CLIPBOARD, ID_OTP, ID_GMAIL
@@ -102,6 +103,14 @@ public final class ToolbarConfig {
 
     public static void setDdgToken(final Context context, final String token) {
         prefs(context).edit().putString(KEY_DDG_TOKEN, token == null ? "" : token.trim()).apply();
+    }
+
+    public static String getLastDdgAlias(final Context context) {
+        return prefs(context).getString(KEY_LAST_DDG_ALIAS, "").trim();
+    }
+
+    public static void setLastDdgAlias(final Context context, final String alias) {
+        prefs(context).edit().putString(KEY_LAST_DDG_ALIAS, alias == null ? "" : alias.trim()).apply();
     }
 
     public static String labelFor(final Context context, final String id) {

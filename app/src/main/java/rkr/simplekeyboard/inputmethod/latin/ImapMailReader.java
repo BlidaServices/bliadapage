@@ -37,7 +37,8 @@ public final class ImapMailReader {
     public static Result fetchRecent(final Context context) {
         final String email = GmailStore.getEmail(context);
         final String password = GmailStore.getPassword(context);
-        final String alias = GmailStore.getAlias(context);
+        String alias = ToolbarConfig.getLastDdgAlias(context);
+        if (alias.isEmpty()) alias = GmailStore.getAlias(context);
         if (email.isEmpty() || password.isEmpty()) {
             return new Result(Collections.<MailItem>emptyList(), "Gmail غير مضبوط");
         }
@@ -81,8 +82,8 @@ public final class ImapMailReader {
 
             final List<MailItem> out = new ArrayList<>();
             final long now = System.currentTimeMillis();
-            final long maxAgeMs = 15L * 60L * 1000L; // 15 minutes for usability
-            final String aliasLower = alias.toLowerCase(Locale.US);
+            final long maxAgeMs = 60L * 60L * 1000L; // last 60 minutes
+            final String aliasLower = alias.toLowerCase(Locale.US).trim();
 
             // iterate newest first
             for (int i = msgs.length - 1; i >= 0 && out.size() < 20; i--) {
@@ -101,7 +102,7 @@ public final class ImapMailReader {
                 if (!matchesAliasFilter(from, m, aliasLower)) continue;
 
                 final String subject = m.getSubject() == null ? "(بدون موضوع)" : m.getSubject();
-                final String body = extractPreview(m);
+                final String body = extractPreview(m, 4000);
                 out.add(new MailItem(from, subject, body, receivedAt));
 
                 // update last seen uid if available
@@ -156,28 +157,30 @@ public final class ImapMailReader {
     private static boolean matchesAliasFilter(final String from, final Message m, final String aliasLower) {
         try {
             if (aliasLower.isEmpty()) {
-                // if no alias set, show messages coming via duck.com by default? safer to show all recent? 
-                // keep simple: if alias empty, show all.
                 return true;
             }
-            final String needle = "_" + aliasLower + "@duck.com";
-            final String fromLower = from.toLowerCase(Locale.US);
-            if (fromLower.contains(needle)) return true;
-            // also check raw from addresses
-            final Address[] addrs = m.getFrom();
-            if (addrs != null) {
-                for (final Address a : addrs) {
-                    final String s = a.toString().toLowerCase(Locale.US);
-                    if (s.contains(needle)) return true;
-                }
-            }
-            // fallback: match alias in headers
-            final String[] hdrs = m.getHeader("From");
-            if (hdrs != null) {
+            final String needle = aliasLower;
+            // Match exact generated alias in recipient-related headers.
+            final String[] headerNames = {"To", "Delivered-To", "X-Original-To", "Envelope-To", "X-Forwarded-To", "Resent-To", "Cc"};
+            for (final String hn : headerNames) {
+                final String[] hdrs = m.getHeader(hn);
+                if (hdrs == null) continue;
                 for (final String h : hdrs) {
                     if (h != null && h.toLowerCase(Locale.US).contains(needle)) return true;
                 }
             }
+            // Also check Address objects for To recipients.
+            try {
+                final Address[] recipients = m.getRecipients(Message.RecipientType.TO);
+                if (recipients != null) {
+                    for (final Address a : recipients) {
+                        if (a != null && a.toString().toLowerCase(Locale.US).contains(needle)) return true;
+                    }
+                }
+            } catch (Exception ignored) {}
+            // Fallback: sometimes alias appears in From route, but prefer recipient match.
+            final String fromLower = from.toLowerCase(Locale.US);
+            if (fromLower.contains(needle)) return true;
             return false;
         } catch (final Exception e) {
             return aliasLower.isEmpty();
@@ -196,13 +199,14 @@ public final class ImapMailReader {
         return a.toString();
     }
 
-    private static String extractPreview(final Message m) {
+    private static String extractPreview(final Message m, final int maxLen) {
         try {
             final String text = getText(m);
             if (text == null) return "";
-            String t = text.replace('\r', ' ').replace('\n', ' ').trim();
-            t = t.replaceAll("\\s+", " ");
-            if (t.length() > 200) t = t.substring(0, 200) + "…";
+            String t = text.replace("\r\n", "\n").replace('\r', '\n').trim();
+            // collapse excessive blank lines
+            t = t.replaceAll("\n{3,}", "\n\n");
+            if (t.length() > maxLen) t = t.substring(0, maxLen) + "…";
             return t;
         } catch (final Exception e) {
             return "";
