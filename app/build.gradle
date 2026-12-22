@@ -56,6 +56,16 @@ android {
         includeInApk = false
         includeInBundle = false
     }
+
+    packaging {
+        resources {
+            excludes += [
+                'META-INF/LICENSE.md',
+                'META-INF/NOTICE.md',
+                'META-INF/LICENSE-notice.md'
+            ]
+        }
+    }
 }
 
 dependencies {
