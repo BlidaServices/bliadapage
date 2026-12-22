@@ -499,18 +499,22 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
         if (actionId == android.R.id.selectAll) {
             selectAllText(ic);
-        } else {
-            ic.performContextMenuAction(actionId);
+            mHasSelection = true;
+            updateToolbarState();
+            return;
         }
-        if (actionId == android.R.id.copy || actionId == android.R.id.cut) {
-            mHandler.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    recordCurrentClip();
-                    updateToolbarState();
-                }
-            }, 150);
+
+        if (actionId == android.R.id.copy) {
+            copySelection(ic);
+            return;
         }
+
+        if (actionId == android.R.id.cut) {
+            cutSelection(ic);
+            return;
+        }
+
+        ic.performContextMenuAction(actionId);
         mHandler.postDelayed(new Runnable() {
             @Override
             public void run() {
@@ -523,37 +527,96 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     }
 
     private void selectAllText(final InputConnection ic) {
-        // Try standard action first.
-        if (ic.performContextMenuAction(android.R.id.selectAll)) {
-            return;
+        try {
+            ic.performContextMenuAction(android.R.id.selectAll);
+        } catch (final Throwable ignored) {
         }
         try {
-            final CharSequence before = ic.getTextBeforeCursor(10000, 0);
-            final CharSequence after = ic.getTextAfterCursor(10000, 0);
-            final CharSequence selected = ic.getSelectedText(0);
-            if (before == null && after == null && selected == null) {
-                return;
-            }
-            final int beforeLen = before == null ? 0 : before.length();
-            final int selectedLen = selected == null ? 0 : selected.length();
-            final int afterLen = after == null ? 0 : after.length();
-            final int total = beforeLen + selectedLen + afterLen;
-            if (total <= 0) {
-                return;
-            }
-            // Best effort: select the range around cursor from extracted text.
             final android.view.inputmethod.ExtractedTextRequest req = new android.view.inputmethod.ExtractedTextRequest();
             req.hintMaxChars = 100000;
             req.hintMaxLines = 10000;
             final android.view.inputmethod.ExtractedText et = ic.getExtractedText(req, 0);
-            if (et != null && et.text != null) {
+            if (et != null && et.text != null && et.text.length() > 0) {
                 ic.setSelection(0, et.text.length());
+                mHasSelection = et.selectionStart != et.selectionEnd || et.text.length() > 0;
                 return;
             }
-            ic.setSelection(0, total);
+        } catch (final Throwable ignored) {
+        }
+        try {
+            final CharSequence before = ic.getTextBeforeCursor(100000, 0);
+            final CharSequence selected = ic.getSelectedText(0);
+            final CharSequence after = ic.getTextAfterCursor(100000, 0);
+            final int beforeLen = before == null ? 0 : before.length();
+            final int selectedLen = selected == null ? 0 : selected.length();
+            final int afterLen = after == null ? 0 : after.length();
+            final int total = beforeLen + selectedLen + afterLen;
+            if (total > 0) {
+                ic.performContextMenuAction(android.R.id.selectAll);
+                ic.setSelection(0, total);
+                mHasSelection = true;
+            }
         } catch (final Throwable t) {
             Log.w(TAG, "Select all fallback failed", t);
         }
+    }
+
+    private void copySelection(final InputConnection ic) {
+        try {
+            final CharSequence selected = ic.getSelectedText(0);
+            if (selected != null && selected.length() > 0) {
+                if (mClipboardManager != null) {
+                    mClipboardManager.setPrimaryClip(ClipData.newPlainText("text", selected));
+                }
+                recordCurrentClip();
+                ic.performContextMenuAction(android.R.id.copy);
+                updateToolbarState();
+                return;
+            }
+        } catch (final Throwable ignored) {
+        }
+        try {
+            ic.performContextMenuAction(android.R.id.copy);
+        } catch (final Throwable ignored) {
+        }
+        mHandler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                recordCurrentClip();
+                updateToolbarState();
+            }
+        }, 150);
+    }
+
+    private void cutSelection(final InputConnection ic) {
+        try {
+            final CharSequence selected = ic.getSelectedText(0);
+            if (selected != null && selected.length() > 0) {
+                if (mClipboardManager != null) {
+                    mClipboardManager.setPrimaryClip(ClipData.newPlainText("text", selected));
+                }
+                recordCurrentClip();
+                ic.performContextMenuAction(android.R.id.cut);
+                if (ic.getSelectedText(0) != null && ic.getSelectedText(0).length() > 0) {
+                    ic.commitText("", 1);
+                }
+            } else {
+                ic.performContextMenuAction(android.R.id.cut);
+            }
+        } catch (final Throwable ignored) {
+            try { ic.performContextMenuAction(android.R.id.cut); } catch (final Throwable ignored2) {}
+        }
+        mHandler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                recordCurrentClip();
+                if (isInputViewShown()) {
+                    mInputLogic.reloadTextCache();
+                }
+                mHasSelection = false;
+                updateToolbarState();
+            }
+        }, 150);
     }
 
     private void pasteFromClipboard() {
@@ -561,8 +624,30 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             updateToolbarState();
             return;
         }
-        recordCurrentClip();
-        mInputLogic.mConnection.pasteClipboard();
+        final InputConnection ic = getCurrentInputConnection();
+        if (ic == null) {
+            mInputLogic.mConnection.pasteClipboard();
+            return;
+        }
+        try {
+            final ClipData clip = mClipboardManager != null ? mClipboardManager.getPrimaryClip() : null;
+            if (clip != null && clip.getItemCount() > 0) {
+                final CharSequence text = clip.getItemAt(0).coerceToText(this);
+                if (text != null && text.length() > 0) {
+                    // Prefer direct commit for reliability across apps.
+                    ic.commitText(text, 1);
+                    mInputLogic.reloadTextCache();
+                    updateToolbarState();
+                    return;
+                }
+            }
+        } catch (final Throwable ignored) {
+        }
+        try {
+            ic.performContextMenuAction(android.R.id.paste);
+        } catch (final Throwable ignored) {
+            try { mInputLogic.mConnection.pasteClipboard(); } catch (final Throwable ignored2) {}
+        }
         mHandler.postDelayed(new Runnable() {
             @Override
             public void run() {
