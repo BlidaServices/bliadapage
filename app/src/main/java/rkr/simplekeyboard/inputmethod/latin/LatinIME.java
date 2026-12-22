@@ -643,14 +643,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
 
     @Override
-    public void onUpdateSelection(final int oldSelStart, final int oldSelEnd,
-            final int newSelStart, final int newSelEnd,
-            final int candidatesStart, final int candidatesEnd) {
-        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd);
-        mHasSelection = (newSelStart != newSelEnd);
-        updateToolbarState();
-    }
-    @Override
     public void onStartInput(final EditorInfo editorInfo, final boolean restarting) {
         mHandler.onStartInput(editorInfo, restarting);
     }
