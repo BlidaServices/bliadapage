@@ -39,12 +39,6 @@
             android:paddingLeft="8dp"
             android:paddingRight="8dp">
             <ImageButton
-                android:id="@+id/toolbar_back"
-                style="@style/KeyboardToolbarButton"
-                android:src="@drawable/ic_material_arrow_back"
-                android:contentDescription="@string/toolbar_back"
-                android:visibility="gone" />
-            <ImageButton
                 android:id="@+id/toolbar_select_all"
                 style="@style/KeyboardToolbarButton"
                 android:src="@drawable/ic_material_select_all"

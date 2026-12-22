@@ -39,5 +39,4 @@
     <string name="toolbar_otp_imported">Imported %1$d account(s)</string>
     <string name="toolbar_otp_manage_accounts">OTP accounts</string>
     <string name="toolbar_otp_manage_accounts_summary">Add or import OTP accounts (encrypted)</string>
-    <string name="toolbar_back">Back</string>
 </resources>
