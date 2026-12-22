@@ -824,12 +824,14 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         Log.i(TAG, "Update Selection. Cursor position = " + newSelStart + "," + newSelEnd);
 
         mInputLogic.onUpdateSelection(newSelStart, newSelEnd);
+        mHasSelection = (newSelStart != newSelEnd);
         if (isInputViewShown()) {
             mInputLogic.reloadTextCache();
 
             mKeyboardSwitcher.requestUpdatingShiftState(getCurrentAutoCapsState(),
                     getCurrentRecapitalizeState());
         }
+        updateToolbarState();
     }
 
     @Override
