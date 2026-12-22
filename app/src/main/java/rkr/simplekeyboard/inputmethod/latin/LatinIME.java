@@ -120,7 +120,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     private static final int[] TOOLBAR_BUTTON_IDS = {
             R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut,
-            R.id.toolbar_email, R.id.toolbar_paste, R.id.toolbar_history
+            R.id.toolbar_email, R.id.toolbar_paste, R.id.toolbar_history, R.id.toolbar_otp
     };
 
     public final UIHandler mHandler = new UIHandler(this);
@@ -409,6 +409,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 showClipboardHistory();
             } else if (id == R.id.toolbar_email) {
                 generateDdgEmail();
+            } else if (id == R.id.toolbar_otp) {
+                showOtpDialog();
             }
         }
     };
@@ -426,6 +428,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         idMap.put(ToolbarConfig.ID_EMAIL, R.id.toolbar_email);
         idMap.put(ToolbarConfig.ID_PASTE, R.id.toolbar_paste);
         idMap.put(ToolbarConfig.ID_CLIPBOARD, R.id.toolbar_history);
+        idMap.put(ToolbarConfig.ID_OTP, R.id.toolbar_otp);
         // hide all known
         for (final Integer vid : idMap.values()) {
             final View v = group.findViewById(vid);
@@ -493,6 +496,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         setToolbarButtonState(R.id.toolbar_cut, hasSelection, foreground);
         setToolbarButtonState(R.id.toolbar_paste, hasClipboard, foreground);
         setToolbarButtonState(R.id.toolbar_history, true, foreground);
+        setToolbarButtonState(R.id.toolbar_otp, true, foreground);
         final boolean hasDdgToken = !ToolbarConfig.getDdgToken(this).isEmpty();
         setToolbarButtonState(R.id.toolbar_email, hasDdgToken, foreground);
         // keep email clickable even without token to show message
@@ -872,6 +876,108 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             // Clipboard access can be denied while the IME is not focused.
         }
         updateToolbarState();
+    }
+
+    private void showOtpDialog() {
+        final List<OtpStore.Account> accounts = OtpStore.getAccounts(this);
+        final java.util.ArrayList<String> labels = new java.util.ArrayList<>();
+        final long now = System.currentTimeMillis();
+        for (final OtpStore.Account a : accounts) {
+            final String code = OtpUtils.generateTotp(a.secret, now);
+            final int rem = OtpUtils.secondsRemaining(now, 30);
+            labels.add(a.name + "  —  " + (code == null ? "??????" : code) + "  (" + rem + "s)");
+        }
+        final CharSequence[] items = labels.toArray(new CharSequence[0]);
+        final AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle(R.string.toolbar_otp_title);
+        if (items.length == 0) {
+            builder.setMessage(R.string.toolbar_otp_empty);
+        } else {
+            builder.setItems(items, new android.content.DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(final android.content.DialogInterface dialog, final int which) {
+                    if (which < 0 || which >= accounts.size()) return;
+                    final String code = OtpUtils.generateTotp(accounts.get(which).secret, System.currentTimeMillis());
+                    if (code == null) {
+                        Toast.makeText(LatinIME.this, R.string.toolbar_otp_invalid, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    final InputConnection ic = getCurrentInputConnection();
+                    if (ic != null) {
+                        ic.commitText(code, 1);
+                    }
+                }
+            });
+        }
+        builder.setPositiveButton(R.string.toolbar_otp_add, new android.content.DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(final android.content.DialogInterface dialog, final int which) {
+                showAddOtpDialog();
+            }
+        });
+        if (!accounts.isEmpty()) {
+            builder.setNeutralButton(R.string.toolbar_otp_manage, new android.content.DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(final android.content.DialogInterface dialog, final int which) {
+                    showDeleteOtpDialog();
+                }
+            });
+        }
+        builder.setNegativeButton(android.R.string.cancel, null);
+        showImeDialog(builder);
+    }
+
+    private void showAddOtpDialog() {
+        final android.widget.LinearLayout container = new android.widget.LinearLayout(this);
+        container.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        container.setPadding(pad, pad / 2, pad, 0);
+        final android.widget.EditText nameInput = new android.widget.EditText(this);
+        nameInput.setHint(R.string.toolbar_otp_name);
+        container.addView(nameInput);
+        final android.widget.EditText secretInput = new android.widget.EditText(this);
+        secretInput.setHint(R.string.toolbar_otp_secret);
+        secretInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        container.addView(secretInput);
+
+        final AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle(R.string.toolbar_otp_add);
+        builder.setView(container);
+        builder.setPositiveButton(android.R.string.ok, new android.content.DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(final android.content.DialogInterface dialog, final int which) {
+                final String name = nameInput.getText().toString().trim();
+                final String secret = secretInput.getText().toString().trim().replace(" ", "");
+                if (name.isEmpty() || secret.isEmpty()) return;
+                final String code = OtpUtils.generateTotp(secret, System.currentTimeMillis());
+                if (code == null) {
+                    Toast.makeText(LatinIME.this, R.string.toolbar_otp_invalid, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                OtpStore.addAccount(LatinIME.this, name, secret);
+                Toast.makeText(LatinIME.this, R.string.toolbar_otp_added, Toast.LENGTH_SHORT).show();
+            }
+        });
+        builder.setNegativeButton(android.R.string.cancel, null);
+        showImeDialog(builder);
+    }
+
+    private void showDeleteOtpDialog() {
+        final List<OtpStore.Account> accounts = OtpStore.getAccounts(this);
+        final CharSequence[] items = new CharSequence[accounts.size()];
+        for (int i = 0; i < accounts.size(); i++) items[i] = accounts.get(i).name;
+        final AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle(R.string.toolbar_otp_manage);
+        builder.setItems(items, new android.content.DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(final android.content.DialogInterface dialog, final int which) {
+                OtpStore.deleteAccount(LatinIME.this, which);
+                Toast.makeText(LatinIME.this, R.string.toolbar_otp_deleted, Toast.LENGTH_SHORT).show();
+                showOtpDialog();
+            }
+        });
+        builder.setNegativeButton(android.R.string.cancel, null);
+        showImeDialog(builder);
     }
 
     private void showClipboardHistory() {

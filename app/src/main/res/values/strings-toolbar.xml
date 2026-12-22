@@ -22,4 +22,14 @@
     <string name="toolbar_ddg_copied">Email copied</string>
     <string name="toolbar_ddg_generated">Email generated</string>
     <string name="toolbar_enabled">Enabled</string>
+    <string name="toolbar_otp">OTP codes</string>
+    <string name="toolbar_otp_title">OTP accounts</string>
+    <string name="toolbar_otp_empty">No OTP accounts yet</string>
+    <string name="toolbar_otp_add">Add account</string>
+    <string name="toolbar_otp_manage">Delete</string>
+    <string name="toolbar_otp_name">Account name</string>
+    <string name="toolbar_otp_secret">Secret key (Base32)</string>
+    <string name="toolbar_otp_invalid">Invalid secret key</string>
+    <string name="toolbar_otp_added">Account added</string>
+    <string name="toolbar_otp_deleted">Account deleted</string>
 </resources>

@@ -19,13 +19,14 @@ public final class ToolbarConfig {
     public static final String ID_EMAIL = "email";
     public static final String ID_PASTE = "paste";
     public static final String ID_CLIPBOARD = "clipboard";
+    public static final String ID_OTP = "otp";
 
     public static final String PREFS = "toolbar_prefs";
     public static final String KEY_ITEMS = "toolbar_items_v1";
     public static final String KEY_DDG_TOKEN = "ddg_token";
 
     public static final List<String> DEFAULT_ORDER = Arrays.asList(
-            ID_SELECT_ALL, ID_COPY, ID_CUT, ID_EMAIL, ID_PASTE, ID_CLIPBOARD
+            ID_SELECT_ALL, ID_COPY, ID_CUT, ID_EMAIL, ID_PASTE, ID_CLIPBOARD, ID_OTP
     );
 
     public static final class Item {
@@ -110,6 +111,7 @@ public final class ToolbarConfig {
             case ID_EMAIL: return context.getString(R.string.toolbar_email);
             case ID_PASTE: return context.getString(R.string.toolbar_paste);
             case ID_CLIPBOARD: return context.getString(R.string.toolbar_history);
+            case ID_OTP: return context.getString(R.string.toolbar_otp);
             default: return id;
         }
     }
