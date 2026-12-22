@@ -26,20 +26,31 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            adb shell ime enable com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME || true
-            adb shell ime set com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME || true
-            adb shell cmd package dump com.google.android.inputmethod.latin | grep -oE 'com\.google\.android\.inputmethod\.latin/[A-Za-z0-9_.]+' | sort -u | grep -iE 'setting|language|subtype|preference' | head -30 || true
+            set +e
+            U="python3 .github/scripts/ui.py"
+            adb shell ime enable com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME
+            adb shell ime set com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME
             adb shell am start -W -a android.settings.INPUT_METHOD_SETTINGS
             sleep 3
             adb shell input tap 400 680
-            sleep 4
-            adb exec-out screencap -p > "$RUNNER_TEMP/gboard-settings.png"
-            adb shell uiautomator dump /sdcard/window.xml || true
-            adb pull /sdcard/window.xml "$RUNNER_TEMP/window.xml" || true
+            sleep 3
+            $U screenshot s1-gboard-settings
+            $U list
+            $U tap "Languages" exact
+            sleep 3
+            $U screenshot s2-languages
+            $U list
+            $U tap "Add keyboard" exact
+            sleep 3
+            $U screenshot s3-add
+            $U list | head -60
+            $U tap "Arabic" exact
+            sleep 3
+            $U screenshot s4-after-ar
+            $U list | head -40
+            adb shell dumpsys input_method | grep -iE 'mCurSubtype|subtype' | head -20
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: gboard-reference
-          path: |
-            ${{ runner.temp }}/*.png
-            ${{ runner.temp }}/window.xml
+          path: ${{ runner.temp }}/*.png
