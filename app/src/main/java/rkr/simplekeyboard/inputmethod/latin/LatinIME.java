@@ -582,6 +582,20 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 }
                 recordCurrentClip();
                 ic.performContextMenuAction(android.R.id.copy);
+                try {
+                    final android.view.inputmethod.ExtractedTextRequest req = new android.view.inputmethod.ExtractedTextRequest();
+                    req.hintMaxChars = 0;
+                    final android.view.inputmethod.ExtractedText et = ic.getExtractedText(req, 0);
+                    if (et != null) {
+                        final int end = Math.max(et.selectionStart, et.selectionEnd);
+                        ic.setSelection(end, end);
+                    } else {
+                        // Fallback: collapse selection by moving to selection end.
+                        ic.finishComposingText();
+                    }
+                } catch (final Throwable ignored) {
+                }
+                mHasSelection = false;
                 updateToolbarState();
                 return;
             }
@@ -595,6 +609,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             @Override
             public void run() {
                 recordCurrentClip();
+                mHasSelection = false;
                 updateToolbarState();
             }
         }, 150);
