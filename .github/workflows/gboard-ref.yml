@@ -25,32 +25,11 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: |
-            set +e
-            U="python3 .github/scripts/ui.py"
-            adb shell ime enable com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME
-            adb shell ime set com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME
-            adb shell am start -W -a android.settings.INPUT_METHOD_SETTINGS
-            sleep 3
-            adb shell input tap 400 680
-            sleep 3
-            $U screenshot s1-gboard-settings
-            $U list
-            $U tap "Languages" exact
-            sleep 3
-            $U screenshot s2-languages
-            $U list
-            $U tap "Add keyboard" exact
-            sleep 3
-            $U screenshot s3-add
-            $U list | head -60
-            $U tap "Arabic" exact
-            sleep 3
-            $U screenshot s4-after-ar
-            $U list | head -40
-            adb shell dumpsys input_method | grep -iE 'mCurSubtype|subtype' | head -20
+          script: bash .github/scripts/ref.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: gboard-reference
-          path: ${{ runner.temp }}/*.png
+          path: |
+            ${{ runner.temp }}/*.png
+            ${{ runner.temp }}/*.txt
