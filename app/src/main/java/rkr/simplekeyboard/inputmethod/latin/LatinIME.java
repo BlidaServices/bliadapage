@@ -51,6 +51,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.widget.ImageButton;
 import android.widget.Toast;
+import android.view.WindowManager;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
@@ -519,13 +520,28 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         for (int i = 0; i < items.size(); i++) {
             labels[i] = items.get(i).replace('\n', ' ');
         }
-        new AlertDialog.Builder(this)
+        final AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.clipboard_history_title)
-                .setItems(labels, (dialog, which) -> onTextInput(items.get(which)))
+                .setItems(labels, (d, which) -> onTextInput(items.get(which)))
                 .setNeutralButton(R.string.clipboard_history_clear,
-                        (dialog, which) -> ClipboardHistory.clear(this))
+                        (d, which) -> ClipboardHistory.clear(this))
                 .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .create();
+        final android.view.Window window = dialog.getWindow();
+        final android.view.Window windowTokenSource = getWindow().getWindow();
+        final android.view.View tokenView = mInputView != null ? mInputView : windowTokenSource != null ? windowTokenSource.getDecorView() : null;
+        if (window != null && tokenView != null && tokenView.getWindowToken() != null) {
+            final WindowManager.LayoutParams lp = window.getAttributes();
+            lp.token = tokenView.getWindowToken();
+            lp.type = WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG;
+            window.setAttributes(lp);
+            window.addFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+        }
+        try {
+            dialog.show();
+        } catch (final RuntimeException e) {
+            Log.w(TAG, "Unable to show clipboard history dialog", e);
+        }
     }
 
     private void toggleLightDarkTheme() {
