@@ -17,6 +17,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:allowBackup="true"
@@ -50,6 +51,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".latin.settings.ToolbarSettingsActivity"
+            android:label="@string/toolbar_settings_title"
+            android:exported="false"
+            android:theme="@style/platformSettingsTheme" />
 
         <receiver
             android:name=".latin.SystemBroadcastReceiver"

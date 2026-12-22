@@ -117,8 +117,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             };
 
     private static final int[] TOOLBAR_BUTTON_IDS = {
-            R.id.toolbar_copy, R.id.toolbar_paste, R.id.toolbar_cut,
-            R.id.toolbar_select_all, R.id.toolbar_history
+            R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut,
+            R.id.toolbar_email, R.id.toolbar_paste, R.id.toolbar_history
     };
 
     public final UIHandler mHandler = new UIHandler(this);
@@ -378,13 +378,14 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 return;
             }
             mToolbar = toolbar;
-            applyToolbarColors();
             for (final int id : TOOLBAR_BUTTON_IDS) {
                 final View button = view.findViewById(id);
                 if (button != null) {
                     button.setOnClickListener(mToolbarClickListener);
                 }
             }
+            applyToolbarConfig();
+            applyToolbarColors();
         } catch (final Throwable t) {
             Log.w(TAG, "Toolbar setup failed; keyboard will continue without toolbar actions", t);
         }
@@ -404,9 +405,45 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 performContextAction(android.R.id.selectAll);
             } else if (id == R.id.toolbar_history) {
                 showClipboardHistory();
+            } else if (id == R.id.toolbar_email) {
+                generateDdgEmail();
             }
         }
     };
+
+    private void applyToolbarConfig() {
+        if (mToolbar == null || !(mToolbar instanceof android.view.ViewGroup)) {
+            return;
+        }
+        final android.view.ViewGroup group = (android.view.ViewGroup) mToolbar;
+        final java.util.List<ToolbarConfig.Item> items = ToolbarConfig.getItems(this);
+        final java.util.Map<String, Integer> idMap = new java.util.HashMap<>();
+        idMap.put(ToolbarConfig.ID_SELECT_ALL, R.id.toolbar_select_all);
+        idMap.put(ToolbarConfig.ID_COPY, R.id.toolbar_copy);
+        idMap.put(ToolbarConfig.ID_CUT, R.id.toolbar_cut);
+        idMap.put(ToolbarConfig.ID_EMAIL, R.id.toolbar_email);
+        idMap.put(ToolbarConfig.ID_PASTE, R.id.toolbar_paste);
+        idMap.put(ToolbarConfig.ID_CLIPBOARD, R.id.toolbar_history);
+        // hide all known
+        for (final Integer vid : idMap.values()) {
+            final View v = group.findViewById(vid);
+            if (v != null) v.setVisibility(View.GONE);
+        }
+        // add enabled in order
+        for (final ToolbarConfig.Item item : items) {
+            final Integer vid = idMap.get(item.id);
+            if (vid == null) continue;
+            final View v = group.findViewById(vid);
+            if (v == null) continue;
+            if (!item.enabled) {
+                v.setVisibility(View.GONE);
+                continue;
+            }
+            v.setVisibility(View.VISIBLE);
+            group.removeView(v);
+            group.addView(v);
+        }
+    }
 
     private void applyToolbarColors() {
         if (mToolbar == null) {
@@ -434,6 +471,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         if (mToolbar == null) {
             return;
         }
+        applyToolbarConfig();
         final int themeId = KeyboardTheme.getKeyboardTheme(this).mThemeId;
         final int foregroundRes;
         if (themeId == KeyboardTheme.THEME_ID_DARK || themeId == KeyboardTheme.THEME_ID_DARK_BORDER) {
@@ -452,6 +490,15 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         setToolbarButtonState(R.id.toolbar_cut, hasSelection, foreground);
         setToolbarButtonState(R.id.toolbar_paste, hasClipboard, foreground);
         setToolbarButtonState(R.id.toolbar_history, true, foreground);
+        final boolean hasDdgToken = !ToolbarConfig.getDdgToken(this).isEmpty();
+        setToolbarButtonState(R.id.toolbar_email, hasDdgToken, foreground);
+        // keep email clickable even without token to show message
+        final View emailBtn = mToolbar.findViewById(R.id.toolbar_email);
+        if (emailBtn != null) {
+            emailBtn.setEnabled(true);
+            emailBtn.setClickable(true);
+            emailBtn.setAlpha(hasDdgToken ? 1.0f : 0.35f);
+        }
     }
 
     private void setToolbarButtonState(final int id, final boolean enabled, final int foreground) {
@@ -646,6 +693,93 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }, 150);
     }
 
+    private void generateDdgEmail() {
+        final String token = ToolbarConfig.getDdgToken(this);
+        if (token.isEmpty()) {
+            Toast.makeText(this, R.string.toolbar_ddg_not_set, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Toast.makeText(this, R.string.toolbar_ddg_generating, Toast.LENGTH_SHORT).show();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                String resultEmail = null;
+                String error = null;
+                java.net.HttpURLConnection conn = null;
+                try {
+                    final java.net.URL url = new java.net.URL("https://quack.duckduckgo.com/api/email/addresses");
+                    conn = (java.net.HttpURLConnection) url.openConnection();
+                    conn.setRequestMethod("POST");
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(15000);
+                    conn.setRequestProperty("Authorization", "Bearer " + token);
+                    conn.setRequestProperty("Accept", "application/json");
+                    conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36");
+                    conn.setDoOutput(true);
+                    conn.setFixedLengthStreamingMode(0);
+                    conn.getOutputStream().close();
+                    final int code = conn.getResponseCode();
+                    final java.io.InputStream is = (code >= 200 && code < 300) ? conn.getInputStream() : conn.getErrorStream();
+                    final java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+                    if (is != null) {
+                        final byte[] buf = new byte[1024];
+                        int n;
+                        while ((n = is.read(buf)) > 0) baos.write(buf, 0, n);
+                        is.close();
+                    }
+                    final String body = baos.toString("UTF-8");
+                    if (code >= 200 && code < 300) {
+                        final org.json.JSONObject obj = new org.json.JSONObject(body);
+                        final String addr = obj.optString("address", "");
+                        if (!addr.isEmpty()) {
+                            resultEmail = addr.contains("@") ? addr : (addr + "@duck.com");
+                        } else {
+                            error = body;
+                        }
+                    } else {
+                        error = "HTTP " + code;
+                    }
+                } catch (final Exception e) {
+                    error = e.getClass().getSimpleName();
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+                final String finalEmail = resultEmail;
+                final String finalError = error;
+                mHandler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (finalEmail != null) {
+                            onDdgEmailGenerated(finalEmail);
+                        } else {
+                            Toast.makeText(LatinIME.this, getString(R.string.toolbar_ddg_failed)
+                                    + (finalError != null ? (": " + finalError) : ""), Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void onDdgEmailGenerated(final String email) {
+        try {
+            if (mClipboardManager != null) {
+                mClipboardManager.setPrimaryClip(ClipData.newPlainText("email", email));
+                recordCurrentClip();
+            }
+        } catch (final Throwable ignored) {
+        }
+        final InputConnection ic = getCurrentInputConnection();
+        if (ic != null) {
+            try {
+                ic.commitText(email, 1);
+            } catch (final Throwable ignored) {
+            }
+        }
+        Toast.makeText(this, R.string.toolbar_ddg_copied, Toast.LENGTH_SHORT).show();
+        updateToolbarState();
+    }
+
     private void pasteFromClipboard() {
         if (!hasClipboardText()) {
             updateToolbarState();
@@ -798,6 +932,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     void onStartInputViewInternal(final EditorInfo editorInfo, final boolean restarting) {
         super.onStartInputView(editorInfo, restarting);
+        if (mToolbar != null) {
+            try { applyToolbarConfig(); updateToolbarState(); } catch (final Throwable ignored) {}
+        }
 
         // Switch to the null consumer to handle cases leading to early exit below, for which we
         // also wouldn't be consuming gesture data.

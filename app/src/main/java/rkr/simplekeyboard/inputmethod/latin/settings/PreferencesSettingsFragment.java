@@ -18,8 +18,10 @@
 
 package rkr.simplekeyboard.inputmethod.latin.settings;
 
+import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.preference.Preference;
 
 import rkr.simplekeyboard.inputmethod.R;
 
@@ -44,6 +46,18 @@ public final class PreferencesSettingsFragment extends SubScreenFragment {
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) {
             removePreference(Settings.PREF_USE_ON_SCREEN);
+        }
+
+        final Preference toolbarPref = findPreference("pref_toolbar_settings");
+        if (toolbarPref != null) {
+            toolbarPref.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+                @Override
+                public boolean onPreferenceClick(final Preference preference) {
+                    final Intent intent = new Intent(getActivity(), ToolbarSettingsActivity.class);
+                    startActivity(intent);
+                    return true;
+                }
+            });
         }
     }
 }

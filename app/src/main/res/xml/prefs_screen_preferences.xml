@@ -52,4 +52,8 @@
         android:key="pref_delete_swipe"
         android:title="@string/delete_swipe"
         android:defaultValue="true" />
+    <Preference
+        android:key="pref_toolbar_settings"
+        android:title="@string/toolbar_settings_title"
+        android:summary="@string/toolbar_settings_summary" />
 </PreferenceScreen>

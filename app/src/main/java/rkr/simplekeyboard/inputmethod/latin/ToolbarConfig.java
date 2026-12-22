@@ -1,0 +1,114 @@
+package rkr.simplekeyboard.inputmethod.latin;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+public final class ToolbarConfig {
+    public static final String ID_SELECT_ALL = "select_all";
+    public static final String ID_COPY = "copy";
+    public static final String ID_CUT = "cut";
+    public static final String ID_EMAIL = "email";
+    public static final String ID_PASTE = "paste";
+    public static final String ID_CLIPBOARD = "clipboard";
+
+    public static final String PREFS = "toolbar_prefs";
+    public static final String KEY_ITEMS = "toolbar_items_v1";
+    public static final String KEY_DDG_TOKEN = "ddg_token";
+
+    public static final List<String> DEFAULT_ORDER = Arrays.asList(
+            ID_SELECT_ALL, ID_COPY, ID_CUT, ID_EMAIL, ID_PASTE, ID_CLIPBOARD
+    );
+
+    public static final class Item {
+        public final String id;
+        public boolean enabled;
+        public Item(final String id, final boolean enabled) {
+            this.id = id;
+            this.enabled = enabled;
+        }
+    }
+
+    private ToolbarConfig() {}
+
+    public static SharedPreferences prefs(final Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    public static List<Item> getItems(final Context context) {
+        final List<Item> result = new ArrayList<>();
+        final String raw = prefs(context).getString(KEY_ITEMS, null);
+        if (raw != null) {
+            try {
+                final JSONArray arr = new JSONArray(raw);
+                for (int i = 0; i < arr.length(); i++) {
+                    final JSONObject o = arr.getJSONObject(i);
+                    final String id = o.optString("id", "");
+                    if (DEFAULT_ORDER.contains(id)) {
+                        result.add(new Item(id, o.optBoolean("enabled", true)));
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        // Ensure all known items exist.
+        for (final String id : DEFAULT_ORDER) {
+            boolean found = false;
+            for (final Item it : result) {
+                if (it.id.equals(id)) { found = true; break; }
+            }
+            if (!found) {
+                // Email defaults to enabled (user asked to add it) but needs token.
+                result.add(new Item(id, true));
+            }
+        }
+        // Remove unknown/duplicates
+        final List<Item> dedup = new ArrayList<>();
+        for (final Item it : result) {
+            boolean seen = false;
+            for (final Item d : dedup) if (d.id.equals(it.id)) { seen = true; break; }
+            if (!seen && DEFAULT_ORDER.contains(it.id)) dedup.add(it);
+        }
+        return dedup;
+    }
+
+    public static void saveItems(final Context context, final List<Item> items) {
+        final JSONArray arr = new JSONArray();
+        try {
+            for (final Item it : items) {
+                final JSONObject o = new JSONObject();
+                o.put("id", it.id);
+                o.put("enabled", it.enabled);
+                arr.put(o);
+            }
+        } catch (Exception ignored) {
+        }
+        prefs(context).edit().putString(KEY_ITEMS, arr.toString()).apply();
+    }
+
+    public static String getDdgToken(final Context context) {
+        return prefs(context).getString(KEY_DDG_TOKEN, "").trim();
+    }
+
+    public static void setDdgToken(final Context context, final String token) {
+        prefs(context).edit().putString(KEY_DDG_TOKEN, token == null ? "" : token.trim()).apply();
+    }
+
+    public static String labelFor(final Context context, final String id) {
+        switch (id) {
+            case ID_SELECT_ALL: return context.getString(R.string.toolbar_select_all);
+            case ID_COPY: return context.getString(R.string.toolbar_copy);
+            case ID_CUT: return context.getString(R.string.toolbar_cut);
+            case ID_EMAIL: return context.getString(R.string.toolbar_email);
+            case ID_PASTE: return context.getString(R.string.toolbar_paste);
+            case ID_CLIPBOARD: return context.getString(R.string.toolbar_history);
+            default: return id;
+        }
+    }
+}
