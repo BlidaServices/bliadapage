@@ -524,6 +524,11 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             group.removeView(v);
             group.addView(v);
         }
+        // hard ensure undo exists
+        final View undoBtn = group.findViewById(R.id.toolbar_undo);
+        if (undoBtn != null && undoBtn.getVisibility() != View.VISIBLE && mToolbarPage == 0) {
+            undoBtn.setVisibility(View.VISIBLE);
+        }
     }
 
     private void applyToolbarColors() {
