@@ -27,7 +27,7 @@
         android:key="pref_vibration_strength"
         android:title="@string/prefs_keypress_vibration_strength_settings"
         android:dependency="vibrate_on"
-        android:defaultValue="25"
+        android:defaultValue="60"
         latin:minValue="1"
         latin:maxValue="100"
         latin:stepValue="1" />

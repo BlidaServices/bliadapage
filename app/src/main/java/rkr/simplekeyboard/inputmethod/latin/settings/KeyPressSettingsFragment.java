@@ -141,7 +141,7 @@ public final class KeyPressSettingsFragment extends SubScreenFragment {
 
             @Override
             public int readDefaultValue(final String key) {
-                return 25;
+                return 60;
             }
 
             @Override

@@ -262,8 +262,13 @@ public class KeyboardBuilder<KP extends KeyboardParams> {
             params.mRightPadding = ResourceUtils.getDimensionOrFraction(keyboardAttr,
                     R.styleable.Keyboard_keyboardRightPadding, width, 0);
 
+            final android.content.SharedPreferences prefs =
+                    rkr.simplekeyboard.inputmethod.compat.PreferenceManagerCompat.getDeviceSharedPreferences(mContext);
+            final int hGapScale = prefs.getInt(rkr.simplekeyboard.inputmethod.latin.settings.Settings.PREF_KEY_HORIZONTAL_GAP_SCALE, 100);
+            final int vGapScale = prefs.getInt(rkr.simplekeyboard.inputmethod.latin.settings.Settings.PREF_KEY_VERTICAL_GAP_SCALE, 100);
+
             params.mHorizontalGap = keyboardAttr.getFraction(
-                    R.styleable.Keyboard_horizontalGap, width, width, 0);
+                    R.styleable.Keyboard_horizontalGap, width, width, 0) * (hGapScale / 100.0f);
             final float baseWidth = params.mOccupiedWidth - params.mLeftPadding
                     - params.mRightPadding + params.mHorizontalGap;
             params.mBaseWidth = baseWidth;
@@ -274,7 +279,7 @@ public class KeyboardBuilder<KP extends KeyboardParams> {
             // rows are determined based on the entire keyboard height including top and bottom
             // paddings.
             params.mVerticalGap = keyboardAttr.getFraction(
-                    R.styleable.Keyboard_verticalGap, height, height, 0);
+                    R.styleable.Keyboard_verticalGap, height, height, 0) * (vGapScale / 100.0f);
             final float baseHeight = params.mOccupiedHeight - params.mTopPadding
                     - params.mBottomPadding + params.mVerticalGap - bottomOffset;
             params.mBaseHeight = baseHeight;
