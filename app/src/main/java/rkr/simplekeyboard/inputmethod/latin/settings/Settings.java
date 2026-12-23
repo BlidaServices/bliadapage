@@ -224,11 +224,11 @@ public final class Settings extends BroadcastReceiver implements SharedPreferenc
     }
 
     public static int readVerticalGapScale(final SharedPreferences prefs) {
-        return prefs.getInt(PREF_KEY_VERTICAL_GAP_SCALE, 100);
+        return prefs.getInt(PREF_KEY_VERTICAL_GAP_SCALE, 50);
     }
 
     public static int readKeyFontScale(final SharedPreferences prefs) {
-        return prefs.getInt(PREF_KEY_FONT_SCALE, 100);
+        return prefs.getInt(PREF_KEY_FONT_SCALE, 120);
     }
 
     public static boolean readKeyPreviewPopupEnabled(final SharedPreferences prefs,

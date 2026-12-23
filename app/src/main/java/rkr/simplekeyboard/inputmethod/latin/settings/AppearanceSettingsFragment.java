@@ -145,7 +145,7 @@ public final class AppearanceSettingsFragment extends SubScreenFragment {
 
             @Override
             public int readDefaultValue(final String key) {
-                return 100;
+                return 50;
             }
 
             @Override
@@ -184,7 +184,7 @@ public final class AppearanceSettingsFragment extends SubScreenFragment {
 
             @Override
             public int readDefaultValue(final String key) {
-                return 100;
+                return 120;
             }
 
             @Override

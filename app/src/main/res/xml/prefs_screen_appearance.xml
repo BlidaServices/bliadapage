@@ -35,14 +35,14 @@
     <rkr.simplekeyboard.inputmethod.latin.settings.SeekBarDialogPreference
         android:key="pref_key_vertical_gap_scale"
         android:title="@string/prefs_key_vertical_gap_scale"
-        android:defaultValue="100"
+        android:defaultValue="50"
         latin:minValue="0"
         latin:maxValue="200"
         latin:stepValue="5" />
     <rkr.simplekeyboard.inputmethod.latin.settings.SeekBarDialogPreference
         android:key="pref_key_font_scale"
         android:title="@string/prefs_key_font_scale"
-        android:defaultValue="100"
+        android:defaultValue="120"
         latin:minValue="80"
         latin:maxValue="150"
         latin:stepValue="5" />
