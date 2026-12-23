@@ -403,30 +403,48 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             if (mToolbarPageSwitch != null) {
                 mToolbarPageSwitch.setOnClickListener(mToolbarClickListener);
             }
-            // quick swipe on toolbar to switch pages
-            final View toolbarRow = (View) toolbar.getParent();
-            if (toolbarRow != null) {
-                toolbarRow.setOnTouchListener(new android.view.View.OnTouchListener() {
-                    private float downX;
-                    private float downY;
-                    private boolean handled;
-                    @Override public boolean onTouch(final View v, final android.view.MotionEvent e) {
-                        final int a = e.getActionMasked();
-                        if (a == android.view.MotionEvent.ACTION_DOWN) {
-                            downX = e.getX(); downY = e.getY(); handled = false; return false;
-                        } else if (a == android.view.MotionEvent.ACTION_MOVE && !handled) {
-                            final float dx = e.getX() - downX;
-                            final float dy = e.getY() - downY;
-                            if (Math.abs(dx) > LatinIME.this.dp(40) && Math.abs(dx) > Math.abs(dy) * 1.2f) {
-                                handled = true;
-                                if (dx < 0) mToolbarPage = 1; else mToolbarPage = 0;
-                                updateToolbarState();
-                                return true;
+            // quick swipe on toolbar icons strip to switch pages
+            final class SwipeMaker {
+                android.view.View.OnTouchListener make() {
+                    return new android.view.View.OnTouchListener() {
+                        private float downX;
+                        private float downY;
+                        private boolean handled;
+                        @Override public boolean onTouch(final View v, final android.view.MotionEvent e) {
+                            final int a = e.getActionMasked();
+                            if (a == android.view.MotionEvent.ACTION_DOWN) {
+                                downX = e.getRawX(); downY = e.getRawY(); handled = false; return false;
+                            } else if (a == android.view.MotionEvent.ACTION_MOVE && !handled) {
+                                final float dx = e.getRawX() - downX;
+                                final float dy = e.getRawY() - downY;
+                                if (Math.abs(dx) > LatinIME.this.dp(30) && Math.abs(dx) > Math.abs(dy) * 1.2f) {
+                                    handled = true;
+                                    if (dx < 0) mToolbarPage = 1; else mToolbarPage = 0;
+                                    updateToolbarState();
+                                    return true;
+                                }
                             }
+                            return false;
                         }
-                        return false;
-                    }
-                });
+                    };
+                }
+            }
+            final SwipeMaker swipeMaker = new SwipeMaker();
+            mToolbar.setOnTouchListener(swipeMaker.make());
+            mToolbar.setClickable(true);
+            final View toolbarRow = (View) mToolbar.getParent();
+            if (toolbarRow instanceof android.view.ViewGroup) {
+                ((android.view.ViewGroup) toolbarRow).setOnTouchListener(swipeMaker.make());
+                ((android.view.ViewGroup) toolbarRow).setClickable(true);
+            }
+            for (final int id : TOOLBAR_BUTTON_IDS) {
+                final View button = view.findViewById(id);
+                if (button != null) {
+                    button.setOnTouchListener(swipeMaker.make());
+                }
+            }
+            if (mToolbarPageSwitch != null) {
+                mToolbarPageSwitch.setOnTouchListener(swipeMaker.make());
             }
             applyToolbarConfig();
             applyToolbarColors();
