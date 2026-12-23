@@ -90,15 +90,15 @@ public final class KeyDrawParams {
             mTypeface = attr.mTypeface;
         }
 
-        mLetterSize = selectTextSize(keyHeight, keyWidth,
-                attr.mLetterHeightRatio, attr.mLetterWidthRatio, mLetterSize) * sFontScale;
-        mLabelSize = selectTextSize(keyHeight, attr.mLabelRatio, mLabelSize) * sFontScale;
-        mLargeLetterSize = selectTextSize(keyHeight, attr.mLargeLetterRatio, mLargeLetterSize) * sFontScale;
-        mHintLetterSize = selectTextSize(keyHeight, attr.mHintLetterRatio, mHintLetterSize) * sFontScale;
-        mShiftedLetterHintSize = selectTextSize(keyHeight,
-                attr.mShiftedLetterHintRatio, mShiftedLetterHintSize) * sFontScale;
-        mHintLabelSize = selectTextSize(keyHeight, attr.mHintLabelRatio, mHintLabelSize) * sFontScale;
-        mPreviewTextSize = selectTextSize(keyHeight, attr.mPreviewTextRatio, mPreviewTextSize) * sFontScale;
+        mLetterSize = Math.round(selectTextSize(keyHeight, keyWidth,
+                attr.mLetterHeightRatio, attr.mLetterWidthRatio, mLetterSize) * sFontScale);
+        mLabelSize = Math.round(selectTextSize(keyHeight, attr.mLabelRatio, mLabelSize) * sFontScale);
+        mLargeLetterSize = Math.round(selectTextSize(keyHeight, attr.mLargeLetterRatio, mLargeLetterSize) * sFontScale);
+        mHintLetterSize = Math.round(selectTextSize(keyHeight, attr.mHintLetterRatio, mHintLetterSize) * sFontScale);
+        mShiftedLetterHintSize = Math.round(selectTextSize(keyHeight,
+                attr.mShiftedLetterHintRatio, mShiftedLetterHintSize) * sFontScale);
+        mHintLabelSize = Math.round(selectTextSize(keyHeight, attr.mHintLabelRatio, mHintLabelSize) * sFontScale);
+        mPreviewTextSize = Math.round(selectTextSize(keyHeight, attr.mPreviewTextRatio, mPreviewTextSize) * sFontScale);
 
         mTextColor = selectColor(attr.mTextColor, mTextColor);
         mTextInactivatedColor = selectColor(attr.mTextInactivatedColor, mTextInactivatedColor);
