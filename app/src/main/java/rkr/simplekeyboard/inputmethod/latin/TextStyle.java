@@ -3,9 +3,8 @@ package rkr.simplekeyboard.inputmethod.latin;
 public final class TextStyle {
     private TextStyle() {}
 
-    public static volatile String sCurrentStyle = NORMAL;
-
     public static final String NORMAL = "normal";
+    public static volatile String sCurrentStyle = "normal";
     public static final String BOLD = "bold";
     public static final String ITALIC = "italic";
     public static final String BOLD_ITALIC = "bold_italic";
