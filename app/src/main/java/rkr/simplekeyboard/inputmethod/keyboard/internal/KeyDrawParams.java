@@ -22,6 +22,7 @@ import android.graphics.Typeface;
 import rkr.simplekeyboard.inputmethod.latin.utils.ResourceUtils;
 
 public final class KeyDrawParams {
+    public static float sFontScale = 1.0f;
     public Typeface mTypeface = Typeface.DEFAULT;
 
     public int mLetterWidth;
