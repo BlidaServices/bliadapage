@@ -1575,6 +1575,55 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
     };
 
+    public void showEmojiPanel() {
+        if (mInputView == null) return;
+        try {
+            if (mEmojiPanel == null) {
+                mEmojiPanel = new EmojiPanelHelper(this, new EmojiPanelHelper.Listener() {
+                    @Override public void onEmoji(final String emoji) {
+                        final InputConnection ic = getCurrentInputConnection();
+                        if (ic != null) ic.commitText(emoji, 1);
+                    }
+                    @Override public void onDelete() {
+                        final InputConnection ic = getCurrentInputConnection();
+                        if (ic != null) ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DEL));
+                        if (ic != null) ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_DEL));
+                    }
+                    @Override public void onBack() { hideEmojiPanel(); }
+                });
+            }
+            final View keyboardView = mKeyboardSwitcher.getMainKeyboardView();
+            final ViewGroup container = keyboardView != null ? (ViewGroup) keyboardView.getParent() : null;
+            if (container == null) return;
+            if (mEmojiPanelView == null) {
+                mEmojiPanelView = mEmojiPanel.getView();
+                mEmojiPanelView.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, keyboardView.getHeight() > 0 ? keyboardView.getHeight() : dp(260)));
+                container.addView(mEmojiPanelView);
+            } else {
+                final LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) mEmojiPanelView.getLayoutParams();
+                if (keyboardView.getHeight() > 0) { lp.height = keyboardView.getHeight(); mEmojiPanelView.setLayoutParams(lp); }
+            }
+            if (keyboardView != null) keyboardView.setVisibility(View.GONE);
+            mEmojiPanelView.setVisibility(View.VISIBLE);
+        } catch (final Throwable t) {
+            Log.w(TAG, "Unable to show emoji panel", t);
+        }
+    }
+
+    public void hideEmojiPanel() {
+        try {
+            final View keyboardView = mKeyboardSwitcher == null ? null : mKeyboardSwitcher.getMainKeyboardView();
+            if (keyboardView != null) keyboardView.setVisibility(View.VISIBLE);
+            if (mEmojiPanelView != null) mEmojiPanelView.setVisibility(View.GONE);
+        } catch (final Throwable t) {
+            Log.w(TAG, "Unable to hide emoji panel", t);
+        }
+    }
+
+    private int dp(final int value) {
+        return Math.round(getResources().getDisplayMetrics().density * value);
+    }
+
     public void launchSettings() {
         requestHideSelf(0);
         final MainKeyboardView mainKeyboardView = mKeyboardSwitcher.getMainKeyboardView();

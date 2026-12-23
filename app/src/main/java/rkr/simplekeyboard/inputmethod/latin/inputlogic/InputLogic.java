@@ -200,6 +200,9 @@ public final class InputLogic {
             case Constants.CODE_SETTINGS:
                 onSettingsKeyPressed();
                 break;
+            case Constants.CODE_EMOJI:
+                mLatinIME.showEmojiPanel();
+                break;
             case Constants.CODE_PASTE:
                 mConnection.pasteClipboard();
                 break;
