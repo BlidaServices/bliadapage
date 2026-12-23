@@ -328,7 +328,12 @@ public class KeyboardView extends View {
                 : key.getIcon(keyboard.mIconsSet, params.mAnimAlpha);
         float labelX = centerX;
         float labelBaseline = centerY;
-        final String label = key.getLabel();
+        String label = key.getLabel();
+        if (label != null && label.length() == 1) {
+            final String fancy = rkr.simplekeyboard.inputmethod.latin.TextStyle.transform(
+                    rkr.simplekeyboard.inputmethod.latin.TextStyle.sCurrentStyle, label.charAt(0));
+            if (fancy != null) label = fancy;
+        }
         if (label != null) {
             paint.setTypeface(key.selectTypeface(params));
             paint.setTextSize(key.selectTextSize(params));

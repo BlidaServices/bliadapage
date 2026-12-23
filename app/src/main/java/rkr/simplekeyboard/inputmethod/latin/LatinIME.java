@@ -1085,6 +1085,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     void onStartInputViewInternal(final EditorInfo editorInfo, final boolean restarting) {
         super.onStartInputView(editorInfo, restarting);
+        TextStyle.sCurrentStyle = rkr.simplekeyboard.inputmethod.latin.settings.Settings.readTextStyle(
+                rkr.simplekeyboard.inputmethod.compat.PreferenceManagerCompat.getDeviceSharedPreferences(this));
         final boolean suppress = (android.os.SystemClock.uptimeMillis() < mEmojiSuppressHideUntil);
         if (!suppress) {
             hideEmojiPanel();
