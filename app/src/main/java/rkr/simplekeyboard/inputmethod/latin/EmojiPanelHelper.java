@@ -107,7 +107,9 @@ public final class EmojiPanelHelper {
         abc.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(final View v) { mListener.onBack(); }
         });
-        bottom.addView(abc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)));
+        final LinearLayout.LayoutParams abcLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44));
+        abcLp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        bottom.addView(abc, abcLp);
 
         final Button space = new Button(mContext);
         space.setText("space");
@@ -115,7 +117,9 @@ public final class EmojiPanelHelper {
         space.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(final View v) { mListener.onSpace(); }
         });
-        bottom.addView(space, new LinearLayout.LayoutParams(0, dp(44), 1f));
+        final LinearLayout.LayoutParams spaceLp = new LinearLayout.LayoutParams(0, dp(44), 1f);
+        spaceLp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        bottom.addView(space, spaceLp);
 
         final Button del = new Button(mContext);
         del.setText("⌫");
@@ -123,7 +127,13 @@ public final class EmojiPanelHelper {
         del.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(final View v) { mListener.onDelete(); }
         });
-        bottom.addView(del, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)));
+        final LinearLayout.LayoutParams delLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44));
+        delLp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        bottom.addView(del, delLp);
+
+        styleBottomButton(abc);
+        styleBottomButton(space);
+        styleBottomButton(del);
 
         mRoot.addView(bottom, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -201,6 +211,18 @@ public final class EmojiPanelHelper {
             });
             return tv;
         }
+    }
+
+    private void styleBottomButton(final Button b) {
+        final android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
+        gd.setColor(0xFF7CB342); // Floris-like green
+        gd.setCornerRadius(dp(10));
+        b.setBackground(gd);
+        b.setTextColor(0xFFFFFFFF);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        final int padH = dp(12);
+        final int padV = dp(6);
+        b.setPadding(padH, padV, padH, padV);
     }
 
     private int dp(final int v) {

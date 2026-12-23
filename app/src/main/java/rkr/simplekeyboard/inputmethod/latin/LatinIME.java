@@ -1627,16 +1627,20 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             }
             if (keyboardView != null) keyboardView.setVisibility(View.GONE);
             mEmojiPanelView.setVisibility(View.VISIBLE);
-            final int themeId = KeyboardTheme.getKeyboardTheme(this).mThemeId;
-            final int panelBg;
-            if (themeId == KeyboardTheme.THEME_ID_LIGHT || themeId == KeyboardTheme.THEME_ID_LIGHT_BORDER) {
-                panelBg = 0xFFF3F3F3;
-            } else if (themeId == KeyboardTheme.THEME_ID_SYSTEM || themeId == KeyboardTheme.THEME_ID_SYSTEM_BORDER) {
-                panelBg = 0xFF444444;
+            if (mToolbar != null && mToolbar.getBackground() instanceof android.graphics.drawable.ColorDrawable) {
+                mEmojiPanelView.setBackgroundColor(((android.graphics.drawable.ColorDrawable) mToolbar.getBackground()).getColor());
             } else {
-                panelBg = 0xFF3C3C3C;
+                final int themeId = KeyboardTheme.getKeyboardTheme(this).mThemeId;
+                final int panelBg;
+                if (themeId == KeyboardTheme.THEME_ID_LIGHT || themeId == KeyboardTheme.THEME_ID_LIGHT_BORDER) {
+                    panelBg = getResources().getColor(R.color.background_lxx_light);
+                } else if (themeId == KeyboardTheme.THEME_ID_SYSTEM || themeId == KeyboardTheme.THEME_ID_SYSTEM_BORDER) {
+                    panelBg = getResources().getColor(R.color.background_lxx_system);
+                } else {
+                    panelBg = getResources().getColor(R.color.background_lxx_dark);
+                }
+                mEmojiPanelView.setBackgroundColor(panelBg);
             }
-            mEmojiPanelView.setBackgroundColor(panelBg);
             mEmojiPanel.setCategory(mEmojiPanel.getCategoryIndex());
             showEmojiToolbar();
         } catch (final Throwable t) {
