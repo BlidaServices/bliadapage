@@ -88,6 +88,18 @@ public final class ToolbarConfig {
                 }
             }
         }
+        // Ensure undo is placed after cut for existing saved configs.
+        int cutIdx = -1, undoIdx = -1;
+        for (int i = 0; i < dedup.size(); i++) {
+            if (ID_CUT.equals(dedup.get(i).id)) cutIdx = i;
+            if (ID_UNDO.equals(dedup.get(i).id)) undoIdx = i;
+        }
+        if (undoIdx >= 0 && cutIdx >= 0 && undoIdx != cutIdx + 1) {
+            final Item undo = dedup.remove(undoIdx);
+            cutIdx = -1;
+            for (int i = 0; i < dedup.size(); i++) if (ID_CUT.equals(dedup.get(i).id)) { cutIdx = i; break; }
+            dedup.add(cutIdx + 1, undo);
+        }
         return dedup;
     }
 
