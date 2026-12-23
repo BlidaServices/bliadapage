@@ -1611,12 +1611,20 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                             final CharSequence selected = ic.getSelectedText(0);
                             if (selected != null && selected.length() > 0) {
                                 ic.commitText("", 1);
+                                return;
+                            }
+                            final CharSequence before = ic.getTextBeforeCursor(64, 0);
+                            if (before != null && before.length() > 0) {
+                                final int toDelete = lastGraphemeLength(before);
+                                ic.deleteSurroundingText(Math.max(1, toDelete), 0);
                             } else {
                                 ic.deleteSurroundingText(1, 0);
                             }
                         } catch (final Throwable t) {
-                            ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DEL));
-                            ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_DEL));
+                            try {
+                                ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DEL));
+                                ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_DEL));
+                            } catch (final Throwable ignored) {}
                         }
                     }
                     @Override public void onBack() { hideEmojiPanel(); }
@@ -1752,6 +1760,65 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 updateToolbarState();
             }
         } catch (final Throwable ignored) {}
+    }
+
+    private static int lastGraphemeLength(final CharSequence text) {
+        if (text == null || text.length() == 0) return 0;
+        final String s = text.toString();
+        final int end = s.length();
+        int idx = s.offsetByCodePoints(end, -1);
+        // consume trailing modifiers/selectors
+        while (idx > 0) {
+            final int prev = s.offsetByCodePoints(idx, -1);
+            final int cp = s.codePointAt(prev);
+            if (cp == 0xFE0F || cp == 0xFE0E || (cp >= 0x1F3FB && cp <= 0x1F3FF)
+                    || (cp >= 0x0300 && cp <= 0x036F) || (cp >= 0x20D0 && cp <= 0x20FF)) {
+                idx = prev;
+                continue;
+            }
+            break;
+        }
+        // consume ZWJ sequences backwards (emoji families/professions etc.)
+        while (idx > 0) {
+            final int prev = s.offsetByCodePoints(idx, -1);
+            final int cp = s.codePointAt(prev);
+            if (cp == 0x200D) {
+                idx = prev; // include ZWJ
+                if (idx > 0) {
+                    idx = s.offsetByCodePoints(idx, -1); // include previous base
+                    while (idx > 0) {
+                        final int prev2 = s.offsetByCodePoints(idx, -1);
+                        final int cp2 = s.codePointAt(prev2);
+                        if (cp2 == 0xFE0F || cp2 == 0xFE0E || (cp2 >= 0x1F3FB && cp2 <= 0x1F3FF)) {
+                            idx = prev2;
+                            continue;
+                        }
+                        break;
+                    }
+                }
+                continue;
+            }
+            break;
+        }
+        // handle regional indicator flags (pair)
+        if (idx < end) {
+            final int cp = s.codePointAt(idx);
+            if (cp >= 0x1F1E6 && cp <= 0x1F1FF && idx > 0) {
+                final int prev = s.offsetByCodePoints(idx, -1);
+                final int cpPrev = s.codePointAt(prev);
+                if (cpPrev >= 0x1F1E6 && cpPrev <= 0x1F1FF) {
+                    int count = 2;
+                    int p2 = prev;
+                    while (p2 > 0) {
+                        final int p3 = s.offsetByCodePoints(p2, -1);
+                        final int cp3 = s.codePointAt(p3);
+                        if (cp3 >= 0x1F1E6 && cp3 <= 0x1F1FF) { count++; p2 = p3; } else break;
+                    }
+                    if (count % 2 == 0) idx = prev;
+                }
+            }
+        }
+        return Math.max(1, end - idx);
     }
 
     private int dp(final int value) {

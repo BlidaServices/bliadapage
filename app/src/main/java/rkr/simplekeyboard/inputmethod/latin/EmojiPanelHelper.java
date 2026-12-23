@@ -125,8 +125,40 @@ public final class EmojiPanelHelper {
         final Button del = new Button(mContext);
         del.setText("⌫");
         del.setMinWidth(dp(52));
+        final android.os.Handler delHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+        final Runnable[] delRepeat = new Runnable[1];
+        delRepeat[0] = new Runnable() {
+            @Override public void run() {
+                mListener.onDelete();
+                delHandler.postDelayed(this, 60);
+            }
+        };
         del.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(final View v) { mListener.onDelete(); }
+            @Override public void onClick(final View v) { /* handled by touch for repeat */ }
+        });
+        del.setOnTouchListener(new View.OnTouchListener() {
+            private boolean repeating = false;
+            @Override public boolean onTouch(final View v, final android.view.MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        repeating = false;
+                        mListener.onDelete();
+                        delHandler.postDelayed(new Runnable() {
+                            @Override public void run() {
+                                repeating = true;
+                                delRepeat[0].run();
+                            }
+                        }, 350);
+                        v.setPressed(true);
+                        return true;
+                    case android.view.MotionEvent.ACTION_UP:
+                    case android.view.MotionEvent.ACTION_CANCEL:
+                        delHandler.removeCallbacksAndMessages(null);
+                        v.setPressed(false);
+                        return true;
+                }
+                return false;
+            }
         });
         final LinearLayout.LayoutParams delLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
         delLp.setMargins(dp(2), dp(1), dp(2), dp(1));
