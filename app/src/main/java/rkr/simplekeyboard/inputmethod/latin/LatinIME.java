@@ -1055,6 +1055,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     @Override
     public void onStartInputView(final EditorInfo editorInfo, final boolean restarting) {
+        hideEmojiPanel();
+        hideSymbolsPanel();
         mHandler.onStartInputView(editorInfo, restarting);
     }
 
