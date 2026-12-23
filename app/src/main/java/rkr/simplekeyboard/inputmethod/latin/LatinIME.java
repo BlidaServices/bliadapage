@@ -404,7 +404,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 performContextAction(android.R.id.copy);
             } else if (id == R.id.toolbar_paste) {
                 if (!hasClipboardText()) {
-                    android.widget.Toast.makeText(LatinIME.this, R.string.toolbar_history_empty, android.widget.Toast.LENGTH_SHORT).show();
                     return;
                 }
                 pasteFromClipboard();
@@ -1498,7 +1497,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     private boolean isRtlBracketLocale() {
         try {
-            final android.view.inputmethod.InputMethodSubtype subtype =
+            final rkr.simplekeyboard.inputmethod.latin.utils.Subtype subtype =
                     mRichImm != null ? mRichImm.getCurrentSubtype() : null;
             final String locale = subtype != null ? String.valueOf(subtype.getLocale()) : "";
             final String l = locale.toLowerCase(java.util.Locale.ROOT);
