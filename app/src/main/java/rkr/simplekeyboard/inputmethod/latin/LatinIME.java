@@ -106,6 +106,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private View mSymbolsPanelView;
     private int mToolbarPage = 0;
     private View mToolbarPageSwitch;
+    private final java.util.ArrayDeque<String> mUndoStack = new java.util.ArrayDeque<>();
 
     private RichInputMethodManager mRichImm;
     final KeyboardSwitcher mKeyboardSwitcher;
