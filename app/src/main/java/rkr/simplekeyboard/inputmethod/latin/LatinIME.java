@@ -1472,8 +1472,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     private int remapBracketForArabic(final int codePoint) {
         try {
-            final String lang = mRichImm != null && mRichImm.getCurrentSubtype() != null
-                    ? mRichImm.getCurrentSubtype().getLocale().getLanguage() : "";
+            final String locale = mRichImm != null && mRichImm.getCurrentSubtype() != null
+                    ? String.valueOf(mRichImm.getCurrentSubtype().getLocale()) : "";
+            final String lang = locale.length() >= 2 ? locale.substring(0, 2).toLowerCase(java.util.Locale.ROOT) : locale.toLowerCase(java.util.Locale.ROOT);
             if (!"ar".equals(lang) && !"fa".equals(lang)) return codePoint;
         } catch (final Throwable ignored) {
             return codePoint;
