@@ -492,6 +492,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         return mEmojiPanelView != null && mEmojiPanelView.getVisibility() == View.VISIBLE;
     }
 
+    private boolean isSymbolsPanelVisible() {
+        return mSymbolsPanelView != null && mSymbolsPanelView.getVisibility() == View.VISIBLE;
+    }
+
     private void updateToolbarState() {
         if (mToolbar == null) {
             return;
@@ -499,6 +503,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         if (isEmojiPanelVisible()) {
             // keep emoji toolbar stable
             refreshEmojiToolbarIcons();
+            return;
+        }
+        if (isSymbolsPanelVisible()) {
+            refreshSymbolsToolbarIcons();
             return;
         }
         applyToolbarConfig();
@@ -1867,6 +1875,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             mSymbolsPanelView.setBackgroundColor(panelBg);
             mSymbolsPanel.setColors(panelBg, fg);
             mSymbolsPanel.setCategory(mSymbolsPanel.getCategoryCount() > 0 ? mSymbolsPanel.getCurrentCategoryIndex() : 1);
+            showSymbolsToolbar();
         } catch (final Throwable t) {
             Log.w(TAG, "Unable to show symbols panel", t);
         }
@@ -1879,6 +1888,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             if (keyboardView != null && (mEmojiPanelView == null || mEmojiPanelView.getVisibility() != View.VISIBLE)) {
                 keyboardView.setVisibility(View.VISIBLE);
             }
+            hideEmojiToolbar();
         } catch (final Throwable t) {
             Log.w(TAG, "Unable to hide symbols panel", t);
         }
@@ -1945,12 +1955,57 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
     }
 
+    private void showSymbolsToolbar() {
+        if (mToolbar == null || !(mToolbar instanceof android.view.ViewGroup) || mSymbolsPanel == null) return;
+        final android.view.ViewGroup tb = (android.view.ViewGroup) mToolbar;
+        final int fg = getToolbarForegroundColor();
+        for (int i = 0; i < tb.getChildCount(); i++) {
+            final View c = tb.getChildAt(i);
+            if (c != null) c.setVisibility(View.GONE);
+        }
+        for (int i = tb.getChildCount() - 1; i >= 0; i--) {
+            final View c = tb.getChildAt(i);
+            if (c != null && ("emoji_tab".equals(c.getTag()) || "symbols_tab".equals(c.getTag()))) tb.removeViewAt(i);
+        }
+        for (int i = 0; i < mSymbolsPanel.getCategoryCount(); i++) {
+            final int idx = i;
+            final android.widget.ImageView iv = new android.widget.ImageView(this);
+            iv.setTag("symbols_tab");
+            iv.setImageResource(mSymbolsPanel.getCategoryIconRes(i));
+            iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+            iv.setPadding(dp(8), dp(8), dp(8), dp(8));
+            iv.setColorFilter(fg);
+            iv.setAlpha(idx == mSymbolsPanel.getCurrentCategoryIndex() ? 1.0f : 0.45f);
+            iv.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(final View v) {
+                    mSymbolsPanel.setCategory(idx);
+                    refreshSymbolsToolbarIcons();
+                }
+            });
+            final android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+            tb.addView(iv, lp);
+        }
+    }
+
+    private void refreshSymbolsToolbarIcons() {
+        if (mToolbar == null || !(mToolbar instanceof android.view.ViewGroup) || mSymbolsPanel == null) return;
+        final android.view.ViewGroup tb = (android.view.ViewGroup) mToolbar;
+        int tabIndex = 0;
+        for (int i = 0; i < tb.getChildCount(); i++) {
+            final View c = tb.getChildAt(i);
+            if (c != null && "symbols_tab".equals(c.getTag())) {
+                c.setAlpha(tabIndex == mSymbolsPanel.getCurrentCategoryIndex() ? 1.0f : 0.45f);
+                tabIndex++;
+            }
+        }
+    }
+
     private void hideEmojiToolbar() {
         if (mToolbar == null || !(mToolbar instanceof android.view.ViewGroup)) return;
         final android.view.ViewGroup tb = (android.view.ViewGroup) mToolbar;
         for (int i = tb.getChildCount() - 1; i >= 0; i--) {
             final View c = tb.getChildAt(i);
-            if (c != null && "emoji_tab".equals(c.getTag())) tb.removeViewAt(i);
+            if (c != null && ("emoji_tab".equals(c.getTag()) || "symbols_tab".equals(c.getTag()))) tb.removeViewAt(i);
         }
         // restore normal toolbar
         for (int i = 0; i < tb.getChildCount(); i++) {
@@ -1958,9 +2013,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             if (c != null) c.setVisibility(View.VISIBLE);
         }
         try {
-            // panel already hidden, so normal config can run
-            final boolean wasVisible = mEmojiPanelView != null && mEmojiPanelView.getVisibility() == View.VISIBLE;
-            if (!wasVisible) {
+            final boolean emojiVisible = mEmojiPanelView != null && mEmojiPanelView.getVisibility() == View.VISIBLE;
+            final boolean symbolsVisible = mSymbolsPanelView != null && mSymbolsPanelView.getVisibility() == View.VISIBLE;
+            if (!emojiVisible && !symbolsVisible) {
                 applyToolbarConfig();
                 updateToolbarState();
             }

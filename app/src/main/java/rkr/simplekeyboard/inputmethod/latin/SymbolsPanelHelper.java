@@ -48,7 +48,6 @@ public final class SymbolsPanelHelper {
     private final Listener mListener;
     private LinearLayout mRoot;
     private GridView mGrid;
-    private LinearLayout mTabsRow;
     private int mCategoryIndex = 1;
 
     public SymbolsPanelHelper(final Context context, final Listener listener) {
@@ -58,6 +57,7 @@ public final class SymbolsPanelHelper {
 
     public int getCategoryCount() { return CATEGORIES.length; }
     public int getCurrentCategoryIndex() { return mCategoryIndex; }
+    public int getCategoryIconRes(final int index) { return CAT_ICONS[index]; }
 
     public View getView() {
         if (mRoot != null) return mRoot;
@@ -66,16 +66,6 @@ public final class SymbolsPanelHelper {
         mRoot.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(260)));
         mRoot.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
 
-        final HorizontalScrollView tabsScroll = new HorizontalScrollView(mContext);
-        tabsScroll.setHorizontalScrollBarEnabled(false);
-        tabsScroll.setFillViewport(true);
-        mTabsRow = new LinearLayout(mContext);
-        mTabsRow.setOrientation(LinearLayout.HORIZONTAL);
-        mTabsRow.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        mTabsRow.setGravity(Gravity.CENTER_VERTICAL);
-        mTabsRow.setPadding(dp(4), dp(2), dp(4), dp(2));
-        tabsScroll.addView(mTabsRow, new HorizontalScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        mRoot.addView(tabsScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
 
         mGrid = new GridView(mContext);
         mGrid.setNumColumns(8);
@@ -164,7 +154,6 @@ public final class SymbolsPanelHelper {
 
         mRoot.addView(bottom, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        buildTabs();
         setCategory(mCategoryIndex);
         return mRoot;
     }
@@ -172,44 +161,16 @@ public final class SymbolsPanelHelper {
     public void setColors(final int bg, final int fg) {
         if (mRoot != null) mRoot.setBackgroundColor(bg);
         if (mGrid != null) mGrid.setBackgroundColor(bg);
-        if (mTabsRow != null) mTabsRow.setBackgroundColor(bg);
         try {
-            final LinearLayout bottom = (LinearLayout) mRoot.getChildAt(2);
+            final LinearLayout bottom = (LinearLayout) mRoot.getChildAt(1);
             bottom.setBackgroundColor(bg);
             ((Button) bottom.getChildAt(0)).setTextColor(fg);
             ((TextView) bottom.getChildAt(2)).setTextColor(fg);
         } catch (Throwable ignored) {}
-        refreshTabs(fg);
         if (mGrid != null && mGrid.getAdapter() instanceof SymAdapter) ((SymAdapter)mGrid.getAdapter()).setFg(fg);
     }
 
-    private void buildTabs() {
-        mTabsRow.removeAllViews();
-        for (int i = 0; i < CAT_ICONS.length; i++) {
-            final int idx = i;
-            final ImageView iv = new ImageView(mContext);
-            iv.setImageResource(CAT_ICONS[i]);
-            iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            iv.setPadding(dp(8), dp(6), dp(8), dp(6));
-            iv.setAlpha(i == mCategoryIndex ? 1.0f : 0.45f);
-            iv.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(final View v) { setCategory(idx); }
-            });
-            final LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(36), 1f);
-            mTabsRow.addView(iv, lp);
-        }
-    }
 
-    private void refreshTabs(final int fg) {
-        if (mTabsRow == null) return;
-        for (int i = 0; i < mTabsRow.getChildCount(); i++) {
-            final View v = mTabsRow.getChildAt(i);
-            if (v instanceof ImageView) {
-                ((ImageView) v).setColorFilter(fg);
-                v.setAlpha(i == mCategoryIndex ? 1.0f : 0.45f);
-            }
-        }
-    }
 
     public void setCategory(final int index) {
         mCategoryIndex = Math.max(0, Math.min(index, CATEGORIES.length - 1));
@@ -221,13 +182,10 @@ public final class SymbolsPanelHelper {
         final SymAdapter adapter = new SymAdapter(items, 0xFFFFFFFF);
         mGrid.setAdapter(adapter);
         try {
-            final LinearLayout bottom = (LinearLayout) mRoot.getChildAt(2);
+            final LinearLayout bottom = (LinearLayout) mRoot.getChildAt(1);
             final int fg = ((TextView) bottom.getChildAt(2)).getCurrentTextColor();
             adapter.setFg(fg);
-            refreshTabs(fg);
-        } catch (Throwable ignored) {
-            refreshTabs(0xFFFFFFFF);
-        }
+        } catch (Throwable ignored) {}
     }
 
     public void recordSymbol(final String symbol) {
