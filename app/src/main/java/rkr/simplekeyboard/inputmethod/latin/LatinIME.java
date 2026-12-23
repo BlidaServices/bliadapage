@@ -99,6 +99,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     // TODO: Move these {@link View}s to {@link KeyboardSwitcher}.
     private View mInputView;
+    private EmojiPanelHelper mEmojiPanel;
+    private View mEmojiPanelView;
 
     private RichInputMethodManager mRichImm;
     final KeyboardSwitcher mKeyboardSwitcher;
@@ -1597,10 +1599,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             if (container == null) return;
             if (mEmojiPanelView == null) {
                 mEmojiPanelView = mEmojiPanel.getView();
-                mEmojiPanelView.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, keyboardView.getHeight() > 0 ? keyboardView.getHeight() : dp(260)));
+                mEmojiPanelView.setLayoutParams(new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, keyboardView.getHeight() > 0 ? keyboardView.getHeight() : dp(260)));
                 container.addView(mEmojiPanelView);
             } else {
-                final LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) mEmojiPanelView.getLayoutParams();
+                final android.widget.LinearLayout.LayoutParams lp = (android.widget.LinearLayout.LayoutParams) mEmojiPanelView.getLayoutParams();
                 if (keyboardView.getHeight() > 0) { lp.height = keyboardView.getHeight(); mEmojiPanelView.setLayoutParams(lp); }
             }
             if (keyboardView != null) keyboardView.setVisibility(View.GONE);
