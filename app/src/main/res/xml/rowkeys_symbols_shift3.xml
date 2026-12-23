@@ -16,6 +16,6 @@
     <!-- U+2105: "℅" CARE OF -->
     <Key
         latin:keySpec="&#x2105;" />
-    <Key latin:keySpec="&#x2248;" />
-    <Key latin:keySpec="&#x2260;" />
+    <Key latin:keySpec="!" />
+    <Key latin:keySpec="&#x003F;" />
 </merge>
