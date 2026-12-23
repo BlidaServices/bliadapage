@@ -403,6 +403,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             if (id == R.id.toolbar_copy) {
                 performContextAction(android.R.id.copy);
             } else if (id == R.id.toolbar_paste) {
+                if (!hasClipboardText()) {
+                    android.widget.Toast.makeText(LatinIME.this, R.string.toolbar_history_empty, android.widget.Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 pasteFromClipboard();
             } else if (id == R.id.toolbar_cut) {
                 performContextAction(android.R.id.cut);
@@ -513,7 +517,13 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         setToolbarButtonState(R.id.toolbar_select_all, hasText, foreground);
         setToolbarButtonState(R.id.toolbar_copy, hasSelection, foreground);
         setToolbarButtonState(R.id.toolbar_cut, hasSelection, foreground);
-        setToolbarButtonState(R.id.toolbar_paste, hasClipboard, foreground);
+        setToolbarButtonState(R.id.toolbar_paste, true, foreground);
+        final View pasteBtn = mToolbar.findViewById(R.id.toolbar_paste);
+        if (pasteBtn != null) {
+            pasteBtn.setEnabled(true);
+            pasteBtn.setClickable(true);
+            pasteBtn.setAlpha(hasClipboard ? 1.0f : 0.35f);
+        }
         setToolbarButtonState(R.id.toolbar_history, true, foreground);
         setToolbarButtonState(R.id.toolbar_otp, true, foreground);
         setToolbarButtonState(R.id.toolbar_gmail, true, foreground);
@@ -1486,15 +1496,24 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         mKeyboardSwitcher.onEvent(event, getCurrentAutoCapsState(), getCurrentRecapitalizeState());
     }
 
-    private int remapBracketForArabic(final int codePoint) {
+    private boolean isRtlBracketLocale() {
         try {
-            final String locale = mRichImm != null && mRichImm.getCurrentSubtype() != null
-                    ? String.valueOf(mRichImm.getCurrentSubtype().getLocale()) : "";
-            final String lang = locale.length() >= 2 ? locale.substring(0, 2).toLowerCase(java.util.Locale.ROOT) : locale.toLowerCase(java.util.Locale.ROOT);
-            if (!"ar".equals(lang) && !"fa".equals(lang)) return codePoint;
+            final android.view.inputmethod.InputMethodSubtype subtype =
+                    mRichImm != null ? mRichImm.getCurrentSubtype() : null;
+            final String locale = subtype != null ? String.valueOf(subtype.getLocale()) : "";
+            final String l = locale.toLowerCase(java.util.Locale.ROOT);
+            if (l.startsWith("ar") || l.startsWith("fa")) return true;
+            // fallback: some builds use locale tags like "zz" but keyboard script is Arabic
+            final String ks = subtype != null ? String.valueOf(subtype.getExtraValue()) : "";
+            final String ksLower = ks.toLowerCase(java.util.Locale.ROOT);
+            if (ksLower.contains("keyboardlocale=ar") || ksLower.contains("keyboardlocale=fa")) return true;
         } catch (final Throwable ignored) {
-            return codePoint;
         }
+        return false;
+    }
+
+    private int remapBracketForArabic(final int codePoint) {
+        if (!isRtlBracketLocale()) return codePoint;
         switch (codePoint) {
             case '(': return ')';
             case ')': return '(';
@@ -1527,8 +1546,16 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     // Called from PointerTracker through the KeyboardActionListener interface
     @Override
     public void onTextInput(final String rawText) {
+        String text = rawText;
+        if (rawText != null && rawText.length() == 1) {
+            final int cp = rawText.codePointAt(0);
+            final int remapped = remapBracketForArabic(cp);
+            if (remapped != cp) {
+                text = new String(Character.toChars(remapped));
+            }
+        }
         // TODO: have the keyboard pass the correct key code when we need it.
-        final Event event = Event.createSoftwareTextEvent(rawText, Constants.CODE_OUTPUT_TEXT);
+        final Event event = Event.createSoftwareTextEvent(text, Constants.CODE_OUTPUT_TEXT);
         final InputTransaction completeInputTransaction =
                 mInputLogic.onTextInput(mSettings.getCurrent(), event);
         updateStateAfterInputTransaction(completeInputTransaction);
