@@ -23,8 +23,8 @@
 >
     <Key
         latin:keySpec="!text/keyspec_left_parenthesis"
-        latin:moreKeys="!text/morekeys_left_parenthesis" />
+        latin:moreKeys="﴿,❬,❮,❰,〈,‹,«,⌃,⌢,⎴,⏜,⏞,⏠,ۗ,ۖ" />
     <Key
         latin:keySpec="!text/keyspec_right_parenthesis"
-        latin:moreKeys="!text/morekeys_right_parenthesis" />
+        latin:moreKeys="﴾,❭,❯,❱,〉,›,»,⌄,⌣,⏝,⏟,⏡,ۗ,ۖ" />
 </merge>
