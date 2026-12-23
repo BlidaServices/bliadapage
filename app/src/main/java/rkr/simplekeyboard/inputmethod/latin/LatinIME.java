@@ -129,6 +129,12 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut,
             R.id.toolbar_email, R.id.toolbar_paste, R.id.toolbar_history, R.id.toolbar_otp, R.id.toolbar_gmail
     };
+    private static final int[] TOOLBAR_PAGE1_IDS = {
+            R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut, R.id.toolbar_paste, R.id.toolbar_history
+    };
+    private static final int[] TOOLBAR_PAGE2_IDS = {
+            R.id.toolbar_email, R.id.toolbar_otp, R.id.toolbar_gmail
+    };
 
     public final UIHandler mHandler = new UIHandler(this);
 
