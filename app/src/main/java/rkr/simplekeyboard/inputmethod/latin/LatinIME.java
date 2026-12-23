@@ -1084,9 +1084,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     void onStartInputViewInternal(final EditorInfo editorInfo, final boolean restarting) {
         super.onStartInputView(editorInfo, restarting);
-        if (!restarting) {
-            hideEmojiPanel();
-        }
+        // Don't auto-hide emoji panel here: delete/actions can trigger input view restarts.
+        // Panel is hidden on explicit close (ABC), window hide, or finish input view.
         if (mToolbar != null) {
             try { applyToolbarConfig(); updateToolbarState(); } catch (final Throwable ignored) {}
         }
