@@ -27,7 +27,7 @@
     <key-style
         latin:styleName="defaultEnterKeyStyle"
         latin:keySpec="!icon/enter_key|!code/key_enter"
-        latin:moreKeys="Aa|!code/key_text_style,!icon/emoji_key|!code/key_emoji"
+        latin:moreKeys="!icon/emoji_key|!code/key_emoji,Aa|!code/key_text_style"
         latin:keyLabelFlags="preserveCase|autoXScale|followKeyLabelRatio|followFunctionalTextColor"
         latin:keyActionFlags="noKeyPreview"
         latin:backgroundType="action"
