@@ -24,6 +24,8 @@ public final class EmojiPanelHelper {
         void onDelete();
         void onBack();
         void onSpace();
+        void onDeleteSelect(int graphemeCount);
+        void onDeleteSelectCommit();
     }
 
     private static final int[] CAT_ICONS = {
@@ -122,35 +124,98 @@ public final class EmojiPanelHelper {
         del.setText("⌫");
         del.setMinWidth(dp(52));
         final android.os.Handler delHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+        final boolean[] stopRepeat = new boolean[]{false};
         final Runnable[] delRepeat = new Runnable[1];
         delRepeat[0] = new Runnable() {
             @Override public void run() {
+                if (stopRepeat[0]) return;
                 mListener.onDelete();
                 delHandler.postDelayed(this, 60);
             }
         };
         del.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(final View v) { /* handled by touch for repeat */ }
+            @Override public void onClick(final View v) { /* handled by touch */ }
         });
         del.setOnTouchListener(new View.OnTouchListener() {
             private boolean repeating = false;
+            private boolean swipeSelectMode = false;
+            private boolean initialDeleteDone = false;
+            private float startX;
+            private float startY;
+            private int selectedCount = 0;
+            private final Runnable initialDelete = new Runnable() {
+                @Override public void run() {
+                    if (!swipeSelectMode && !repeating) {
+                        initialDeleteDone = true;
+                        mListener.onDelete();
+                    }
+                }
+            };
             @Override public boolean onTouch(final View v, final android.view.MotionEvent e) {
                 switch (e.getActionMasked()) {
                     case android.view.MotionEvent.ACTION_DOWN:
                         repeating = false;
-                        mListener.onDelete();
+                        swipeSelectMode = false;
+                        initialDeleteDone = false;
+                        selectedCount = 0;
+                        startX = e.getX();
+                        startY = e.getY();
+                        stopRepeat[0] = false;
+                        delHandler.removeCallbacksAndMessages(null);
+                        // quick tap: delete on UP; hold: repeat; swipe: select
+                        delHandler.postDelayed(initialDelete, 120);
                         delHandler.postDelayed(new Runnable() {
                             @Override public void run() {
-                                repeating = true;
-                                delRepeat[0].run();
+                                if (!swipeSelectMode) {
+                                    repeating = true;
+                                    initialDeleteDone = true;
+                                    delRepeat[0].run();
+                                }
                             }
                         }, 350);
                         v.setPressed(true);
                         return true;
+                    case android.view.MotionEvent.ACTION_MOVE: {
+                        final float dx = e.getX() - startX;
+                        final float dy = e.getY() - startY;
+                        if (!swipeSelectMode) {
+                            if (Math.abs(dx) > dp(14) && Math.abs(dx) > Math.abs(dy)) {
+                                // enter swipe-select mode before initial delete fires
+                                swipeSelectMode = true;
+                                repeating = false;
+                                delHandler.removeCallbacksAndMessages(null);
+                                selectedCount = 0;
+                                // no delete yet; selection starts from cursor
+                            } else {
+                                return true;
+                            }
+                        }
+                        final int count = Math.max(0, (int) ((-dx) / dp(16)));
+                        if (count != selectedCount) {
+                            selectedCount = count;
+                            mListener.onDeleteSelect(selectedCount);
+                        }
+                        return true;
+                    }
                     case android.view.MotionEvent.ACTION_UP:
                     case android.view.MotionEvent.ACTION_CANCEL:
+                        stopRepeat[0] = true;
                         delHandler.removeCallbacksAndMessages(null);
                         v.setPressed(false);
+                        if (swipeSelectMode) {
+                            if (selectedCount > 0) {
+                                mListener.onDeleteSelectCommit();
+                            } else {
+                                mListener.onDeleteSelect(0);
+                            }
+                        } else if (!initialDeleteDone && !repeating) {
+                            // quick tap
+                            mListener.onDelete();
+                        }
+                        swipeSelectMode = false;
+                        repeating = false;
+                        initialDeleteDone = false;
+                        selectedCount = 0;
                         return true;
                 }
                 return false;

@@ -1632,6 +1632,33 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                         final InputConnection ic = getCurrentInputConnection();
                         if (ic != null) ic.commitText(" ", 1);
                     }
+                    @Override public void onDeleteSelect(final int graphemeCount) {
+                        final InputConnection ic = getCurrentInputConnection();
+                        if (ic == null) return;
+                        try {
+                            final android.view.inputmethod.ExtractedTextRequest req = new android.view.inputmethod.ExtractedTextRequest();
+                            req.hintMaxChars = 0;
+                            req.hintMaxLines = 0;
+                            final android.view.inputmethod.ExtractedText et = ic.getExtractedText(req, 0);
+                            if (et == null) return;
+                            final int cursor = et.selectionEnd;
+                            final CharSequence before = ic.getTextBeforeCursor(256, 0);
+                            if (before == null) return;
+                            final int take = Math.max(0, Math.min(graphemeCount, countGraphemes(before)));
+                            final int chars = charsForLastGraphemes(before, take);
+                            ic.setSelection(Math.max(0, cursor - chars), cursor);
+                        } catch (final Throwable ignored) {}
+                    }
+                    @Override public void onDeleteSelectCommit() {
+                        final InputConnection ic = getCurrentInputConnection();
+                        if (ic == null) return;
+                        try {
+                            final CharSequence selected = ic.getSelectedText(0);
+                            if (selected != null && selected.length() > 0) {
+                                ic.commitText("", 1);
+                            }
+                        } catch (final Throwable ignored) {}
+                    }
                 });
             }
             final View keyboardView = mKeyboardSwitcher.getMainKeyboardView();
@@ -1760,6 +1787,35 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 updateToolbarState();
             }
         } catch (final Throwable ignored) {}
+    }
+
+    private static int countGraphemes(final CharSequence text) {
+        if (text == null || text.length() == 0) return 0;
+        int count = 0;
+        int remaining = text.length();
+        String s = text.toString();
+        while (remaining > 0) {
+            final int len = lastGraphemeLength(s.substring(0, remaining));
+            remaining -= len;
+            count++;
+            if (count > 500) break;
+        }
+        return count;
+    }
+
+    private static int charsForLastGraphemes(final CharSequence text, final int graphemeCount) {
+        if (text == null || text.length() == 0 || graphemeCount <= 0) return 0;
+        final String s = text.toString();
+        int remaining = s.length();
+        int taken = 0;
+        int chars = 0;
+        while (remaining > 0 && taken < graphemeCount) {
+            final int len = lastGraphemeLength(s.substring(0, remaining));
+            remaining -= len;
+            chars += len;
+            taken++;
+        }
+        return chars;
     }
 
     private static int lastGraphemeLength(final CharSequence text) {
