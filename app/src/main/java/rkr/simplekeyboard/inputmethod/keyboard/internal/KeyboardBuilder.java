@@ -279,8 +279,9 @@ public class KeyboardBuilder<KP extends KeyboardParams> {
             // TODO: Fix keyboard geometry calculation clearer. Historically vertical gap between
             // rows are determined based on the entire keyboard height including top and bottom
             // paddings.
-            params.mVerticalGap = keyboardAttr.getFraction(
-                    R.styleable.Keyboard_verticalGap, height, height, 0) * (vGapScale / 100.0f);
+            final float originalVerticalGap = keyboardAttr.getFraction(
+                    R.styleable.Keyboard_verticalGap, height, height, 0);
+            params.mVerticalGap = originalVerticalGap * (vGapScale / 100.0f);
             final float baseHeight = params.mOccupiedHeight - params.mTopPadding
                     - params.mBottomPadding + params.mVerticalGap - bottomOffset;
             params.mBaseHeight = baseHeight;
