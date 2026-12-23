@@ -5,8 +5,8 @@
     <Key latin:keySpec="\@" />
     <Key latin:keySpec="\#" />
     <Key
-        latin:keySpec="!text/keyspec_symbols_percent"
-        latin:moreKeys="!text/morekeys_symbols_percent" />
+        latin:keySpec="%"
+        latin:moreKeys="&#x066A;,!text/morekeys_symbols_percent" />
     <Key latin:keySpec="&amp;" />
     <Key
         latin:keySpec="-"
