@@ -100,6 +100,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     // TODO: Move these {@link View}s to {@link KeyboardSwitcher}.
     private View mInputView;
     private EmojiPanelHelper mEmojiPanel;
+    private long mEmojiSuppressHideUntil = 0;
     private View mEmojiPanelView;
 
     private RichInputMethodManager mRichImm;
@@ -1084,8 +1085,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     void onStartInputViewInternal(final EditorInfo editorInfo, final boolean restarting) {
         super.onStartInputView(editorInfo, restarting);
-        // Don't auto-hide emoji panel here: delete/actions can trigger input view restarts.
-        // Panel is hidden on explicit close (ABC), window hide, or finish input view.
+        final boolean suppress = (android.os.SystemClock.uptimeMillis() < mEmojiSuppressHideUntil);
+        if (!suppress) {
+            hideEmojiPanel();
+        }
         if (mToolbar != null) {
             try { applyToolbarConfig(); updateToolbarState(); } catch (final Throwable ignored) {}
         }
@@ -1604,6 +1607,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                         if (mEmojiPanel != null) mEmojiPanel.recordEmoji(emoji);
                     }
                     @Override public void onDelete() {
+                        mEmojiSuppressHideUntil = android.os.SystemClock.uptimeMillis() + 800;
                         final InputConnection ic = getCurrentInputConnection();
                         if (ic == null) return;
                         try {
@@ -1625,15 +1629,18 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                         }
                     }
                     @Override public void onDeleteDown() {
+                        mEmojiSuppressHideUntil = android.os.SystemClock.uptimeMillis() + 800;
                         LatinIME.this.onPressKey(Constants.CODE_DELETE, 0, true);
                     }
                     @Override public void onDeleteUp() {
                         LatinIME.this.onReleaseKey(Constants.CODE_DELETE, false);
                     }
                     @Override public void onDeleteSwipe(final int steps) {
+                        mEmojiSuppressHideUntil = android.os.SystemClock.uptimeMillis() + 800;
                         LatinIME.this.onMoveDeletePointer(steps);
                     }
                     @Override public void onDeleteSwipeRelease() {
+                        mEmojiSuppressHideUntil = android.os.SystemClock.uptimeMillis() + 800;
                         LatinIME.this.onUpWithDeletePointerActive();
                     }
                     @Override public void onBack() { hideEmojiPanel(); }
