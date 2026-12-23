@@ -423,6 +423,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         if (mToolbar == null || !(mToolbar instanceof android.view.ViewGroup)) {
             return;
         }
+        if (isEmojiPanelVisible()) {
+            return;
+        }
         final android.view.ViewGroup group = (android.view.ViewGroup) mToolbar;
         final java.util.List<ToolbarConfig.Item> items = ToolbarConfig.getItems(this);
         final java.util.Map<String, Integer> idMap = new java.util.HashMap<>();
@@ -478,8 +481,17 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         updateToolbarState();
     }
 
+    private boolean isEmojiPanelVisible() {
+        return mEmojiPanelView != null && mEmojiPanelView.getVisibility() == View.VISIBLE;
+    }
+
     private void updateToolbarState() {
         if (mToolbar == null) {
+            return;
+        }
+        if (isEmojiPanelVisible()) {
+            // keep emoji toolbar stable
+            refreshEmojiToolbarIcons();
             return;
         }
         applyToolbarConfig();
@@ -1615,6 +1627,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             }
             if (keyboardView != null) keyboardView.setVisibility(View.GONE);
             mEmojiPanelView.setVisibility(View.VISIBLE);
+            if (mToolbar != null && mToolbar.getBackground() instanceof android.graphics.drawable.ColorDrawable) {
+                mEmojiPanelView.setBackgroundColor(((android.graphics.drawable.ColorDrawable) mToolbar.getBackground()).getColor());
+            }
             mEmojiPanel.setCategory(mEmojiPanel.getCategoryIndex());
             showEmojiToolbar();
         } catch (final Throwable t) {
@@ -1624,18 +1639,33 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     public void hideEmojiPanel() {
         try {
-            hideEmojiToolbar();
             final View keyboardView = mKeyboardSwitcher == null ? null : mKeyboardSwitcher.getMainKeyboardView();
             if (keyboardView != null) keyboardView.setVisibility(View.VISIBLE);
             if (mEmojiPanelView != null) mEmojiPanelView.setVisibility(View.GONE);
+            hideEmojiToolbar();
         } catch (final Throwable t) {
             Log.w(TAG, "Unable to hide emoji panel", t);
         }
     }
 
+    private int getToolbarForegroundColor() {
+        final int themeId = KeyboardTheme.getKeyboardTheme(this).mThemeId;
+        final int foregroundRes;
+        if (themeId == KeyboardTheme.THEME_ID_DARK || themeId == KeyboardTheme.THEME_ID_DARK_BORDER) {
+            foregroundRes = R.color.key_text_color_lxx_dark;
+        } else if (themeId == KeyboardTheme.THEME_ID_LIGHT
+                || themeId == KeyboardTheme.THEME_ID_LIGHT_BORDER) {
+            foregroundRes = R.color.key_text_color_lxx_light;
+        } else {
+            foregroundRes = R.color.key_text_color_lxx_system;
+        }
+        return getResources().getColor(foregroundRes);
+    }
+
     private void showEmojiToolbar() {
         if (mToolbar == null || !(mToolbar instanceof android.view.ViewGroup) || mEmojiPanel == null) return;
         final android.view.ViewGroup tb = (android.view.ViewGroup) mToolbar;
+        final int fg = getToolbarForegroundColor();
         // hide normal children
         for (int i = 0; i < tb.getChildCount(); i++) {
             final View c = tb.getChildAt(i);
@@ -1653,7 +1683,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             iv.setImageResource(mEmojiPanel.getCategoryIconRes(i));
             iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
             iv.setPadding(dp(8), dp(8), dp(8), dp(8));
-            iv.setColorFilter(0xFFFFFFFF);
+            iv.setColorFilter(fg);
             iv.setAlpha(idx == mEmojiPanel.getCategoryIndex() ? 1.0f : 0.45f);
             iv.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(final View v) {
@@ -1691,7 +1721,14 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             final View c = tb.getChildAt(i);
             if (c != null) c.setVisibility(View.VISIBLE);
         }
-        try { applyToolbarConfig(); updateToolbarState(); } catch (final Throwable ignored) {}
+        try {
+            // panel already hidden, so normal config can run
+            final boolean wasVisible = mEmojiPanelView != null && mEmojiPanelView.getVisibility() == View.VISIBLE;
+            if (!wasVisible) {
+                applyToolbarConfig();
+                updateToolbarState();
+            }
+        } catch (final Throwable ignored) {}
     }
 
     private int dp(final int value) {

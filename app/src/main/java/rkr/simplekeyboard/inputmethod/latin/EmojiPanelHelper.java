@@ -73,7 +73,7 @@ public final class EmojiPanelHelper {
         mRoot = new LinearLayout(mContext);
         mRoot.setOrientation(LinearLayout.VERTICAL);
         mRoot.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(260)));
-        mRoot.setBackgroundColor(0xFF2D2D2D);
+        // background set by caller to match keyboard theme
 
         mEmptyView = new TextView(mContext);
         mEmptyView.setText("");
