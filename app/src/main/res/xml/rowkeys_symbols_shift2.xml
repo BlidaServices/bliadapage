@@ -2,20 +2,10 @@
 <merge
     xmlns:latin="http://schemas.android.com/apk/res-auto"
 >
-    <switch>
-        <case latin:languageCode="ar">
-            <Key latin:keySpec="&#x00A3;" />
-            <Key latin:keySpec="&#x00A2;" />
-            <Key latin:keySpec="&#x20AC;" />
-            <Key latin:keySpec="&#x00A5;" />
-        </case>
-        <default>
-            <Key latin:keySpec="&#x00A3;" />
-            <Key latin:keySpec="&#x00A5;" />
-            <Key latin:keySpec="$" />
-            <Key latin:keySpec="&#x00A2;" />
-        </default>
-    </switch>
+    <Key latin:keySpec="&#x00A3;" />
+    <Key latin:keySpec="$" />
+    <Key latin:keySpec="&#x20AC;" />
+    <Key latin:keySpec="&#x00A5;" />
     <Key
         latin:keySpec="^"
         latin:moreKeys="&#x2191;,&#x2193;,&#x2190;,&#x2192;" />

@@ -2,32 +2,18 @@
 <merge
     xmlns:latin="http://schemas.android.com/apk/res-auto"
 >
-    <switch>
-        <case latin:languageCode="ar">
-            <Key latin:keySpec="\@" />
-            <Key latin:keySpec="\#" />
-            <Key latin:keySpec="$" />
-            <Key latin:keySpec="&#x066A;" />
-            <Key latin:keySpec="&amp;" />
-            <Key latin:keySpec="-" />
-            <Key latin:keySpec="+" />
-            <include latin:keyboardLayout="@xml/keys_parentheses" />
-        </case>
-        <default>
-            <Key latin:keySpec="\@" />
-            <Key latin:keySpec="\#" />
-            <Key latin:keyStyle="currencyKeyStyle" />
-            <Key
-                latin:keySpec="!text/keyspec_symbols_percent"
-                latin:moreKeys="!text/morekeys_symbols_percent" />
-            <Key latin:keySpec="&amp;" />
-            <Key
-                latin:keySpec="-"
-                latin:moreKeys="_,&#x2013;,&#x2014;,&#x00B7;" />
-            <Key
-                latin:keySpec="+"
-                latin:moreKeys="!text/morekeys_plus" />
-            <include latin:keyboardLayout="@xml/keys_parentheses" />
-        </default>
-    </switch>
+    <Key latin:keySpec="\@" />
+    <Key latin:keySpec="\#" />
+    <Key
+        latin:keySpec="!text/keyspec_symbols_percent"
+        latin:moreKeys="!text/morekeys_symbols_percent" />
+    <Key latin:keySpec="&amp;" />
+    <Key
+        latin:keySpec="-"
+        latin:moreKeys="_,&#x2013;,&#x2014;,&#x00B7;" />
+    <Key
+        latin:keySpec="+"
+        latin:moreKeys="!text/morekeys_plus" />
+    <include latin:keyboardLayout="@xml/keys_parentheses" />
+    <Key latin:keySpec="/" />
 </merge>

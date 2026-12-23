@@ -14,8 +14,7 @@
     <Key
         latin:keySpec=":" />
     <Key
-        latin:keySpec="!text/keyspec_symbols_semicolon"
-        latin:moreKeys="!text/morekeys_symbols_semicolon" />
+        latin:keySpec=";" />
     <Key
         latin:keySpec="!"
         latin:moreKeys="!text/morekeys_exclamation" />
