@@ -2,6 +2,7 @@
 <resources>
     <string name="toolbar_copy">نسخ</string>
     <string name="toolbar_paste">لصق</string>
+    <string name="toolbar_undo">تراجع</string>
     <string name="toolbar_cut">قص</string>
     <string name="toolbar_select_all">تحديد الكل</string>
     <string name="toolbar_history">محفوظات الحافظة</string>
