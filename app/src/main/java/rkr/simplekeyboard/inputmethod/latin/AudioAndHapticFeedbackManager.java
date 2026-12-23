@@ -119,12 +119,12 @@ public final class AudioAndHapticFeedbackManager {
 
     private int vibrationAmplitude() {
         final int pct = mSettingsValues == null ? 25 : Math.max(1, Math.min(100, mSettingsValues.mVibrationStrength));
-        return Math.max(1, Math.min(255, (pct * 255) / 100));
+        return Math.max(20, Math.min(255, (pct * 255) / 100));
     }
 
     private long vibrationDurationMs() {
         final int pct = mSettingsValues == null ? 25 : Math.max(1, Math.min(100, mSettingsValues.mVibrationStrength));
-        return Math.max(5, (pct * 20) / 100);
+        return Math.max(15, 10 + (pct * 40) / 100); // 25% => 20ms
     }
 
     public void performHapticFeedback(final View viewToPerformHapticFeedbackOn) {
@@ -132,11 +132,19 @@ public final class AudioAndHapticFeedbackManager {
             return;
         }
         mBackgroundThread.execute(() -> {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                mVibrator.vibrate(VibrationEffect.createOneShot(vibrationDurationMs(), vibrationAmplitude()));
-            } else {
-                mVibrator.vibrate(vibrationDurationMs());
-            }
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    final int amp = vibrationAmplitude();
+                    final long dur = vibrationDurationMs();
+                    if (mVibrator.hasAmplitudeControl()) {
+                        mVibrator.vibrate(VibrationEffect.createOneShot(dur, amp));
+                    } else {
+                        mVibrator.vibrate(VibrationEffect.createOneShot(dur, VibrationEffect.DEFAULT_AMPLITUDE));
+                    }
+                } else {
+                    mVibrator.vibrate(vibrationDurationMs());
+                }
+            } catch (final Throwable ignored) {}
         });
     }
 
@@ -149,11 +157,19 @@ public final class AudioAndHapticFeedbackManager {
 
         mLastTickTime = System.currentTimeMillis();
         mBackgroundThread.execute(() -> {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                mVibrator.vibrate(VibrationEffect.createOneShot(Math.max(5, vibrationDurationMs() / 2), Math.max(1, vibrationAmplitude() / 2)));
-            } else {
-                mVibrator.vibrate(Math.max(5, vibrationDurationMs() / 2));
-            }
+            try {
+                final long dur = Math.max(10, vibrationDurationMs() / 2);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    final int amp = Math.max(20, vibrationAmplitude() / 2);
+                    if (mVibrator.hasAmplitudeControl()) {
+                        mVibrator.vibrate(VibrationEffect.createOneShot(dur, amp));
+                    } else {
+                        mVibrator.vibrate(VibrationEffect.createOneShot(dur, VibrationEffect.DEFAULT_AMPLITUDE));
+                    }
+                } else {
+                    mVibrator.vibrate(dur);
+                }
+            } catch (final Throwable ignored) {}
         });
     }
 
