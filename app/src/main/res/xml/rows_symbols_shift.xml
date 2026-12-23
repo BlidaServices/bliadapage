@@ -42,14 +42,14 @@
     >
         <Key
             latin:keyStyle="backFromMoreSymbolKeyStyle"
-            latin:keyWidth="15%p" />
+            latin:keyWidth="14%p" />
         <include
             latin:keyXPos="15%p"
             latin:keyboardLayout="@xml/rowkeys_symbols_shift3" />
         <Key
             latin:keyStyle="deleteKeyStyle"
-            latin:keyXPos="85%p"
-            latin:keyWidth="15%p" />
+            latin:keyXPos="86%p"
+            latin:keyWidth="14%p" />
     </Row>
     <Row
         latin:keyWidth="10%p"
