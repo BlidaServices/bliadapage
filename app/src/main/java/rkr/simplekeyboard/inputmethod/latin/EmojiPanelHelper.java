@@ -112,15 +112,6 @@ public final class EmojiPanelHelper {
         abcLp.setMargins(dp(2), dp(1), dp(2), dp(1));
         bottom.addView(abc, abcLp);
 
-        final Button space = new Button(mContext);
-        space.setText("space");
-        space.setAllCaps(false);
-        space.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(final View v) { mListener.onSpace(); }
-        });
-        final LinearLayout.LayoutParams spaceLp = new LinearLayout.LayoutParams(0, dp(36), 1f);
-        spaceLp.setMargins(dp(2), dp(1), dp(2), dp(1));
-        bottom.addView(space, spaceLp);
 
         final Button del = new Button(mContext);
         del.setText("⌫");
@@ -164,8 +155,13 @@ public final class EmojiPanelHelper {
         delLp.setMargins(dp(2), dp(1), dp(2), dp(1));
         bottom.addView(del, delLp);
 
+        // spacer to keep ABC left and delete right
+        final View spacer = new View(mContext);
+        spacer.setClickable(true);
+        spacer.setOnTouchListener(makeSwipeDeleteTouchListener());
+        bottom.addView(spacer, new LinearLayout.LayoutParams(0, dp(36), 1f));
+
         styleBottomButton(abc);
-        styleBottomButton(space);
         styleBottomButton(del);
         // delete is used a lot: make it bigger/clearer
         del.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
@@ -272,6 +268,48 @@ public final class EmojiPanelHelper {
             }
         } catch (Exception ignored) {}
         b.setTextColor(fg);
+    }
+
+    private View.OnTouchListener makeSwipeDeleteTouchListener() {
+        return new View.OnTouchListener() {
+            private float startX;
+            private float startY;
+            private int lastSteps;
+            private boolean swiping;
+            @Override public boolean onTouch(final View v, final android.view.MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        startX = e.getX();
+                        startY = e.getY();
+                        lastSteps = 0;
+                        swiping = false;
+                        return true;
+                    case android.view.MotionEvent.ACTION_MOVE:
+                        final float dx = e.getX() - startX;
+                        final float dy = e.getY() - startY;
+                        if (!swiping) {
+                            if (Math.abs(dx) > dp(12) && Math.abs(dx) > Math.abs(dy)) {
+                                swiping = true;
+                            } else {
+                                return true;
+                            }
+                        }
+                        final int steps = (int) ((-dx) / dp(18)); // swipe left = delete
+                        while (lastSteps < steps) {
+                            mListener.onDelete();
+                            lastSteps++;
+                        }
+                        // allow undoing accidental swipe by moving back
+                        lastSteps = Math.min(lastSteps, Math.max(0, steps));
+                        return true;
+                    case android.view.MotionEvent.ACTION_UP:
+                    case android.view.MotionEvent.ACTION_CANCEL:
+                        swiping = false;
+                        return true;
+                }
+                return false;
+            }
+        };
     }
 
     private int dp(final int v) {
