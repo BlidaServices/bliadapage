@@ -1497,15 +1497,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     private boolean isRtlBracketLocale() {
         try {
-            final rkr.simplekeyboard.inputmethod.latin.utils.Subtype subtype =
-                    mRichImm != null ? mRichImm.getCurrentSubtype() : null;
+            final Subtype subtype = mRichImm != null ? mRichImm.getCurrentSubtype() : null;
             final String locale = subtype != null ? String.valueOf(subtype.getLocale()) : "";
             final String l = locale.toLowerCase(java.util.Locale.ROOT);
-            if (l.startsWith("ar") || l.startsWith("fa")) return true;
-            // fallback: some builds use locale tags like "zz" but keyboard script is Arabic
-            final String ks = subtype != null ? String.valueOf(subtype.getExtraValue()) : "";
-            final String ksLower = ks.toLowerCase(java.util.Locale.ROOT);
-            if (ksLower.contains("keyboardlocale=ar") || ksLower.contains("keyboardlocale=fa")) return true;
+            if (l.startsWith("ar") || l.startsWith("fa") || l.contains("arab")) return true;
         } catch (final Throwable ignored) {
         }
         return false;
