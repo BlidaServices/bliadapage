@@ -99,17 +99,17 @@ public final class EmojiPanelHelper {
         bottom.setOrientation(LinearLayout.HORIZONTAL);
         bottom.setGravity(Gravity.CENTER_VERTICAL);
         bottom.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        bottom.setPadding(dp(4), dp(4), dp(4), dp(4));
+        bottom.setPadding(dp(2), dp(1), dp(2), dp(1));
 
         final Button abc = new Button(mContext);
         abc.setText("ABC");
         abc.setAllCaps(false);
-        abc.setMinWidth(dp(64));
+        abc.setMinWidth(dp(52));
         abc.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(final View v) { mListener.onBack(); }
         });
-        final LinearLayout.LayoutParams abcLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44));
-        abcLp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        final LinearLayout.LayoutParams abcLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
+        abcLp.setMargins(dp(2), dp(1), dp(2), dp(1));
         bottom.addView(abc, abcLp);
 
         final Button space = new Button(mContext);
@@ -118,18 +118,18 @@ public final class EmojiPanelHelper {
         space.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(final View v) { mListener.onSpace(); }
         });
-        final LinearLayout.LayoutParams spaceLp = new LinearLayout.LayoutParams(0, dp(44), 1f);
-        spaceLp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        final LinearLayout.LayoutParams spaceLp = new LinearLayout.LayoutParams(0, dp(36), 1f);
+        spaceLp.setMargins(dp(2), dp(1), dp(2), dp(1));
         bottom.addView(space, spaceLp);
 
         final Button del = new Button(mContext);
         del.setText("⌫");
-        del.setMinWidth(dp(64));
+        del.setMinWidth(dp(52));
         del.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(final View v) { mListener.onDelete(); }
         });
-        final LinearLayout.LayoutParams delLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44));
-        delLp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        final LinearLayout.LayoutParams delLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
+        delLp.setMargins(dp(2), dp(1), dp(2), dp(1));
         bottom.addView(del, delLp);
 
         styleBottomButton(abc);
@@ -224,9 +224,9 @@ public final class EmojiPanelHelper {
         }
         b.setStateListAnimator(null);
         b.setAllCaps(false);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        final int padH = dp(12);
-        final int padV = dp(6);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        final int padH = dp(8);
+        final int padV = dp(2);
         b.setPadding(padH, padV, padH, padV);
 
         int fg = 0xFFFFFFFF;
