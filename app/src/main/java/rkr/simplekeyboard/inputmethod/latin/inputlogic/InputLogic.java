@@ -203,6 +203,9 @@ public final class InputLogic {
             case Constants.CODE_EMOJI:
                 mLatinIME.showEmojiPanel();
                 break;
+            case Constants.CODE_TEXT_STYLE:
+                mLatinIME.showTextStylePicker();
+                break;
             case Constants.CODE_PASTE:
                 mConnection.pasteClipboard();
                 break;

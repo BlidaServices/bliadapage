@@ -1635,6 +1635,48 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
     };
 
+    public void showTextStylePicker() {
+        final String[] styles = rkr.simplekeyboard.inputmethod.latin.TextStyle.STYLES;
+        final CharSequence[] labels = new CharSequence[styles.length];
+        final android.content.SharedPreferences prefs =
+                rkr.simplekeyboard.inputmethod.compat.PreferenceManagerCompat.getDeviceSharedPreferences(this);
+        final String current = rkr.simplekeyboard.inputmethod.latin.settings.Settings.readTextStyle(prefs);
+        int checked = 0;
+        for (int i = 0; i < styles.length; i++) {
+            labels[i] = rkr.simplekeyboard.inputmethod.latin.TextStyle.label(styles[i]);
+            if (styles[i].equals(current)) checked = i;
+        }
+        final android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.pref_text_style_title)
+                .setSingleChoiceItems(labels, checked, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(final android.content.DialogInterface d, final int which) {
+                        final String selected = styles[which];
+                        prefs.edit().putString(rkr.simplekeyboard.inputmethod.latin.settings.Settings.PREF_TEXT_STYLE, selected).apply();
+                        rkr.simplekeyboard.inputmethod.latin.TextStyle.sCurrentStyle = selected;
+                        try {
+                            mKeyboardSwitcher.loadKeyboard(getCurrentInputEditorInfo(), mSettings.getCurrent(), getCurrentAutoCapsState(), getCurrentRecapitalizeState());
+                        } catch (Throwable ignored) {}
+                        android.widget.Toast.makeText(LatinIME.this, rkr.simplekeyboard.inputmethod.latin.TextStyle.label(selected), android.widget.Toast.LENGTH_SHORT).show();
+                        d.dismiss();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null);
+        final android.app.AlertDialog dialog = builder.create();
+        final android.view.Window window = dialog.getWindow();
+        final android.view.WindowManager.LayoutParams lp = window.getAttributes();
+        final android.os.IBinder token = mKeyboardSwitcher.getMainKeyboardView().getWindowToken();
+        if (token != null) {
+            lp.token = token;
+            lp.type = android.view.WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG;
+        } else {
+            lp.type = android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
+        }
+        window.setAttributes(lp);
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+        dialog.show();
+    }
+
     public void showEmojiPanel() {
         if (mInputView == null) return;
         try {

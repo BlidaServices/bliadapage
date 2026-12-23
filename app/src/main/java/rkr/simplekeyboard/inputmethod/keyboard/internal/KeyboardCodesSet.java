@@ -56,6 +56,7 @@ public final class KeyboardCodesSet {
         "key_right",
         "key_unspecified",
         "key_emoji",
+        "key_text_style",
     };
 
     private static final int[] DEFAULT = {
@@ -77,6 +78,7 @@ public final class KeyboardCodesSet {
         Constants.CODE_UNSPECIFIED, // key_right
         Constants.CODE_UNSPECIFIED, // key_unspecified
         Constants.CODE_EMOJI,
+        Constants.CODE_TEXT_STYLE,
     };
 
     static {
