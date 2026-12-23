@@ -102,6 +102,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private EmojiPanelHelper mEmojiPanel;
     private long mEmojiSuppressHideUntil = 0;
     private View mEmojiPanelView;
+    private SymbolsPanelHelper mSymbolsPanel;
+    private View mSymbolsPanelView;
 
     private RichInputMethodManager mRichImm;
     final KeyboardSwitcher mKeyboardSwitcher;
@@ -1051,6 +1053,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     @Override
     public void onFinishInputView(final boolean finishingInput) {
         hideEmojiPanel();
+        hideSymbolsPanel();
         mInputLogic.clearCaches();
         mRichImm.resetSubtypeCycleOrder();
         mHandler.onFinishInputView(finishingInput);
@@ -1197,6 +1200,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     @Override
     public void onWindowHidden() {
         hideEmojiPanel();
+        hideSymbolsPanel();
         super.onWindowHidden();
         final MainKeyboardView mainKeyboardView = mKeyboardSwitcher.getMainKeyboardView();
         if (mainKeyboardView != null) {
@@ -1702,6 +1706,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     public void showEmojiPanel() {
         if (mInputView == null) return;
         try {
+            hideSymbolsPanel();
             if (mEmojiPanel == null) {
                 mEmojiPanel = new EmojiPanelHelper(this, new EmojiPanelHelper.Listener() {
                     @Override public void onEmoji(final String emoji) {
@@ -1795,6 +1800,85 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             hideEmojiToolbar();
         } catch (final Throwable t) {
             Log.w(TAG, "Unable to hide emoji panel", t);
+        }
+    }
+
+    public void showSymbolsPanel() {
+        if (mInputView == null) return;
+        try {
+            hideEmojiPanel();
+            if (mSymbolsPanel == null) {
+                mSymbolsPanel = new SymbolsPanelHelper(this, new SymbolsPanelHelper.Listener() {
+                    @Override public void onSymbol(final String symbol) {
+                        final InputConnection ic = getCurrentInputConnection();
+                        if (ic != null) ic.commitText(symbol, 1);
+                    }
+                    @Override public void onDelete() {
+                        mEmojiSuppressHideUntil = android.os.SystemClock.uptimeMillis() + 800;
+                        final InputConnection ic = getCurrentInputConnection();
+                        if (ic == null) return;
+                        try {
+                            final CharSequence selected = ic.getSelectedText(0);
+                            if (selected != null && selected.length() > 0) { ic.commitText("", 1); return; }
+                            final CharSequence before = ic.getTextBeforeCursor(64, 0);
+                            if (before != null && before.length() > 0) {
+                                ic.deleteSurroundingText(Math.max(1, lastGraphemeLength(before)), 0);
+                            } else {
+                                LatinIME.this.onPressKey(Constants.CODE_DELETE, 0, true);
+                                LatinIME.this.onCodeInput(Constants.CODE_DELETE, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false);
+                                LatinIME.this.onReleaseKey(Constants.CODE_DELETE, false);
+                            }
+                        } catch (final Throwable t) { ic.deleteSurroundingText(1, 0); }
+                    }
+                    @Override public void onDeleteDown() { mEmojiSuppressHideUntil = android.os.SystemClock.uptimeMillis() + 800; LatinIME.this.onPressKey(Constants.CODE_DELETE, 0, true); }
+                    @Override public void onDeleteUp() { LatinIME.this.onReleaseKey(Constants.CODE_DELETE, false); }
+                    @Override public void onDeleteSwipe(final int steps) { mEmojiSuppressHideUntil = android.os.SystemClock.uptimeMillis() + 800; LatinIME.this.onMoveDeletePointer(steps); }
+                    @Override public void onDeleteSwipeRelease() { mEmojiSuppressHideUntil = android.os.SystemClock.uptimeMillis() + 800; LatinIME.this.onUpWithDeletePointerActive(); }
+                    @Override public void onBack() { hideSymbolsPanel(); }
+                });
+            }
+            final View keyboardView = mKeyboardSwitcher.getMainKeyboardView();
+            final android.view.ViewGroup container = keyboardView != null ? (android.view.ViewGroup) keyboardView.getParent() : null;
+            if (container == null) return;
+            if (mSymbolsPanelView == null) {
+                mSymbolsPanelView = mSymbolsPanel.getView();
+                mSymbolsPanelView.setLayoutParams(new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, keyboardView.getHeight() > 0 ? keyboardView.getHeight() : dp(260)));
+                container.addView(mSymbolsPanelView);
+            } else {
+                final android.widget.LinearLayout.LayoutParams lp = (android.widget.LinearLayout.LayoutParams) mSymbolsPanelView.getLayoutParams();
+                if (keyboardView.getHeight() > 0) { lp.height = keyboardView.getHeight(); mSymbolsPanelView.setLayoutParams(lp); }
+            }
+            if (keyboardView != null) keyboardView.setVisibility(View.GONE);
+            mSymbolsPanelView.setVisibility(View.VISIBLE);
+            final int themeId = KeyboardTheme.getKeyboardTheme(this).mThemeId;
+            final int panelBg;
+            final int fg;
+            if (themeId == KeyboardTheme.THEME_ID_LIGHT || themeId == KeyboardTheme.THEME_ID_LIGHT_BORDER) {
+                panelBg = getResources().getColor(R.color.background_lxx_light);
+                fg = getResources().getColor(R.color.key_text_color_lxx_light);
+            } else if (themeId == KeyboardTheme.THEME_ID_SYSTEM || themeId == KeyboardTheme.THEME_ID_SYSTEM_BORDER) {
+                panelBg = getResources().getColor(R.color.background_lxx_system);
+                fg = getResources().getColor(R.color.key_text_color_lxx_system);
+            } else {
+                panelBg = getResources().getColor(R.color.background_lxx_dark);
+                fg = getResources().getColor(R.color.key_text_color_lxx_dark);
+            }
+            mSymbolsPanelView.setBackgroundColor(panelBg);
+            mSymbolsPanel.setColors(panelBg, fg);
+        } catch (final Throwable t) {
+            Log.w(TAG, "Unable to show symbols panel", t);
+        }
+    }
+
+    public void hideSymbolsPanel() {
+        try {
+            if (mSymbolsPanelView != null) mSymbolsPanelView.setVisibility(View.GONE);
+            final View keyboardView = mKeyboardSwitcher == null ? null : mKeyboardSwitcher.getMainKeyboardView();
+            if (keyboardView != null && (mEmojiPanelView == null || mEmojiPanelView.getVisibility() != View.VISIBLE)) {
+                keyboardView.setVisibility(View.VISIBLE);
+            }
+        } catch (final Throwable t) {
+            Log.w(TAG, "Unable to hide symbols panel", t);
         }
     }
 

@@ -54,6 +54,7 @@ public final class KeyboardIconsSet {
     public static final String NAME_ZWJ_KEY = "zwj_key";
     public static final String NAME_EMOJI_KEY = "emoji_key";
     public static final String NAME_TEXT_STYLE_KEY = "text_style_key";
+    public static final String NAME_SYMBOLS_KEY = "symbols_key";
 
     private static final SparseIntArray ATTR_ID_TO_ICON_ID = new SparseIntArray();
 
@@ -82,6 +83,7 @@ public final class KeyboardIconsSet {
         NAME_ZWJ_KEY,                     R.drawable.sym_keyboard_zwj,
         NAME_EMOJI_KEY,                   R.drawable.sym_keyboard_smiley,
         NAME_TEXT_STYLE_KEY,              R.drawable.sym_keyboard_text_style,
+        NAME_SYMBOLS_KEY,                 R.drawable.sym_keyboard_symbols,
     };
 
     private static final int NUM_ICONS = NAMES_AND_ATTR_IDS.length / 2;

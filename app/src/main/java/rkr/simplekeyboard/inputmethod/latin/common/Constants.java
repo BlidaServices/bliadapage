@@ -99,6 +99,7 @@ public final class Constants {
     public static final int CODE_PASTE = -7;
     public static final int CODE_EMOJI = -14;
     public static final int CODE_TEXT_STYLE = -15;
+    public static final int CODE_SYMBOLS = -16;
     public static final int CODE_ACTION_NEXT = -8;
     public static final int CODE_ACTION_PREVIOUS = -9;
     public static final int CODE_LANGUAGE_SWITCH = -10;
@@ -121,6 +122,7 @@ public final class Constants {
         case CODE_SETTINGS: return "settings";
         case CODE_EMOJI: return "emoji";
         case CODE_TEXT_STYLE: return "text_style";
+        case CODE_SYMBOLS: return "symbols";
         case CODE_PASTE: return "paste";
         case CODE_ACTION_NEXT: return "actionNext";
         case CODE_ACTION_PREVIOUS: return "actionPrevious";
