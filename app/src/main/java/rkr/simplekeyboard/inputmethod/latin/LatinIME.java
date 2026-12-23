@@ -1605,27 +1605,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                         if (mEmojiPanel != null) mEmojiPanel.recordEmoji(emoji);
                     }
                     @Override public void onDelete() {
-                        final InputConnection ic = getCurrentInputConnection();
-                        if (ic == null) return;
-                        try {
-                            final CharSequence selected = ic.getSelectedText(0);
-                            if (selected != null && selected.length() > 0) {
-                                ic.commitText("", 1);
-                                return;
-                            }
-                            final CharSequence before = ic.getTextBeforeCursor(64, 0);
-                            if (before != null && before.length() > 0) {
-                                final int toDelete = lastGraphemeLength(before);
-                                ic.deleteSurroundingText(Math.max(1, toDelete), 0);
-                            } else {
-                                ic.deleteSurroundingText(1, 0);
-                            }
-                        } catch (final Throwable t) {
-                            try {
-                                ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DEL));
-                                ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_DEL));
-                            } catch (final Throwable ignored) {}
-                        }
+                        LatinIME.this.onPressKey(Constants.CODE_DELETE, 0, true);
+                        LatinIME.this.onCodeInput(Constants.CODE_DELETE, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false);
+                        LatinIME.this.onReleaseKey(Constants.CODE_DELETE, false);
                     }
                     @Override public void onBack() { hideEmojiPanel(); }
                     @Override public void onSpace() {
@@ -1655,7 +1637,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                         try {
                             final CharSequence selected = ic.getSelectedText(0);
                             if (selected != null && selected.length() > 0) {
-                                ic.commitText("", 1);
+                                // use same delete path as keyboard
+                                LatinIME.this.onPressKey(Constants.CODE_DELETE, 0, true);
+                                LatinIME.this.onCodeInput(Constants.CODE_DELETE, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false);
+                                LatinIME.this.onReleaseKey(Constants.CODE_DELETE, false);
                             }
                         } catch (final Throwable ignored) {}
                     }
