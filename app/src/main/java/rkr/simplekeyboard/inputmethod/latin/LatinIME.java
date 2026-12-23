@@ -411,7 +411,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                         } else if (a == android.view.MotionEvent.ACTION_MOVE && !handled) {
                             final float dx = e.getX() - downX;
                             final float dy = e.getY() - downY;
-                            if (Math.abs(dx) > dp(40) && Math.abs(dx) > Math.abs(dy) * 1.2f) {
+                            if (Math.abs(dx) > LatinIME.this.dp(40) && Math.abs(dx) > Math.abs(dy) * 1.2f) {
                                 handled = true;
                                 if (dx < 0) mToolbarPage = 1; else mToolbarPage = 0;
                                 updateToolbarState();
