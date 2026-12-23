@@ -616,17 +616,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         for (final int id : TOOLBAR_PAGE2_IDS) {
             final View v = mToolbar.findViewById(id);
             if (v != null) {
-                if (page2) {
-                    // show only if enabled by config (applyToolbarConfig may have shown it)
-                    // re-check config visibility: if it was GONE by config, keep GONE
-                } else {
-                    v.setVisibility(View.GONE);
-                }
+                if (!page2) v.setVisibility(View.GONE);
             }
         }
-        if (!page2) {
-            // ensure page2 hidden, page1 already visible per config
-        } else {
+        if (page2) {
             // ensure page1 hidden (done above) and page2 shown per config
             final java.util.List<ToolbarConfig.Item> items = ToolbarConfig.getItems(this);
             for (final ToolbarConfig.Item item : items) {
@@ -639,6 +632,22 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 } else if (ToolbarConfig.ID_GMAIL.equals(item.id)) {
                     final View v = mToolbar.findViewById(R.id.toolbar_gmail);
                     if (v != null && item.enabled) v.setVisibility(View.VISIBLE);
+                }
+            }
+        } else {
+            // force undo visible on page 1
+            final View undo = mToolbar.findViewById(R.id.toolbar_undo);
+            if (undo != null) {
+                undo.setVisibility(View.VISIBLE);
+                // keep it positioned between cut and paste
+                final View cut = mToolbar.findViewById(R.id.toolbar_cut);
+                final View paste = mToolbar.findViewById(R.id.toolbar_paste);
+                if (cut != null && paste != null) {
+                    final android.view.ViewGroup g = (android.view.ViewGroup) mToolbar;
+                    g.removeView(undo);
+                    final int pasteIdx = g.indexOfChild(paste);
+                    if (pasteIdx >= 0) g.addView(undo, pasteIdx);
+                    else g.addView(undo);
                 }
             }
         }
