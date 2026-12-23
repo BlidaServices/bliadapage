@@ -23,6 +23,14 @@
         android:title="@string/vibrate_on_keypress"
         android:defaultValue="@bool/config_default_vibration_enabled"
         android:persistent="true" />
+    <rkr.simplekeyboard.inputmethod.latin.settings.SeekBarDialogPreference
+        android:key="pref_vibration_strength"
+        android:title="@string/prefs_keypress_vibration_strength_settings"
+        android:dependency="vibrate_on"
+        android:defaultValue="25"
+        latin:minValue="1"
+        latin:maxValue="100"
+        latin:stepValue="1" />
     <SwitchPreference
         android:key="sound_on"
         android:title="@string/sound_on_keypress"

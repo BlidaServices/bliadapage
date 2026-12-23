@@ -216,6 +216,10 @@ public final class Settings extends BroadcastReceiver implements SharedPreferenc
                 res.getBoolean(R.bool.config_default_vibration_enabled));
     }
 
+    public static int readVibrationStrength(final SharedPreferences prefs) {
+        return prefs.getInt(PREF_VIBRATION_STRENGTH, 25);
+    }
+
     public static boolean readKeyPreviewPopupEnabled(final SharedPreferences prefs,
             final Resources res) {
         final boolean defaultKeyPreviewPopup = res.getBoolean(

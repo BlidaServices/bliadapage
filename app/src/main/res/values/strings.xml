@@ -99,6 +99,7 @@
     <!-- Title of the settings for keypress vibration duration [CHAR LIMIT=35] -->
     <!-- Title of the settings for keypress sound volume [CHAR LIMIT=35] -->
     <string name="prefs_keypress_sound_volume_settings">Keypress sound volume</string>
+    <string name="prefs_keypress_vibration_strength_settings">Keypress vibration strength</string>
     <!-- Title of the settings for key long press delay [CHAR LIMIT=35] -->
     <string name="prefs_key_longpress_timeout_settings">Key long press delay</string>
 

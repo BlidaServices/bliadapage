@@ -1627,9 +1627,16 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             }
             if (keyboardView != null) keyboardView.setVisibility(View.GONE);
             mEmojiPanelView.setVisibility(View.VISIBLE);
-            if (mToolbar != null && mToolbar.getBackground() instanceof android.graphics.drawable.ColorDrawable) {
-                mEmojiPanelView.setBackgroundColor(((android.graphics.drawable.ColorDrawable) mToolbar.getBackground()).getColor());
+            final int themeId = KeyboardTheme.getKeyboardTheme(this).mThemeId;
+            final int panelBg;
+            if (themeId == KeyboardTheme.THEME_ID_LIGHT || themeId == KeyboardTheme.THEME_ID_LIGHT_BORDER) {
+                panelBg = 0xFFEAEAEA;
+            } else if (themeId == KeyboardTheme.THEME_ID_SYSTEM || themeId == KeyboardTheme.THEME_ID_SYSTEM_BORDER) {
+                panelBg = 0xFF3A3A3A;
+            } else {
+                panelBg = 0xFF333333;
             }
+            mEmojiPanelView.setBackgroundColor(panelBg);
             mEmojiPanel.setCategory(mEmojiPanel.getCategoryIndex());
             showEmojiToolbar();
         } catch (final Throwable t) {

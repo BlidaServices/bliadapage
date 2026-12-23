@@ -117,17 +117,25 @@ public final class AudioAndHapticFeedbackManager {
         });
     }
 
+    private int vibrationAmplitude() {
+        final int pct = mSettingsValues == null ? 25 : Math.max(1, Math.min(100, mSettingsValues.mVibrationStrength));
+        return Math.max(1, Math.min(255, (pct * 255) / 100));
+    }
+
+    private long vibrationDurationMs() {
+        final int pct = mSettingsValues == null ? 25 : Math.max(1, Math.min(100, mSettingsValues.mVibrationStrength));
+        return Math.max(5, (pct * 20) / 100);
+    }
+
     public void performHapticFeedback(final View viewToPerformHapticFeedbackOn) {
         if (!mSettingsValues.mVibrateOn || mVibrator == null) {
             return;
         }
         mBackgroundThread.execute(() -> {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                mVibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK));
-            } else if (viewToPerformHapticFeedbackOn != null) {
-                viewToPerformHapticFeedbackOn.performHapticFeedback(
-                        HapticFeedbackConstants.KEYBOARD_TAP,
-                        HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                mVibrator.vibrate(VibrationEffect.createOneShot(vibrationDurationMs(), vibrationAmplitude()));
+            } else {
+                mVibrator.vibrate(vibrationDurationMs());
             }
         });
     }
@@ -139,12 +147,14 @@ public final class AudioAndHapticFeedbackManager {
             return;
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            mLastTickTime = System.currentTimeMillis();
-            mBackgroundThread.execute(() -> {
-                mVibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK));
-            });
-        }
+        mLastTickTime = System.currentTimeMillis();
+        mBackgroundThread.execute(() -> {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                mVibrator.vibrate(VibrationEffect.createOneShot(Math.max(5, vibrationDurationMs() / 2), Math.max(1, vibrationAmplitude() / 2)));
+            } else {
+                mVibrator.vibrate(Math.max(5, vibrationDurationMs() / 2));
+            }
+        });
     }
 
     public void onSettingsChanged(final SettingsValues settingsValues) {

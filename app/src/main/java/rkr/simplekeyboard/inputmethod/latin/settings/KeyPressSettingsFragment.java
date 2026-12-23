@@ -114,6 +114,44 @@ public final class KeyPressSettingsFragment extends SubScreenFragment {
         });
     }
 
+    private void setupVibrationStrengthSettings() {
+        final SeekBarDialogPreference pref = (SeekBarDialogPreference)findPreference(
+                Settings.PREF_VIBRATION_STRENGTH);
+        if (pref == null) {
+            return;
+        }
+        final SharedPreferences prefs = getSharedPreferences();
+        pref.setInterface(new SeekBarDialogPreference.ValueProxy() {
+            @Override
+            public void writeValue(final int value, final String key) {
+                prefs.edit().putInt(key, value).apply();
+            }
+
+            @Override
+            public void writeDefaultValue(final String key) {
+                prefs.edit().remove(key).apply();
+            }
+
+            @Override
+            public int readValue(final String key) {
+                return Settings.readVibrationStrength(prefs);
+            }
+
+            @Override
+            public int readDefaultValue(final String key) {
+                return 25;
+            }
+
+            @Override
+            public String getValueText(final int value) {
+                return value + "%";
+            }
+
+            @Override
+            public void feedbackValue(final int value) {}
+        });
+    }
+
     private void setupKeyLongpressTimeoutSettings() {
         final SharedPreferences prefs = getSharedPreferences();
         final Resources res = getResources();

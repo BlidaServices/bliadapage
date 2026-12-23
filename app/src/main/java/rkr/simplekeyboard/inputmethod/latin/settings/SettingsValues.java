@@ -39,6 +39,7 @@ public class SettingsValues {
     // From preferences, in the same order as xml/prefs.xml:
     public final boolean mAutoCap;
     public final boolean mVibrateOn;
+    public final int mVibrationStrength;
     public final boolean mSoundOn;
     public final boolean mKeyPreviewPopupOn;
     public final boolean mUseOnScreen;
@@ -75,6 +76,7 @@ public class SettingsValues {
         // Get the settings preferences
         mAutoCap = prefs.getBoolean(Settings.PREF_AUTO_CAP, true);
         mVibrateOn = Settings.readVibrationEnabled(prefs, res);
+        mVibrationStrength = Settings.readVibrationStrength(prefs);
         mSoundOn = Settings.readKeypressSoundEnabled(prefs, res);
         mKeyPreviewPopupOn = Settings.readKeyPreviewPopupEnabled(prefs, res);
         mUseOnScreen = Settings.readUseOnScreenKeyboard(prefs);
