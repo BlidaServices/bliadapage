@@ -16,5 +16,6 @@
     <!-- U+2105: "℅" CARE OF -->
     <Key
         latin:keySpec="&#x2105;" />
-    <include latin:keyboardLayout="@xml/keys_square_brackets" />
+    <Key latin:keySpec="&#x2248;" />
+    <Key latin:keySpec="&#x2260;" />
 </merge>
