@@ -1818,62 +1818,114 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         return chars;
     }
 
+    private static boolean isModifierCp(final int cp) {
+        return cp == 0xFE0F || cp == 0xFE0E
+                || (cp >= 0x1F3FB && cp <= 0x1F3FF) // skin tones
+                || (cp >= 0x0300 && cp <= 0x036F)   // combining marks
+                || (cp >= 0x20D0 && cp <= 0x20FF);  // combining marks for symbols
+    }
+
     private static int lastGraphemeLength(final CharSequence text) {
         if (text == null || text.length() == 0) return 0;
         final String s = text.toString();
         final int end = s.length();
         int idx = s.offsetByCodePoints(end, -1);
-        // consume trailing modifiers/selectors
-        while (idx > 0) {
-            final int prev = s.offsetByCodePoints(idx, -1);
-            final int cp = s.codePointAt(prev);
-            if (cp == 0xFE0F || cp == 0xFE0E || (cp >= 0x1F3FB && cp <= 0x1F3FF)
-                    || (cp >= 0x0300 && cp <= 0x036F) || (cp >= 0x20D0 && cp <= 0x20FF)) {
+        int cp = s.codePointAt(idx);
+
+        // If we landed on a modifier/variation selector, include its base too.
+        if (isModifierCp(cp)) {
+            while (idx > 0) {
+                final int prev = s.offsetByCodePoints(idx, -1);
+                final int prevCp = s.codePointAt(prev);
                 idx = prev;
-                continue;
+                cp = prevCp;
+                if (!isModifierCp(cp)) break;
             }
-            break;
         }
-        // consume ZWJ sequences backwards (emoji families/professions etc.)
+
+        // Keycap sequence: [0-9#*] [FE0F]? 20E3
+        if (cp == 0x20E3 && idx > 0) {
+            int prev = s.offsetByCodePoints(idx, -1);
+            int prevCp = s.codePointAt(prev);
+            if (prevCp == 0xFE0F && prev > 0) {
+                prev = s.offsetByCodePoints(prev, -1);
+                prevCp = s.codePointAt(prev);
+            }
+            if (prevCp == '#' || prevCp == '*' || (prevCp >= '0' && prevCp <= '9')) {
+                idx = prev;
+                cp = prevCp;
+            }
+        }
+
+        // Consume ZWJ-joined sequences backward: base [mod]* (ZWJ base [mod]*)+
         while (idx > 0) {
             final int prev = s.offsetByCodePoints(idx, -1);
-            final int cp = s.codePointAt(prev);
-            if (cp == 0x200D) {
-                idx = prev; // include ZWJ
-                if (idx > 0) {
-                    idx = s.offsetByCodePoints(idx, -1); // include previous base
-                    while (idx > 0) {
-                        final int prev2 = s.offsetByCodePoints(idx, -1);
-                        final int cp2 = s.codePointAt(prev2);
-                        if (cp2 == 0xFE0F || cp2 == 0xFE0E || (cp2 >= 0x1F3FB && cp2 <= 0x1F3FF)) {
-                            idx = prev2;
+            final int prevCp = s.codePointAt(prev);
+            if (prevCp == 0x200D) {
+                // include ZWJ and the preceding cluster
+                int p = prev;
+                if (p > 0) {
+                    p = s.offsetByCodePoints(p, -1);
+                    // skip modifiers attached to that preceding base
+                    while (p > 0) {
+                        final int p2 = s.offsetByCodePoints(p, -1);
+                        final int cp2 = s.codePointAt(p2);
+                        if (isModifierCp(cp2)) {
+                            p = p2;
                             continue;
                         }
                         break;
                     }
                 }
+                idx = p;
+                cp = s.codePointAt(idx);
                 continue;
             }
             break;
         }
-        // handle regional indicator flags (pair)
-        if (idx < end) {
-            final int cp = s.codePointAt(idx);
-            if (cp >= 0x1F1E6 && cp <= 0x1F1FF && idx > 0) {
+
+        // Regional indicator flags (pairs)
+        if (cp >= 0x1F1E6 && cp <= 0x1F1FF) {
+            // count contiguous RI symbols before end
+            int p = idx;
+            int count = 0;
+            while (p >= 0) {
+                final int c = s.codePointAt(p);
+                if (c < 0x1F1E6 || c > 0x1F1FF) break;
+                count++;
+                if (p == 0) { p = -1; break; }
+                final int prev = s.offsetByCodePoints(p, -1);
+                final int cprev = s.codePointAt(prev);
+                if (cprev < 0x1F1E6 || cprev > 0x1F1FF) { p = prev; break; }
+                // move past this pair's first
+                count++;
+                p = prev;
+                if (p == 0) { p = -1; break; }
+                p = s.offsetByCodePoints(p, -1);
+                // continue to see if there are more pairs (but we only want last pair)
+                // Actually stop: we want only the last pair.
+                break;
+            }
+            // simpler: if previous is also RI and total pair count from start of this pair is odd/even
+            if (idx > 0) {
                 final int prev = s.offsetByCodePoints(idx, -1);
-                final int cpPrev = s.codePointAt(prev);
-                if (cpPrev >= 0x1F1E6 && cpPrev <= 0x1F1FF) {
-                    int count = 2;
-                    int p2 = prev;
-                    while (p2 > 0) {
-                        final int p3 = s.offsetByCodePoints(p2, -1);
-                        final int cp3 = s.codePointAt(p3);
-                        if (cp3 >= 0x1F1E6 && cp3 <= 0x1F1FF) { count++; p2 = p3; } else break;
+                final int prevCp = s.codePointAt(prev);
+                if (prevCp >= 0x1F1E6 && prevCp <= 0x1F1FF) {
+                    // check if prev is start of a pair (even number of RIs before idx)
+                    int riBefore = 0;
+                    int t = prev;
+                    while (t > 0) {
+                        final int tprev = s.offsetByCodePoints(t, -1);
+                        final int tcp = s.codePointAt(tprev);
+                        if (tcp >= 0x1F1E6 && tcp <= 0x1F1FF) { riBefore++; t = tprev; } else break;
                     }
-                    if (count % 2 == 0) idx = prev;
+                    if (riBefore % 2 == 0) {
+                        idx = prev;
+                    }
                 }
             }
         }
+
         return Math.max(1, end - idx);
     }
 
