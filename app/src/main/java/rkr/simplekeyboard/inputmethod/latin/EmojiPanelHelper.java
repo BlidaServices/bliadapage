@@ -214,15 +214,33 @@ public final class EmojiPanelHelper {
     }
 
     private void styleBottomButton(final Button b) {
-        final android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
-        gd.setColor(0xFF7CB342); // Floris-like green
-        gd.setCornerRadius(dp(10));
-        b.setBackground(gd);
-        b.setTextColor(0xFFFFFFFF);
+        // No frame, no solid color: flat like Floris
+        final TypedValue outValue = new TypedValue();
+        if (mContext.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, outValue, true)) {
+            b.setBackgroundResource(outValue.resourceId);
+        } else {
+            b.setBackgroundColor(0x00000000);
+        }
+        b.setStateListAnimator(null);
+        b.setAllCaps(false);
         b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         final int padH = dp(12);
         final int padV = dp(6);
         b.setPadding(padH, padV, padH, padV);
+
+        int fg = 0xFFFFFFFF;
+        try {
+            final int themeId = KeyboardTheme.getKeyboardTheme(mContext).mThemeId;
+            if (themeId == KeyboardTheme.THEME_ID_LIGHT || themeId == KeyboardTheme.THEME_ID_LIGHT_BORDER) {
+                fg = 0xFF37474F;
+            } else if (themeId == KeyboardTheme.THEME_ID_SYSTEM || themeId == KeyboardTheme.THEME_ID_SYSTEM_BORDER) {
+                // follow system luminance guess; default light-ish foreground for dark system keyboard
+                fg = 0xFFFFFFFF;
+            } else {
+                fg = 0xFFFFFFFF;
+            }
+        } catch (Exception ignored) {}
+        b.setTextColor(fg);
     }
 
     private int dp(final int v) {
