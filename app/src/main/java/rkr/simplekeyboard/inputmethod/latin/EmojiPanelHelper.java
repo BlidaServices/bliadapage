@@ -135,6 +135,10 @@ public final class EmojiPanelHelper {
         styleBottomButton(abc);
         styleBottomButton(space);
         styleBottomButton(del);
+        // delete is used a lot: make it bigger/clearer
+        del.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        del.setMinWidth(dp(68));
+        del.setPadding(dp(10), dp(2), dp(10), dp(2));
 
         mRoot.addView(bottom, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -215,13 +219,8 @@ public final class EmojiPanelHelper {
     }
 
     private void styleBottomButton(final Button b) {
-        // No frame, no solid color: flat like Floris
-        final TypedValue outValue = new TypedValue();
-        if (mContext.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, outValue, true)) {
-            b.setBackgroundResource(outValue.resourceId);
-        } else {
-            b.setBackgroundColor(0x00000000);
-        }
+        // No frame, no color, no ripple
+        b.setBackgroundColor(0x00000000);
         b.setStateListAnimator(null);
         b.setAllCaps(false);
         b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
@@ -235,7 +234,6 @@ public final class EmojiPanelHelper {
             if (themeId == KeyboardTheme.THEME_ID_LIGHT || themeId == KeyboardTheme.THEME_ID_LIGHT_BORDER) {
                 fg = 0xFF37474F;
             } else if (themeId == KeyboardTheme.THEME_ID_SYSTEM || themeId == KeyboardTheme.THEME_ID_SYSTEM_BORDER) {
-                // follow system luminance guess; default light-ish foreground for dark system keyboard
                 fg = 0xFFFFFFFF;
             } else {
                 fg = 0xFFFFFFFF;
