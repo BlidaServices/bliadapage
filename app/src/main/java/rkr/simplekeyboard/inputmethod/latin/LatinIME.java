@@ -1609,40 +1609,22 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                         LatinIME.this.onCodeInput(Constants.CODE_DELETE, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false);
                         LatinIME.this.onReleaseKey(Constants.CODE_DELETE, false);
                     }
+                    @Override public void onDeleteDown() {
+                        LatinIME.this.onPressKey(Constants.CODE_DELETE, 0, true);
+                    }
+                    @Override public void onDeleteUp() {
+                        LatinIME.this.onReleaseKey(Constants.CODE_DELETE, false);
+                    }
+                    @Override public void onDeleteSwipe(final int steps) {
+                        LatinIME.this.onMoveDeletePointer(steps);
+                    }
+                    @Override public void onDeleteSwipeRelease() {
+                        LatinIME.this.onUpWithDeletePointerActive();
+                    }
                     @Override public void onBack() { hideEmojiPanel(); }
                     @Override public void onSpace() {
                         final InputConnection ic = getCurrentInputConnection();
                         if (ic != null) ic.commitText(" ", 1);
-                    }
-                    @Override public void onDeleteSelect(final int graphemeCount) {
-                        final InputConnection ic = getCurrentInputConnection();
-                        if (ic == null) return;
-                        try {
-                            final android.view.inputmethod.ExtractedTextRequest req = new android.view.inputmethod.ExtractedTextRequest();
-                            req.hintMaxChars = 0;
-                            req.hintMaxLines = 0;
-                            final android.view.inputmethod.ExtractedText et = ic.getExtractedText(req, 0);
-                            if (et == null) return;
-                            final int cursor = et.selectionEnd;
-                            final CharSequence before = ic.getTextBeforeCursor(256, 0);
-                            if (before == null) return;
-                            final int take = Math.max(0, Math.min(graphemeCount, countGraphemes(before)));
-                            final int chars = charsForLastGraphemes(before, take);
-                            ic.setSelection(Math.max(0, cursor - chars), cursor);
-                        } catch (final Throwable ignored) {}
-                    }
-                    @Override public void onDeleteSelectCommit() {
-                        final InputConnection ic = getCurrentInputConnection();
-                        if (ic == null) return;
-                        try {
-                            final CharSequence selected = ic.getSelectedText(0);
-                            if (selected != null && selected.length() > 0) {
-                                // use same delete path as keyboard
-                                LatinIME.this.onPressKey(Constants.CODE_DELETE, 0, true);
-                                LatinIME.this.onCodeInput(Constants.CODE_DELETE, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false);
-                                LatinIME.this.onReleaseKey(Constants.CODE_DELETE, false);
-                            }
-                        } catch (final Throwable ignored) {}
                     }
                 });
             }

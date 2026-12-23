@@ -22,10 +22,12 @@ public final class EmojiPanelHelper {
     public interface Listener {
         void onEmoji(String emoji);
         void onDelete();
+        void onDeleteDown();
+        void onDeleteUp();
+        void onDeleteSwipe(int steps);
+        void onDeleteSwipeRelease();
         void onBack();
         void onSpace();
-        void onDeleteSelect(int graphemeCount);
-        void onDeleteSelectCommit();
     }
 
     private static final int[] CAT_ICONS = {
@@ -125,63 +127,57 @@ public final class EmojiPanelHelper {
         del.setMinWidth(dp(52));
         final android.os.Handler delHandler = new android.os.Handler(android.os.Looper.getMainLooper());
         final boolean[] stopRepeat = new boolean[]{false};
-        final Runnable[] delRepeat = new Runnable[1];
-        delRepeat[0] = new Runnable() {
-            @Override public void run() {
-                if (stopRepeat[0]) return;
-                mListener.onDelete();
-                delHandler.postDelayed(this, 60);
-            }
-        };
         del.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(final View v) { /* handled by touch */ }
         });
         del.setOnTouchListener(new View.OnTouchListener() {
             private boolean repeating = false;
-            private boolean swipeSelectMode = false;
+            private boolean swipeMode = false;
             private float startX;
-            private float startY;
-            private int selectedCount = 0;
+            private int lastSteps = 0;
+            private final Runnable repeatRunnable = new Runnable() {
+                @Override public void run() {
+                    if (stopRepeat[0] || swipeMode) return;
+                    repeating = true;
+                    mListener.onDelete();
+                    delHandler.postDelayed(this, 50);
+                }
+            };
             @Override public boolean onTouch(final View v, final android.view.MotionEvent e) {
                 switch (e.getActionMasked()) {
                     case android.view.MotionEvent.ACTION_DOWN:
                         repeating = false;
-                        swipeSelectMode = false;
-                        selectedCount = 0;
+                        swipeMode = false;
+                        lastSteps = 0;
                         startX = e.getX();
-                        startY = e.getY();
                         stopRepeat[0] = false;
                         delHandler.removeCallbacksAndMessages(null);
-                        // immediate delete like keyboard
-                        mListener.onDelete();
-                        delHandler.postDelayed(new Runnable() {
-                            @Override public void run() {
-                                if (!swipeSelectMode) {
-                                    repeating = true;
-                                    delRepeat[0].run();
-                                }
-                            }
-                        }, 400);
                         v.setPressed(true);
+                        // repeat like keyboard (after hold delay)
+                        delHandler.postDelayed(repeatRunnable, 400);
                         return true;
                     case android.view.MotionEvent.ACTION_MOVE: {
                         final float dx = e.getX() - startX;
-                        final float dy = e.getY() - startY;
-                        if (!swipeSelectMode) {
-                            if (Math.abs(dx) > dp(16) && Math.abs(dx) > Math.abs(dy)) {
-                                swipeSelectMode = true;
+                        final int pointerStep = Math.max(1,
+                                (mContext.getResources().getDisplayMetrics().densityDpi * 10)
+                                        / android.util.DisplayMetrics.DENSITY_DEFAULT);
+                        if (!swipeMode) {
+                            if (Math.abs(dx) > pointerStep) {
+                                swipeMode = true;
                                 repeating = false;
                                 stopRepeat[0] = true;
                                 delHandler.removeCallbacksAndMessages(null);
-                                selectedCount = 0;
+                                startX = e.getX();
+                                lastSteps = 0;
                             } else {
                                 return true;
                             }
                         }
-                        final int count = Math.max(0, (int) ((-dx) / dp(18)));
-                        if (count != selectedCount) {
-                            selectedCount = count;
-                            mListener.onDeleteSelect(selectedCount);
+                        final int steps = (int) ((e.getX() - startX) / pointerStep);
+                        if (steps != 0) {
+                            startX += steps * pointerStep;
+                            lastSteps += steps;
+                            mListener.onDeleteSwipe(steps);
                         }
                         return true;
                     }
@@ -190,14 +186,16 @@ public final class EmojiPanelHelper {
                         stopRepeat[0] = true;
                         delHandler.removeCallbacksAndMessages(null);
                         v.setPressed(false);
-                        if (swipeSelectMode && selectedCount > 0) {
-                            mListener.onDeleteSelectCommit();
-                        } else if (swipeSelectMode) {
-                            mListener.onDeleteSelect(0);
+                        if (swipeMode) {
+                            mListener.onDeleteSwipeRelease();
+                        } else if (!repeating) {
+                            // single tap delete
+                            mListener.onDelete();
                         }
-                        swipeSelectMode = false;
+                        // if repeating, repeats were already sent
+                        swipeMode = false;
                         repeating = false;
-                        selectedCount = 0;
+                        lastSteps = 0;
                         return true;
                 }
                 return false;
