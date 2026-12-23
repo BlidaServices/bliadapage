@@ -452,7 +452,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             if (vid == null) continue;
             final View v = group.findViewById(vid);
             if (v == null) continue;
-            final boolean forceShow = mIsEmailField && ToolbarConfig.ID_EMAIL.equals(item.id);
+            final boolean forceShow = (mIsEmailField && ToolbarConfig.ID_EMAIL.equals(item.id))
+                    || ToolbarConfig.ID_PASTE.equals(item.id);
             if (!item.enabled && !forceShow) {
                 v.setVisibility(View.GONE);
                 continue;

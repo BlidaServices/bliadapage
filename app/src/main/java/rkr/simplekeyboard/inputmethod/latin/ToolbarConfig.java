@@ -78,7 +78,14 @@ public final class ToolbarConfig {
         for (final Item it : result) {
             boolean seen = false;
             for (final Item d : dedup) if (d.id.equals(it.id)) { seen = true; break; }
-            if (!seen && DEFAULT_ORDER.contains(it.id)) dedup.add(it);
+            if (!seen && DEFAULT_ORDER.contains(it.id)) {
+                // Paste must always be available.
+                if (ID_PASTE.equals(it.id) && !it.enabled) {
+                    dedup.add(new Item(it.id, true));
+                } else {
+                    dedup.add(it);
+                }
+            }
         }
         return dedup;
     }
