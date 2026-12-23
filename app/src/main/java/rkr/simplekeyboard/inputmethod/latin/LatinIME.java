@@ -1630,11 +1630,11 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             final int themeId = KeyboardTheme.getKeyboardTheme(this).mThemeId;
             final int panelBg;
             if (themeId == KeyboardTheme.THEME_ID_LIGHT || themeId == KeyboardTheme.THEME_ID_LIGHT_BORDER) {
-                panelBg = 0xFFEAEAEA;
+                panelBg = 0xFFF3F3F3;
             } else if (themeId == KeyboardTheme.THEME_ID_SYSTEM || themeId == KeyboardTheme.THEME_ID_SYSTEM_BORDER) {
-                panelBg = 0xFF3A3A3A;
+                panelBg = 0xFF444444;
             } else {
-                panelBg = 0xFF333333;
+                panelBg = 0xFF3C3C3C;
             }
             mEmojiPanelView.setBackgroundColor(panelBg);
             mEmojiPanel.setCategory(mEmojiPanel.getCategoryIndex());

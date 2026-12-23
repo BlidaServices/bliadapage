@@ -73,6 +73,7 @@ public final class EmojiPanelHelper {
         mRoot = new LinearLayout(mContext);
         mRoot.setOrientation(LinearLayout.VERTICAL);
         mRoot.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(260)));
+        mRoot.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         // background set by caller to match keyboard theme
 
         mEmptyView = new TextView(mContext);
@@ -89,12 +90,14 @@ public final class EmojiPanelHelper {
         mGrid.setHorizontalSpacing(dp(2));
         mGrid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
         mGrid.setGravity(Gravity.CENTER);
+        mGrid.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         final LinearLayout.LayoutParams gridLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
         mRoot.addView(mGrid, gridLp);
 
         final LinearLayout bottom = new LinearLayout(mContext);
         bottom.setOrientation(LinearLayout.HORIZONTAL);
         bottom.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         bottom.setPadding(dp(4), dp(4), dp(4), dp(4));
 
         final Button abc = new Button(mContext);
