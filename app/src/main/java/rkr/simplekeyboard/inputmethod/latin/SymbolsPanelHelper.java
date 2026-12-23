@@ -1,6 +1,7 @@
 package rkr.simplekeyboard.inputmethod.latin;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -12,6 +13,10 @@ import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 import rkr.simplekeyboard.inputmethod.R;
 
@@ -26,52 +31,17 @@ public final class SymbolsPanelHelper {
         void onBack();
     }
 
-    private static final int[] CAT_ICONS = {R.drawable.ic_symcat_lines, R.drawable.ic_symcat_shade, R.drawable.ic_symcat_blocks, R.drawable.ic_symcat_blocks2, R.drawable.ic_symcat_blocks3, R.drawable.ic_symcat_quads, R.drawable.ic_symcat_corners, R.drawable.ic_symcat_triup, R.drawable.ic_symcat_tridown, R.drawable.ic_symcat_triquad, R.drawable.ic_symcat_triang, R.drawable.ic_symcat_circles, R.drawable.ic_symcat_circles2, R.drawable.ic_symcat_circles3, R.drawable.ic_symcat_circles4, R.drawable.ic_symcat_diamonds, R.drawable.ic_symcat_poly, R.drawable.ic_symcat_frames, R.drawable.ic_symcat_stars, R.drawable.ic_symcat_stars2, R.drawable.ic_symcat_brack1, R.drawable.ic_symcat_brack2, R.drawable.ic_symcat_brack3, R.drawable.ic_symcat_arr1, R.drawable.ic_symcat_arr2, R.drawable.ic_symcat_arr3, R.drawable.ic_symcat_arr4, R.drawable.ic_symcat_arr5, R.drawable.ic_symcat_arr6, R.drawable.ic_symcat_arr7, R.drawable.ic_symcat_arr8, R.drawable.ic_symcat_arr9, R.drawable.ic_symcat_arr10, R.drawable.ic_symcat_arr11, R.drawable.ic_symcat_arr12, R.drawable.ic_symcat_arr13, R.drawable.ic_symcat_arr14, R.drawable.ic_symcat_arr15, R.drawable.ic_symcat_arr16, R.drawable.ic_symcat_arr17, R.drawable.ic_symcat_arr18, R.drawable.ic_symcat_check, R.drawable.ic_symcat_xmark};
-    private static final String[] CAT_KEYS = {"lines", "shade", "blocks", "blocks2", "blocks3", "quads", "corners", "triup", "tridown", "triquad", "triang", "circles", "circles2", "circles3", "circles4", "diamonds", "poly", "frames", "stars", "stars2", "brack1", "brack2", "brack3", "arr1", "arr2", "arr3", "arr4", "arr5", "arr6", "arr7", "arr8", "arr9", "arr10", "arr11", "arr12", "arr13", "arr14", "arr15", "arr16", "arr17", "arr18", "check", "xmark"};
+    private static final int[] CAT_ICONS = {R.drawable.ic_emoji_recent, R.drawable.ic_symcat_blocks, R.drawable.ic_symcat_triup, R.drawable.ic_symcat_circles, R.drawable.ic_symcat_stars, R.drawable.ic_symcat_brack1, R.drawable.ic_symcat_arr6, R.drawable.ic_symcat_check};
+    private static final String[] CAT_KEYS = {"recent", "shapes", "triangles", "circles", "stars", "brackets", "arrows", "marks"};
     private static final String[][] CATEGORIES = {
-        {"▀", "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█", "▉", "▊", "▋", "▌", "▍", "▎", "▏", "▐"},
-        {"░", "▒", "▓"},
-        {"▢", "▣", "▤", "▥", "▦", "▧", "▨", "▩", "▪", "▫", "▬", "▭", "▮", "▯", "□", "■"},
-        {"⊞", "⊟", "⊠", "⊡"},
-        {"◘", "◙", "◚", "◛", "◧", "◨", "◩", "◪", "◫", "❏", "❐", "❑", "❒", "❘", "❙", "❚"},
-        {"▖", "▗", "▘", "▙", "▚", "▛", "▜", "▝", "▞", "▟"},
-        {"◰", "◱", "◲", "◳"},
-        {"⊿", "▲", "△", "▴", "▵", "▶", "▷", "▸", "▹", "►", "▻"},
-        {"▼", "▽", "▾", "▿", "◀", "◁", "◂", "◃", "◄", "◅"},
-        {"◢", "◣", "◤", "◥"},
-        {"◬", "◭", "◮", "◸", "◹", "◺", "◿"},
-        {"◉", "○", "◌", "◍", "◎", "●"},
-        {"◐", "◑", "◒", "◓", "◔", "◕", "◖", "◗"},
-        {"◦", "◯", "◴", "◵", "◶", "◷", "❍"},
-        {"⭕", "Ⓞ", "ⓞ"},
-        {"◊", "⟠", "⧫", "⋄", "◆", "◇", "◈", "❖"},
-        {"⬟", "⬠", "⭓", "⭔", "⬬", "⬭", "⬮", "⬯", "⬢", "⬡", "⬣"},
-        {"⎔", "⎚", "▰", "▱"},
-        {"★", "☆", "✦", "✧", "✩", "✪", "✫", "✬", "✭", "✮", "✯", "✰", "⚝"},
-        {"⋆", "⭑", "⭒", "⟡", "⟢", "⟣", "⊹", "⌑", "⍟", "❂", "⍣"},
-        {"❬", "❭", "❮", "❯", "❰", "❱"},
-        {"〈", "〉", "‹", "›", "«", "»", "⌃", "⌄", "⌵"},
-        {"⌢", "⌣", "⎴", "⏜", "⏝", "⏞", "⏟", "⏠", "⏡"},
-        {"↓", "↔", "←", "→", "↑", "⍇", "⍈", "⍐", "⍗", "⇫", "⇬", "⇭", "⇮", "⇯", "⇰", "⇱", "⇲", "⇳", "⇴", "⇵"},
-        {"↠", "↡", "↢", "↣", "↤", "↥", "↦", "↧", "↨", "↩", "↪", "↫", "↬", "↭", "↮", "↯", "↰", "↱", "↲", "↳"},
-        {"⬎", "⬏", "⬐", "⬑", "⬱", "⬳", "⬸", "⬿", "⭅", "⭆", "↕", "↖", "↗", "↘", "↙", "↚", "↛", "↜", "↝", "↞", "↟"},
-        {"⇇", "⇈", "⇉", "⇊", "⇋", "⇌", "⇍", "⇎", "⇏", "⇕", "⇖", "⇗", "⇘", "⇙", "⇚", "⇛", "⇜", "⇝", "⇞", "⇟"},
-        {"⇶", "⇷", "⇸", "⇹", "⇺", "⇻", "⇼", "⇽", "⇾", "⇿", "⇐", "⇑", "⇒", "⇓", "⇔", "⬀", "⬁", "⬂"},
-        {"➙", "➚", "➛", "➜", "➝", "➞", "➟", "➠", "➡", "➢", "➣", "➤", "➥", "➦", "➧", "➨", "➩", "➪", "➫", "➬"},
-        {"➭", "➮", "➯", "➱", "➲", "➳", "➴", "➵", "➶", "➷", "➸", "➹", "➺", "➻", "➼", "➽", "➾", "⤴", "⤵", "↵"},
-        {"⬅", "⬆", "⬇", "⮕", "⬈", "⬉", "⬊", "⬋", "⬌", "⬍", "⭠", "⭡", "⭢", "⭣", "⭤", "⭥", "⮂", "⮃", "⮐", "⮑"},
-        {"↴", "↶", "↷", "↸", "↹", "↺", "↻", "⟲", "⟳", "↼", "↽", "↾", "↿", "⇀", "⇁", "⇂", "⇃", "⇄", "⇅", "⇆"},
-        {"⤄", "⤅", "⤆", "⤇", "⤈", "⤉", "⤊", "⤋", "⤌", "⤍", "⤎", "⤏", "⤐", "⤑", "⤒", "⤓", "⤔", "⤕", "⤖", "⤗"},
-        {"⤘", "⤙", "⤚", "⤛", "⤜", "⤝", "⤞", "⤟", "⤠", "⤡", "⤢", "⤣", "⤤", "⤥", "⤦", "⤧", "⤨", "⤩", "⤪", "⤫"},
-        {"⤬", "⤭", "⤮", "⤯", "⤰", "⤱", "⤲", "⤳", "⤶", "⤷", "⤸", "⤹", "⤺", "⤻", "⤼", "⤽", "⤾", "⤿", "⥀"},
-        {"⥁", "⥂", "⥃", "⥄", "⥅", "⥆", "⥇", "⥈", "⥉", "⥊", "⥋", "⥌", "⥍", "⥎", "⥏", "⥐", "⥑", "⥒", "⥓"},
-        {"⥔", "⥕", "⥖", "⥗", "⥘", "⥙", "⥚", "⥛", "⥜", "⥝", "⥞", "⥟", "⥠", "⥡", "⥢", "⥣", "⥤", "⥥", "⥦"},
-        {"⥧", "⥨", "⥩", "⥪", "⥫", "⥬", "⥭", "⥮", "⥯", "⥰", "⥱", "⥲", "⥳", "⥴", "⥵", "⥶", "⥷", "⥸", "⥹"},
-        {"⥺", "⥻", "⥼", "⥽", "⥾", "⥿"},
-        {"⬃", "⬄", "⟰", "⟱", "⟴", "⟵", "⟶", "⟷", "⟸", "⟹", "⟺", "⟻", "⟼", "⟽", "⟾", "⟿", "⤀", "⤁", "⤂", "⤃"},
-        {"⇠", "⇡", "⇢", "⇣", "⇤", "⇥", "⇦", "⇧", "⇨", "⇩", "⇪", "⌅", "⌆", "⌤", "☇", "☈", "➔", "➘"},
-        {"✓", "✔", "✖", "✗", "✘", "⍻", "☐", "☑", "☒"},
-        {"☓", "✕", "Χ", "χ", "ᚷ", "Ⓧ"}
+        {},
+        {"▀", "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█", "▉", "▊", "▋", "▌", "▍", "▎", "▏", "▐", "░", "▒", "▓", "▢", "▣", "▤", "▥", "▦", "▧", "▨", "▩", "▪", "▫", "▬", "▭", "▮", "▯", "□", "■", "⊞", "⊟", "⊠", "⊡", "◘", "◙", "◚", "◛", "◧", "◨", "◩", "◪", "◫", "❏", "❐", "❑", "❒", "❘", "❙", "❚", "▖", "▗", "▘", "▙", "▚", "▛", "▜", "▝", "▞", "▟", "◰", "◱", "◲", "◳", "⎔", "⎚", "▰", "▱"},
+        {"⊿", "▲", "△", "▴", "▵", "▶", "▷", "▸", "▹", "►", "▻", "▼", "▽", "▾", "▿", "◀", "◁", "◂", "◃", "◄", "◅", "◢", "◣", "◤", "◥", "◬", "◭", "◮", "◸", "◹", "◺", "◿"},
+        {"◉", "○", "◌", "◍", "◎", "●", "◐", "◑", "◒", "◓", "◔", "◕", "◖", "◗", "◦", "◯", "◴", "◵", "◶", "◷", "❍", "⭕", "Ⓞ", "ⓞ"},
+        {"◊", "⟠", "⧫", "⋄", "◆", "◇", "◈", "❖", "⬟", "⬠", "⭓", "⭔", "⬬", "⬭", "⬮", "⬯", "⬢", "⬡", "⬣", "★", "☆", "✦", "✧", "✩", "✪", "✫", "✬", "✭", "✮", "✯", "✰", "⚝", "⋆", "⭑", "⭒", "⟡", "⟢", "⟣", "⊹", "⌑", "⍟", "❂", "⍣"},
+        {"❬", "❭", "❮", "❯", "❰", "❱", "〈", "〉", "‹", "›", "«", "»", "⌃", "⌄", "⌵", "⌢", "⌣", "⎴", "⏜", "⏝", "⏞", "⏟", "⏠", "⏡"},
+        {"↓", "↔", "←", "→", "↑", "⍇", "⍈", "⍐", "⍗", "⇫", "⇬", "⇭", "⇮", "⇯", "⇰", "⇱", "⇲", "⇳", "⇴", "⇵", "↠", "↡", "↢", "↣", "↤", "↥", "↦", "↧", "↨", "↩", "↪", "↫", "↬", "↭", "↮", "↯", "↰", "↱", "↲", "↳", "⬎", "⬏", "⬐", "⬑", "⬱", "⬳", "⬸", "⬿", "⭅", "⭆", "↕", "↖", "↗", "↘", "↙", "↚", "↛", "↜", "↝", "↞", "↟", "⇇", "⇈", "⇉", "⇊", "⇋", "⇌", "⇍", "⇎", "⇏", "⇕", "⇖", "⇗", "⇘", "⇙", "⇚", "⇛", "⇜", "⇝", "⇞", "⇟", "⇶", "⇷", "⇸", "⇹", "⇺", "⇻", "⇼", "⇽", "⇾", "⇿", "⇐", "⇑", "⇒", "⇓", "⇔", "⬀", "⬁", "⬂", "➙", "➚", "➛", "➜", "➝", "➞", "➟", "➠", "➡", "➢", "➣", "➤", "➥", "➦", "➧", "➨", "➩", "➪", "➫", "➬", "➭", "➮", "➯", "➱", "➲", "➳", "➴", "➵", "➶", "➷", "➸", "➹", "➺", "➻", "➼", "➽", "➾", "⤴", "⤵", "↵", "⬅", "⬆", "⬇", "⮕", "⬈", "⬉", "⬊", "⬋", "⬌", "⬍", "⭠", "⭡", "⭢", "⭣", "⭤", "⭥", "⮂", "⮃", "⮐", "⮑", "↴", "↶", "↷", "↸", "↹", "↺", "↻", "⟲", "⟳", "↼", "↽", "↾", "↿", "⇀", "⇁", "⇂", "⇃", "⇄", "⇅", "⇆", "⤄", "⤅", "⤆", "⤇", "⤈", "⤉", "⤊", "⤋", "⤌", "⤍", "⤎", "⤏", "⤐", "⤑", "⤒", "⤓", "⤔", "⤕", "⤖", "⤗", "⤘", "⤙", "⤚", "⤛", "⤜", "⤝", "⤞", "⤟", "⤠", "⤡", "⤢", "⤣", "⤤", "⤥", "⤦", "⤧", "⤨", "⤩", "⤪", "⤫", "⤬", "⤭", "⤮", "⤯", "⤰", "⤱", "⤲", "⤳", "⤶", "⤷", "⤸", "⤹", "⤺", "⤻", "⤼", "⤽", "⤾", "⤿", "⥀", "⥁", "⥂", "⥃", "⥄", "⥅", "⥆", "⥇", "⥈", "⥉", "⥊", "⥋", "⥌", "⥍", "⥎", "⥏", "⥐", "⥑", "⥒", "⥓", "⥔", "⥕", "⥖", "⥗", "⥘", "⥙", "⥚", "⥛", "⥜", "⥝", "⥞", "⥟", "⥠", "⥡", "⥢", "⥣", "⥤", "⥥", "⥦", "⥧", "⥨", "⥩", "⥪", "⥫", "⥬", "⥭", "⥮", "⥯", "⥰", "⥱", "⥲", "⥳", "⥴", "⥵", "⥶", "⥷", "⥸", "⥹", "⥺", "⥻", "⥼", "⥽", "⥾", "⥿", "⬃", "⬄", "⟰", "⟱", "⟴", "⟵", "⟶", "⟷", "⟸", "⟹", "⟺", "⟻", "⟼", "⟽", "⟾", "⟿", "⤀", "⤁", "⤂", "⤃", "⇠", "⇡", "⇢", "⇣", "⇤", "⇥", "⇦", "⇧", "⇨", "⇩", "⇪", "⌅", "⌆", "⌤", "☇", "☈", "➔", "➘"},
+        {"✓", "✔", "✖", "✗", "✘", "⍻", "☐", "☑", "☒", "☓", "✕", "Χ", "χ", "ᚷ", "Ⓧ"}
     };
 
     private final Context mContext;
@@ -79,12 +49,15 @@ public final class SymbolsPanelHelper {
     private LinearLayout mRoot;
     private GridView mGrid;
     private LinearLayout mTabsRow;
-    private int mCategoryIndex = 0;
+    private int mCategoryIndex = 1;
 
     public SymbolsPanelHelper(final Context context, final Listener listener) {
         mContext = context;
         mListener = listener;
     }
+
+    public int getCategoryCount() { return CATEGORIES.length; }
+    public int getCurrentCategoryIndex() { return mCategoryIndex; }
 
     public View getView() {
         if (mRoot != null) return mRoot;
@@ -95,13 +68,13 @@ public final class SymbolsPanelHelper {
 
         final HorizontalScrollView tabsScroll = new HorizontalScrollView(mContext);
         tabsScroll.setHorizontalScrollBarEnabled(false);
-        tabsScroll.setFillViewport(false);
+        tabsScroll.setFillViewport(true);
         mTabsRow = new LinearLayout(mContext);
         mTabsRow.setOrientation(LinearLayout.HORIZONTAL);
         mTabsRow.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         mTabsRow.setGravity(Gravity.CENTER_VERTICAL);
         mTabsRow.setPadding(dp(4), dp(2), dp(4), dp(2));
-        tabsScroll.addView(mTabsRow, new HorizontalScrollView.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        tabsScroll.addView(mTabsRow, new HorizontalScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         mRoot.addView(tabsScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
 
         mGrid = new GridView(mContext);
@@ -192,7 +165,7 @@ public final class SymbolsPanelHelper {
         mRoot.addView(bottom, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         buildTabs();
-        setCategory(0);
+        setCategory(mCategoryIndex);
         return mRoot;
     }
 
@@ -200,13 +173,9 @@ public final class SymbolsPanelHelper {
         if (mRoot != null) mRoot.setBackgroundColor(bg);
         if (mGrid != null) mGrid.setBackgroundColor(bg);
         if (mTabsRow != null) mTabsRow.setBackgroundColor(bg);
-        if (mRoot != null && mRoot.getChildCount() > 2) {
-            final View bottom = mRoot.getChildAt(2);
-            if (bottom != null) bottom.setBackgroundColor(bg);
-        }
-        // color abc/delete text
         try {
             final LinearLayout bottom = (LinearLayout) mRoot.getChildAt(2);
+            bottom.setBackgroundColor(bg);
             ((Button) bottom.getChildAt(0)).setTextColor(fg);
             ((TextView) bottom.getChildAt(2)).setTextColor(fg);
         } catch (Throwable ignored) {}
@@ -226,7 +195,7 @@ public final class SymbolsPanelHelper {
             iv.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(final View v) { setCategory(idx); }
             });
-            final LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(40), dp(36));
+            final LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(36), 1f);
             mTabsRow.addView(iv, lp);
         }
     }
@@ -244,20 +213,50 @@ public final class SymbolsPanelHelper {
 
     public void setCategory(final int index) {
         mCategoryIndex = Math.max(0, Math.min(index, CATEGORIES.length - 1));
-        final String[] items = CATEGORIES[mCategoryIndex];
+        String[] items = CATEGORIES[mCategoryIndex];
+        if (mCategoryIndex == 0) {
+            final List<String> recents = getRecents();
+            items = recents.toArray(new String[0]);
+        }
         final SymAdapter adapter = new SymAdapter(items, 0xFFFFFFFF);
         mGrid.setAdapter(adapter);
-        // try to keep current fg
-        if (mRoot != null) {
-            try {
-                final LinearLayout bottom = (LinearLayout) mRoot.getChildAt(2);
-                final int fg = ((TextView) bottom.getChildAt(2)).getCurrentTextColor();
-                adapter.setFg(fg);
-                refreshTabs(fg);
-            } catch (Throwable ignored) {
-                refreshTabs(0xFFFFFFFF);
-            }
+        try {
+            final LinearLayout bottom = (LinearLayout) mRoot.getChildAt(2);
+            final int fg = ((TextView) bottom.getChildAt(2)).getCurrentTextColor();
+            adapter.setFg(fg);
+            refreshTabs(fg);
+        } catch (Throwable ignored) {
+            refreshTabs(0xFFFFFFFF);
         }
+    }
+
+    public void recordSymbol(final String symbol) {
+        if (symbol == null || symbol.isEmpty()) return;
+        final List<String> recents = new ArrayList<>(getRecents());
+        recents.remove(symbol);
+        recents.add(0, symbol);
+        while (recents.size() > 60) recents.remove(recents.size() - 1);
+        final StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < recents.size(); i++) {
+            if (i > 0) sb.append('\n');
+            sb.append(recents.get(i));
+        }
+        prefs().edit().putString("recent_symbols", sb.toString()).apply();
+        if (mCategoryIndex == 0) setCategory(0);
+    }
+
+    private List<String> getRecents() {
+        final String raw = prefs().getString("recent_symbols", "");
+        final List<String> out = new ArrayList<>();
+        if (raw == null || raw.isEmpty()) return out;
+        for (final String s : raw.split("\n")) {
+            if (s != null && !s.isEmpty()) out.add(s);
+        }
+        return out;
+    }
+
+    private SharedPreferences prefs() {
+        return mContext.getSharedPreferences("emoji_prefs", Context.MODE_PRIVATE);
     }
 
     private final class SymAdapter extends BaseAdapter {

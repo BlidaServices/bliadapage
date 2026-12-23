@@ -1812,6 +1812,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     @Override public void onSymbol(final String symbol) {
                         final InputConnection ic = getCurrentInputConnection();
                         if (ic != null) ic.commitText(symbol, 1);
+                        if (mSymbolsPanel != null) mSymbolsPanel.recordSymbol(symbol);
                     }
                     @Override public void onDelete() {
                         mEmojiSuppressHideUntil = android.os.SystemClock.uptimeMillis() + 800;
@@ -1865,6 +1866,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             }
             mSymbolsPanelView.setBackgroundColor(panelBg);
             mSymbolsPanel.setColors(panelBg, fg);
+            mSymbolsPanel.setCategory(mSymbolsPanel.getCategoryCount() > 0 ? mSymbolsPanel.getCurrentCategoryIndex() : 1);
         } catch (final Throwable t) {
             Log.w(TAG, "Unable to show symbols panel", t);
         }
