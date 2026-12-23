@@ -73,7 +73,9 @@ public final class KeyboardCodesSet {
         Constants.CODE_ACTION_PREVIOUS,
         Constants.CODE_SHIFT_ENTER,
         Constants.CODE_LANGUAGE_SWITCH,
-        Constants.CODE_UNSPECIFIED,
+        Constants.CODE_UNSPECIFIED, // key_left
+        Constants.CODE_UNSPECIFIED, // key_right
+        Constants.CODE_UNSPECIFIED, // key_unspecified
         Constants.CODE_EMOJI,
     };
 
