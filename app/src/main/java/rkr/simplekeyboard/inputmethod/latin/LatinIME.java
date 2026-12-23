@@ -1595,7 +1595,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 });
             }
             final View keyboardView = mKeyboardSwitcher.getMainKeyboardView();
-            final ViewGroup container = keyboardView != null ? (ViewGroup) keyboardView.getParent() : null;
+            final android.view.ViewGroup container = keyboardView != null ? (android.view.ViewGroup) keyboardView.getParent() : null;
             if (container == null) return;
             if (mEmojiPanelView == null) {
                 mEmojiPanelView = mEmojiPanel.getView();
