@@ -52,6 +52,7 @@ public final class Settings extends BroadcastReceiver implements SharedPreferenc
     public static final String PREF_VIBRATION_STRENGTH = "pref_vibration_strength";
     public static final String PREF_KEY_VERTICAL_GAP_SCALE = "pref_key_vertical_gap_scale";
     public static final String PREF_KEY_FONT_SCALE = "pref_key_font_scale";
+    public static final String PREF_TEXT_STYLE = "pref_text_style";
     public static final String PREF_SOUND_ON = "sound_on";
     public static final String PREF_POPUP_ON = "popup_on";
     public static final String PREF_SHOW_LANGUAGE_SWITCH_KEY = "pref_show_language_switch_key";
@@ -229,6 +230,10 @@ public final class Settings extends BroadcastReceiver implements SharedPreferenc
 
     public static int readKeyFontScale(final SharedPreferences prefs) {
         return prefs.getInt(PREF_KEY_FONT_SCALE, 120);
+    }
+
+    public static String readTextStyle(final SharedPreferences prefs) {
+        return prefs.getString(PREF_TEXT_STYLE, "normal");
     }
 
     public static boolean readKeyPreviewPopupEnabled(final SharedPreferences prefs,

@@ -112,6 +112,7 @@
     <string name="prefs_keyboard_height_settings">Keyboard height</string>
     <string name="prefs_key_vertical_gap_scale">Row spacing</string>
     <string name="prefs_key_font_scale">Key text size</string>
+    <string name="pref_text_style_title">Fancy text style (English)</string>
     <string name="prefs_bottom_offset_portrait_settings">Bottom offset</string>
     <string name="keyboard_color">Set custom keyboard color</string>
     <string name="show_special_chars">Show special characters</string>

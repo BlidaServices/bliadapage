@@ -1457,6 +1457,20 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     public void onCodeInput(final int codePoint, final int x, final int y,
             final boolean isKeyRepeat) {
         final int remapped = remapBracketForArabic(getCodePointForKeyboard(codePoint));
+        if (remapped >= 0) {
+            try {
+                final String style = rkr.simplekeyboard.inputmethod.latin.settings.Settings.readTextStyle(
+                        rkr.simplekeyboard.inputmethod.compat.PreferenceManagerCompat.getDeviceSharedPreferences(this));
+                final String fancy = TextStyle.transform(style, remapped);
+                if (fancy != null) {
+                    final InputConnection ic = getCurrentInputConnection();
+                    if (ic != null) {
+                        ic.commitText(fancy, 1);
+                        return;
+                    }
+                }
+            } catch (final Throwable ignored) {}
+        }
         final Event event = createSoftwareKeypressEvent(remapped, isKeyRepeat);
         onEvent(event);
     }

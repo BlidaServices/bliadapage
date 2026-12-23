@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="pref_text_style_entries">
+        <item>Normal</item>
+        <item>Bold</item>
+        <item>Italic</item>
+        <item>Bold italic</item>
+        <item>Script</item>
+        <item>Monospace</item>
+        <item>Sans</item>
+        <item>Sans bold</item>
+        <item>Double-struck</item>
+    </string-array>
+    <string-array name="pref_text_style_values">
+        <item>normal</item>
+        <item>bold</item>
+        <item>italic</item>
+        <item>bold_italic</item>
+        <item>script</item>
+        <item>monospace</item>
+        <item>sans</item>
+        <item>sans_bold</item>
+        <item>double</item>
+    </string-array>
+</resources>
