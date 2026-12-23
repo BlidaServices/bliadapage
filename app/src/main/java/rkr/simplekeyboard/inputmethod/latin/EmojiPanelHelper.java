@@ -9,11 +9,14 @@ import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.GridView;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+
+import rkr.simplekeyboard.inputmethod.R;
 
 public final class EmojiPanelHelper {
     public interface Listener {
@@ -22,7 +25,18 @@ public final class EmojiPanelHelper {
         void onBack();
     }
 
-    private static final String[] CAT_LABELS = {"🕘","😀","🧍","🐻","🍔","🚀","⚽","💡","❤️","🏳️"};
+    private static final int[] CAT_ICONS = {
+            R.drawable.ic_emoji_recent,
+            R.drawable.ic_emoji_smileys,
+            R.drawable.ic_emoji_people,
+            R.drawable.ic_emoji_animals,
+            R.drawable.ic_emoji_food,
+            R.drawable.ic_emoji_travel,
+            R.drawable.ic_emoji_activities,
+            R.drawable.ic_emoji_objects,
+            R.drawable.ic_emoji_symbols,
+            R.drawable.ic_emoji_flags
+    };
     private static final String[] CAT_KEYS = {"recent","smileys","people","animals","food","travel","activities","objects","symbols","flags"};
     private static final String[][] CATEGORIES = {
         {},
@@ -54,6 +68,7 @@ public final class EmojiPanelHelper {
         mRoot = new LinearLayout(mContext);
         mRoot.setOrientation(LinearLayout.VERTICAL);
         mRoot.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(260)));
+        mRoot.setBackgroundColor(0xFF2D2D2D);
 
         final LinearLayout top = new LinearLayout(mContext);
         top.setOrientation(LinearLayout.HORIZONTAL);
@@ -72,24 +87,22 @@ public final class EmojiPanelHelper {
         final LinearLayout cats = new LinearLayout(mContext);
         cats.setOrientation(LinearLayout.HORIZONTAL);
         cats.setGravity(Gravity.CENTER_VERTICAL);
-        for (int i = 0; i < CAT_LABELS.length; i++) {
+        for (int i = 0; i < CAT_ICONS.length; i++) {
             final int idx = i;
-            final TextView tv = new TextView(mContext);
-            tv.setText(CAT_LABELS[i]);
-            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-            tv.setPadding(dp(5), dp(6), dp(5), dp(6));
-            tv.setGravity(Gravity.CENTER);
-            tv.setClickable(true);
-            tv.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(final View v) { setCategory(idx); }
+            final ImageView iv = new ImageView(mContext);
+            iv.setImageResource(CAT_ICONS[i]);
+            iv.setPadding(dp(8), dp(8), dp(8), dp(8));
+            iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            iv.setClickable(true);
+            iv.setColorFilter(0xFFCCCCCC);
+            iv.setAlpha(idx == mCategoryIndex ? 1.0f : 0.45f);
+            iv.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(final View v) { setCategory(idx); refreshCategoryIcons(cats); }
             });
-            cats.addView(tv);
+            cats.addView(iv, new LinearLayout.LayoutParams(dp(36), dp(36)));
         }
-        final android.widget.HorizontalScrollView catsScroll = new android.widget.HorizontalScrollView(mContext);
-        catsScroll.setHorizontalScrollBarEnabled(false);
-        catsScroll.addView(cats, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         final LinearLayout.LayoutParams catsLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        top.addView(catsScroll, catsLp);
+        top.addView(cats, catsLp);
 
         final Button del = new Button(mContext);
         del.setText("⌫");
@@ -104,6 +117,7 @@ public final class EmojiPanelHelper {
         mEmptyView = new TextView(mContext);
         mEmptyView.setText("");
         mEmptyView.setGravity(Gravity.CENTER);
+        mEmptyView.setTextColor(0xFFCCCCCC);
         mEmptyView.setPadding(dp(8), dp(24), dp(8), dp(8));
         mEmptyView.setVisibility(View.GONE);
         mRoot.addView(mEmptyView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -132,6 +146,13 @@ public final class EmojiPanelHelper {
         } else {
             mEmptyView.setVisibility(View.GONE);
             mGrid.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void refreshCategoryIcons(final LinearLayout cats) {
+        for (int i = 0; i < cats.getChildCount(); i++) {
+            final View v = cats.getChildAt(i);
+            if (v != null) v.setAlpha(i == mCategoryIndex ? 1.0f : 0.45f);
         }
     }
 
