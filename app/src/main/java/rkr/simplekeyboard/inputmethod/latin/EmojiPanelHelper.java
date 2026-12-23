@@ -112,6 +112,11 @@ public final class EmojiPanelHelper {
         abcLp.setMargins(dp(2), dp(1), dp(2), dp(1));
         bottom.addView(abc, abcLp);
 
+        // spacer to keep ABC left and delete right
+        final View spacer = new View(mContext);
+        spacer.setClickable(true);
+        spacer.setOnTouchListener(makeSwipeDeleteTouchListener());
+        bottom.addView(spacer, new LinearLayout.LayoutParams(0, dp(36), 1f));
 
         final Button del = new Button(mContext);
         del.setText("⌫");
@@ -154,12 +159,6 @@ public final class EmojiPanelHelper {
         final LinearLayout.LayoutParams delLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
         delLp.setMargins(dp(2), dp(1), dp(2), dp(1));
         bottom.addView(del, delLp);
-
-        // spacer to keep ABC left and delete right
-        final View spacer = new View(mContext);
-        spacer.setClickable(true);
-        spacer.setOnTouchListener(makeSwipeDeleteTouchListener());
-        bottom.addView(spacer, new LinearLayout.LayoutParams(0, dp(36), 1f));
 
         styleBottomButton(abc);
         styleBottomButton(del);
