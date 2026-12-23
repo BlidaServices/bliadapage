@@ -6,9 +6,12 @@
         <case
             latin:languageCode="ar|fa"
         >
-            <!-- Show () but keep working Arabic function mapping -->
-            <Key latin:keySpec="(" latin:keyOutputText=")" latin:moreKeys="!text/morekeys_right_parenthesis" />
-            <Key latin:keySpec=")" latin:keyOutputText="(" latin:moreKeys="!text/morekeys_left_parenthesis" />
+            <Key
+                latin:keySpec="!text/keyspec_right_parenthesis"
+                latin:moreKeys="!text/morekeys_right_parenthesis" />
+            <Key
+                latin:keySpec="!text/keyspec_left_parenthesis"
+                latin:moreKeys="!text/morekeys_left_parenthesis" />
         </case>
         <default>
             <Key

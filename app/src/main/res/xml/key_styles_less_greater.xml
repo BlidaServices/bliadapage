@@ -29,14 +29,12 @@
         >
             <key-style
                 latin:styleName="lessKeyStyle"
-                latin:keySpec="&lt;"
-                latin:keyOutputText="&gt;"
+                latin:keySpec="!text/keyspec_greater_than"
                 latin:backgroundType="functional"
                 latin:moreKeys="!text/morekeys_greater_than" />
             <key-style
                 latin:styleName="greaterKeyStyle"
-                latin:keySpec="&gt;"
-                latin:keyOutputText="&lt;"
+                latin:keySpec="!text/keyspec_less_than"
                 latin:backgroundType="functional"
                 latin:moreKeys="!text/morekeys_less_than" />
         </case>

@@ -6,8 +6,8 @@
         <case
             latin:languageCode="ar|fa"
         >
-            <Key latin:keySpec="{" latin:keyOutputText="}" />
-            <Key latin:keySpec="}" latin:keyOutputText="{" />
+            <Key latin:keySpec="!text/keyspec_right_curly_bracket" />
+            <Key latin:keySpec="!text/keyspec_left_curly_bracket" />
         </case>
         <default>
             <Key latin:keySpec="!text/keyspec_left_curly_bracket" />
