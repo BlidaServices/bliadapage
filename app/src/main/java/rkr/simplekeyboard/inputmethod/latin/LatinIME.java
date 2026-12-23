@@ -104,6 +104,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private View mEmojiPanelView;
     private SymbolsPanelHelper mSymbolsPanel;
     private View mSymbolsPanelView;
+    private int mToolbarPage = 0;
+    private View mToolbarPageSwitch;
 
     private RichInputMethodManager mRichImm;
     final KeyboardSwitcher mKeyboardSwitcher;
@@ -391,6 +393,35 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     button.setOnClickListener(mToolbarClickListener);
                 }
             }
+            mToolbarPageSwitch = view.findViewById(R.id.toolbar_page_switch);
+            if (mToolbarPageSwitch != null) {
+                mToolbarPageSwitch.setOnClickListener(mToolbarClickListener);
+            }
+            // quick swipe on toolbar to switch pages
+            final View toolbarRow = (View) toolbar.getParent();
+            if (toolbarRow != null) {
+                toolbarRow.setOnTouchListener(new android.view.View.OnTouchListener() {
+                    private float downX;
+                    private float downY;
+                    private boolean handled;
+                    @Override public boolean onTouch(final View v, final android.view.MotionEvent e) {
+                        final int a = e.getActionMasked();
+                        if (a == android.view.MotionEvent.ACTION_DOWN) {
+                            downX = e.getX(); downY = e.getY(); handled = false; return false;
+                        } else if (a == android.view.MotionEvent.ACTION_MOVE && !handled) {
+                            final float dx = e.getX() - downX;
+                            final float dy = e.getY() - downY;
+                            if (Math.abs(dx) > dp(40) && Math.abs(dx) > Math.abs(dy) * 1.2f) {
+                                handled = true;
+                                if (dx < 0) mToolbarPage = 1; else mToolbarPage = 0;
+                                updateToolbarState();
+                                return true;
+                            }
+                        }
+                        return false;
+                    }
+                });
+            }
             applyToolbarConfig();
             applyToolbarColors();
         } catch (final Throwable t) {
@@ -545,6 +576,46 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             emailBtn.setEnabled(true);
             emailBtn.setClickable(true);
             emailBtn.setAlpha(hasDdgToken ? 1.0f : 0.35f);
+        }
+        // page filter
+        final boolean page2 = (mToolbarPage == 1);
+        for (final int id : TOOLBAR_PAGE1_IDS) {
+            final View v = mToolbar.findViewById(id);
+            if (v != null && v.getVisibility() == View.VISIBLE && page2) v.setVisibility(View.GONE);
+        }
+        for (final int id : TOOLBAR_PAGE2_IDS) {
+            final View v = mToolbar.findViewById(id);
+            if (v != null) {
+                if (page2) {
+                    // show only if enabled by config (applyToolbarConfig may have shown it)
+                    // re-check config visibility: if it was GONE by config, keep GONE
+                } else {
+                    v.setVisibility(View.GONE);
+                }
+            }
+        }
+        if (!page2) {
+            // ensure page2 hidden, page1 already visible per config
+        } else {
+            // ensure page1 hidden (done above) and page2 shown per config
+            final java.util.List<ToolbarConfig.Item> items = ToolbarConfig.getItems(this);
+            for (final ToolbarConfig.Item item : items) {
+                if (ToolbarConfig.ID_EMAIL.equals(item.id)) {
+                    final View v = mToolbar.findViewById(R.id.toolbar_email);
+                    if (v != null) v.setVisibility(View.VISIBLE);
+                } else if (ToolbarConfig.ID_OTP.equals(item.id)) {
+                    final View v = mToolbar.findViewById(R.id.toolbar_otp);
+                    if (v != null && item.enabled) v.setVisibility(View.VISIBLE);
+                } else if (ToolbarConfig.ID_GMAIL.equals(item.id)) {
+                    final View v = mToolbar.findViewById(R.id.toolbar_gmail);
+                    if (v != null && item.enabled) v.setVisibility(View.VISIBLE);
+                }
+            }
+        }
+        if (mToolbarPageSwitch instanceof android.widget.ImageButton) {
+            ((android.widget.ImageButton) mToolbarPageSwitch).setImageResource(page2 ? R.drawable.ic_toolbar_page_prev : R.drawable.ic_toolbar_page_next);
+            ((android.widget.ImageButton) mToolbarPageSwitch).setColorFilter(foreground);
+            mToolbarPageSwitch.setAlpha(1.0f);
         }
     }
 
