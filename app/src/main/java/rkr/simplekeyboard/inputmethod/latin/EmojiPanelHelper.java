@@ -9,7 +9,6 @@ import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.GridView;
 import android.widget.LinearLayout;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -23,6 +22,7 @@ public final class EmojiPanelHelper {
         void onEmoji(String emoji);
         void onDelete();
         void onBack();
+        void onSpace();
     }
 
     private static final int[] CAT_ICONS = {
@@ -51,17 +51,22 @@ public final class EmojiPanelHelper {
         {"🏁","🚩","🎌","🏴","🏳️","🏳️‍🌈","🏳️‍⚧️","🏴‍☠️","🇦🇩","🇦🇪","🇦🇫","🇦🇬","🇦🇮","🇦🇱","🇦🇲","🇦🇴","🇦🇶","🇦🇷","🇦🇸","🇦🇹","🇦🇺","🇦🇼","🇦🇽","🇦🇿","🇧🇦","🇧🇧","🇧🇩","🇧🇪","🇧🇫","🇧🇬","🇧🇭","🇧🇮","🇧🇯","🇧🇱","🇧🇲","🇧🇳","🇧🇴","🇧🇶","🇧🇷","🇧🇸","🇧🇹","🇧🇻","🇧🇼","🇧🇾","🇧🇿","🇨🇦","🇨🇨","🇨🇩","🇨🇫","🇨🇬","🇨🇭","🇨🇮","🇨🇰","🇨🇱","🇨🇲","🇨🇳","🇨🇴","🇨🇵","🇨🇷","🇨🇺","🇨🇻","🇨🇼","🇨🇽","🇨🇾","🇨🇿","🇩🇪","🇩🇬","🇩🇯","🇩🇰","🇩🇲","🇩🇴","🇩🇿","🇪🇦","🇪🇨","🇪🇪","🇪🇬","🇪🇭","🇪🇷","🇪🇸","🇪🇹","🇪🇺","🇫🇮","🇫🇯","🇫🇰","🇫🇲","🇫🇴","🇫🇷","🇬🇦","🇬🇧","🇬🇩","🇬🇪","🇬🇫","🇬🇬","🇬🇭","🇬🇮","🇬🇱","🇬🇲","🇬🇳","🇬🇵","🇬🇶","🇬🇷","🇬🇸","🇬🇹","🇬🇺","🇬🇼","🇬🇾","🇭🇰","🇭🇲","🇭🇳","🇭🇷","🇭🇹","🇭🇺","🇮🇨","🇮🇩","🇮🇪","🇮🇱","🇮🇲","🇮🇳","🇮🇴","🇮🇶","🇮🇷","🇮🇸","🇮🇹","🇯🇪","🇯🇲","🇯🇴","🇯🇵","🇰🇪","🇰🇬","🇰🇭","🇰🇮","🇰🇲","🇰🇳","🇰🇵","🇰🇷","🇰🇼","🇰🇾","🇰🇿","🇱🇦","🇱🇧","🇱🇨","🇱🇮","🇱🇰","🇱🇷","🇱🇸","🇱🇹","🇱🇺","🇱🇻","🇱🇾","🇲🇦","🇲🇨","🇲🇩","🇲🇪","🇲🇫","🇲🇬","🇲🇭","🇲🇰","🇲🇱","🇲🇲","🇲🇳","🇲🇴","🇲🇵","🇲🇶","🇲🇷","🇲🇸","🇲🇹","🇲🇺","🇲🇻","🇲🇼","🇲🇽","🇲🇾","🇲🇿","🇳🇦","🇳🇨","🇳🇪","🇳🇫","🇳🇬","🇳🇮","🇳🇱","🇳🇴","🇳🇵","🇳🇷","🇳🇺","🇳🇿","🇴🇲","🇵🇦","🇵🇪","🇵🇫","🇵🇬","🇵🇭","🇵🇰","🇵🇱","🇵🇲","🇵🇳","🇵🇷","🇵🇸","🇵🇹","🇵🇼","🇵🇾","🇶🇦","🇷🇪","🇷🇴","🇷🇸","🇷🇺","🇷🇼","🇸🇦","🇸🇧","🇸🇨","🇸🇩","🇸🇪","🇸🇬","🇸🇭","🇸🇮","🇸🇯","🇸🇰","🇸🇱","🇸🇲","🇸🇳","🇸🇴","🇸🇷","🇸🇸","🇸🇹","🇸🇻","🇸🇽","🇸🇾","🇸🇿","🇹🇨","🇹🇩","🇹🇫","🇹🇬","🇹🇭","🇹🇯","🇹🇰","🇹🇱","🇹🇲","🇹🇳","🇹🇴","🇹🇷","🇹🇹","🇹🇻","🇹🇼","🇹🇿","🇺🇦","🇺🇬","🇺🇲","🇺🇳","🇺🇸","🇺🇾","🇺🇿","🇻🇦","🇻🇨","🇻🇪","🇻🇬","🇻🇮","🇻🇳","🇻🇺","🇼🇫","🇼🇸","🇽🇰","🇾🇪","🇾🇹","🇿🇦","🇿🇲","🇿🇼","🏴󠁧󠁢󠁥󠁮󠁧󠁿","🏴󠁧󠁢󠁳󠁣󠁴󠁿","🏴󠁧󠁢󠁷󠁬󠁳󠁿"}
     };
 
+
     private final Context mContext;
     private final Listener mListener;
     private LinearLayout mRoot;
     private GridView mGrid;
     private TextView mEmptyView;
-    private int mCategoryIndex = 1; // default to smileys
+    private int mCategoryIndex = 1;
 
     public EmojiPanelHelper(final Context context, final Listener listener) {
         mContext = context;
         mListener = listener;
     }
+
+    public int getCategoryCount() { return CAT_ICONS.length; }
+    public int getCategoryIconRes(final int index) { return CAT_ICONS[index]; }
+    public int getCategoryIndex() { return mCategoryIndex; }
 
     public View getView() {
         if (mRoot != null) return mRoot;
@@ -69,50 +74,6 @@ public final class EmojiPanelHelper {
         mRoot.setOrientation(LinearLayout.VERTICAL);
         mRoot.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(260)));
         mRoot.setBackgroundColor(0xFF2D2D2D);
-
-        final LinearLayout top = new LinearLayout(mContext);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(dp(4), dp(4), dp(4), dp(4));
-
-        final Button abc = new Button(mContext);
-        abc.setText("ABC");
-        abc.setAllCaps(false);
-        abc.setMinWidth(dp(56));
-        abc.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(final View v) { mListener.onBack(); }
-        });
-        top.addView(abc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)));
-
-        final LinearLayout cats = new LinearLayout(mContext);
-        cats.setOrientation(LinearLayout.HORIZONTAL);
-        cats.setGravity(Gravity.CENTER_VERTICAL);
-        for (int i = 0; i < CAT_ICONS.length; i++) {
-            final int idx = i;
-            final ImageView iv = new ImageView(mContext);
-            iv.setImageResource(CAT_ICONS[i]);
-            iv.setPadding(dp(8), dp(8), dp(8), dp(8));
-            iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            iv.setClickable(true);
-            iv.setColorFilter(0xFFCCCCCC);
-            iv.setAlpha(idx == mCategoryIndex ? 1.0f : 0.45f);
-            iv.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(final View v) { setCategory(idx); refreshCategoryIcons(cats); }
-            });
-            cats.addView(iv, new LinearLayout.LayoutParams(dp(36), dp(36)));
-        }
-        final LinearLayout.LayoutParams catsLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        top.addView(cats, catsLp);
-
-        final Button del = new Button(mContext);
-        del.setText("⌫");
-        del.setMinWidth(dp(56));
-        del.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(final View v) { mListener.onDelete(); }
-        });
-        top.addView(del, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)));
-
-        mRoot.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         mEmptyView = new TextView(mContext);
         mEmptyView.setText("");
@@ -128,32 +89,96 @@ public final class EmojiPanelHelper {
         mGrid.setHorizontalSpacing(dp(2));
         mGrid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
         mGrid.setGravity(Gravity.CENTER);
-        mRoot.addView(mGrid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        final LinearLayout.LayoutParams gridLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        mRoot.addView(mGrid, gridLp);
 
-        setCategory(mCategoryIndex);
+        final LinearLayout bottom = new LinearLayout(mContext);
+        bottom.setOrientation(LinearLayout.HORIZONTAL);
+        bottom.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.setPadding(dp(4), dp(4), dp(4), dp(4));
+
+        final Button abc = new Button(mContext);
+        abc.setText("ABC");
+        abc.setAllCaps(false);
+        abc.setMinWidth(dp(64));
+        abc.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(final View v) { mListener.onBack(); }
+        });
+        bottom.addView(abc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)));
+
+        final Button space = new Button(mContext);
+        space.setText("space");
+        space.setAllCaps(false);
+        space.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(final View v) { mListener.onSpace(); }
+        });
+        bottom.addView(space, new LinearLayout.LayoutParams(0, dp(44), 1f));
+
+        final Button del = new Button(mContext);
+        del.setText("⌫");
+        del.setMinWidth(dp(64));
+        del.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(final View v) { mListener.onDelete(); }
+        });
+        bottom.addView(del, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)));
+
+        mRoot.addView(bottom, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final List<String> recents = loadRecents();
+        setCategory(recents.isEmpty() ? 1 : 0);
         return mRoot;
     }
 
-    private void setCategory(final int index) {
+    public void setCategory(final int index) {
         mCategoryIndex = index;
-        final String[] arr = (index >= 0 && index < CATEGORIES.length) ? CATEGORIES[index] : new String[0];
+        String[] arr = (index >= 0 && index < CATEGORIES.length) ? CATEGORIES[index] : new String[0];
+        if (index == 0) { // recent
+            final List<String> recents = loadRecents();
+            arr = recents.toArray(new String[0]);
+        }
         final List<String> list = new ArrayList<>(Arrays.asList(arr));
-        mGrid.setAdapter(new EmojiAdapter(list));
-        if (list.isEmpty()) {
-            mEmptyView.setText("No recent");
-            mEmptyView.setVisibility(View.VISIBLE);
-            mGrid.setVisibility(View.GONE);
-        } else {
-            mEmptyView.setVisibility(View.GONE);
-            mGrid.setVisibility(View.VISIBLE);
+        if (mGrid != null) mGrid.setAdapter(new EmojiAdapter(list));
+        if (mEmptyView != null) {
+            if (list.isEmpty()) {
+                mEmptyView.setText("No recent");
+                mEmptyView.setVisibility(View.VISIBLE);
+                if (mGrid != null) mGrid.setVisibility(View.GONE);
+            } else {
+                mEmptyView.setVisibility(View.GONE);
+                if (mGrid != null) mGrid.setVisibility(View.VISIBLE);
+            }
         }
     }
 
-    private void refreshCategoryIcons(final LinearLayout cats) {
-        for (int i = 0; i < cats.getChildCount(); i++) {
-            final View v = cats.getChildAt(i);
-            if (v != null) v.setAlpha(i == mCategoryIndex ? 1.0f : 0.45f);
-        }
+    public void recordEmoji(final String emoji) {
+        if (emoji == null || emoji.isEmpty()) return;
+        final List<String> recents = loadRecents();
+        recents.remove(emoji);
+        recents.add(0, emoji);
+        while (recents.size() > 60) recents.remove(recents.size() - 1);
+        saveRecents(recents);
+    }
+
+    private List<String> loadRecents() {
+        final List<String> out = new ArrayList<>();
+        try {
+            final String raw = mContext.getSharedPreferences("emoji_prefs", Context.MODE_PRIVATE).getString("recent_emojis", "");
+            if (raw == null || raw.isEmpty()) return out;
+            final org.json.JSONArray arr = new org.json.JSONArray(raw);
+            for (int i = 0; i < arr.length(); i++) {
+                final String e = arr.optString(i, "");
+                if (!e.isEmpty()) out.add(e);
+            }
+        } catch (Exception ignored) {}
+        return out;
+    }
+
+    private void saveRecents(final List<String> recents) {
+        try {
+            final org.json.JSONArray arr = new org.json.JSONArray();
+            for (final String e : recents) arr.put(e);
+            mContext.getSharedPreferences("emoji_prefs", Context.MODE_PRIVATE).edit().putString("recent_emojis", arr.toString()).apply();
+        } catch (Exception ignored) {}
     }
 
     private final class EmojiAdapter extends BaseAdapter {

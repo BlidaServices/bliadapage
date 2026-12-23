@@ -1027,6 +1027,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     @Override
     public void onFinishInputView(final boolean finishingInput) {
+        hideEmojiPanel();
         mInputLogic.clearCaches();
         mRichImm.resetSubtypeCycleOrder();
         mHandler.onFinishInputView(finishingInput);
@@ -1071,6 +1072,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     void onStartInputViewInternal(final EditorInfo editorInfo, final boolean restarting) {
         super.onStartInputView(editorInfo, restarting);
+        hideEmojiPanel();
         if (mToolbar != null) {
             try { applyToolbarConfig(); updateToolbarState(); } catch (final Throwable ignored) {}
         }
@@ -1166,6 +1168,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     @Override
     public void onWindowHidden() {
+        hideEmojiPanel();
         super.onWindowHidden();
         final MainKeyboardView mainKeyboardView = mKeyboardSwitcher.getMainKeyboardView();
         if (mainKeyboardView != null) {
@@ -1585,6 +1588,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     @Override public void onEmoji(final String emoji) {
                         final InputConnection ic = getCurrentInputConnection();
                         if (ic != null) ic.commitText(emoji, 1);
+                        if (mEmojiPanel != null) mEmojiPanel.recordEmoji(emoji);
                     }
                     @Override public void onDelete() {
                         final InputConnection ic = getCurrentInputConnection();
@@ -1592,6 +1596,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                         if (ic != null) ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_DEL));
                     }
                     @Override public void onBack() { hideEmojiPanel(); }
+                    @Override public void onSpace() {
+                        final InputConnection ic = getCurrentInputConnection();
+                        if (ic != null) ic.commitText(" ", 1);
+                    }
                 });
             }
             final View keyboardView = mKeyboardSwitcher.getMainKeyboardView();
@@ -1607,6 +1615,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             }
             if (keyboardView != null) keyboardView.setVisibility(View.GONE);
             mEmojiPanelView.setVisibility(View.VISIBLE);
+            mEmojiPanel.setCategory(mEmojiPanel.getCategoryIndex());
+            showEmojiToolbar();
         } catch (final Throwable t) {
             Log.w(TAG, "Unable to show emoji panel", t);
         }
@@ -1614,12 +1624,74 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     public void hideEmojiPanel() {
         try {
+            hideEmojiToolbar();
             final View keyboardView = mKeyboardSwitcher == null ? null : mKeyboardSwitcher.getMainKeyboardView();
             if (keyboardView != null) keyboardView.setVisibility(View.VISIBLE);
             if (mEmojiPanelView != null) mEmojiPanelView.setVisibility(View.GONE);
         } catch (final Throwable t) {
             Log.w(TAG, "Unable to hide emoji panel", t);
         }
+    }
+
+    private void showEmojiToolbar() {
+        if (mToolbar == null || !(mToolbar instanceof android.view.ViewGroup) || mEmojiPanel == null) return;
+        final android.view.ViewGroup tb = (android.view.ViewGroup) mToolbar;
+        // hide normal children
+        for (int i = 0; i < tb.getChildCount(); i++) {
+            final View c = tb.getChildAt(i);
+            if (c != null) c.setVisibility(View.GONE);
+        }
+        // remove old emoji tab views
+        for (int i = tb.getChildCount() - 1; i >= 0; i--) {
+            final View c = tb.getChildAt(i);
+            if (c != null && "emoji_tab".equals(c.getTag())) tb.removeViewAt(i);
+        }
+        for (int i = 0; i < mEmojiPanel.getCategoryCount(); i++) {
+            final int idx = i;
+            final android.widget.ImageView iv = new android.widget.ImageView(this);
+            iv.setTag("emoji_tab");
+            iv.setImageResource(mEmojiPanel.getCategoryIconRes(i));
+            iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+            iv.setPadding(dp(8), dp(8), dp(8), dp(8));
+            iv.setColorFilter(0xFFFFFFFF);
+            iv.setAlpha(idx == mEmojiPanel.getCategoryIndex() ? 1.0f : 0.45f);
+            iv.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(final View v) {
+                    mEmojiPanel.setCategory(idx);
+                    refreshEmojiToolbarIcons();
+                }
+            });
+            final android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+            tb.addView(iv, lp);
+        }
+    }
+
+    private void refreshEmojiToolbarIcons() {
+        if (mToolbar == null || !(mToolbar instanceof android.view.ViewGroup) || mEmojiPanel == null) return;
+        final android.view.ViewGroup tb = (android.view.ViewGroup) mToolbar;
+        int tabIndex = 0;
+        for (int i = 0; i < tb.getChildCount(); i++) {
+            final View c = tb.getChildAt(i);
+            if (c != null && "emoji_tab".equals(c.getTag())) {
+                c.setAlpha(tabIndex == mEmojiPanel.getCategoryIndex() ? 1.0f : 0.45f);
+                tabIndex++;
+            }
+        }
+    }
+
+    private void hideEmojiToolbar() {
+        if (mToolbar == null || !(mToolbar instanceof android.view.ViewGroup)) return;
+        final android.view.ViewGroup tb = (android.view.ViewGroup) mToolbar;
+        for (int i = tb.getChildCount() - 1; i >= 0; i--) {
+            final View c = tb.getChildAt(i);
+            if (c != null && "emoji_tab".equals(c.getTag())) tb.removeViewAt(i);
+        }
+        // restore normal toolbar
+        for (int i = 0; i < tb.getChildCount(); i++) {
+            final View c = tb.getChildAt(i);
+            if (c != null) c.setVisibility(View.VISIBLE);
+        }
+        try { applyToolbarConfig(); updateToolbarState(); } catch (final Throwable ignored) {}
     }
 
     private int dp(final int value) {
