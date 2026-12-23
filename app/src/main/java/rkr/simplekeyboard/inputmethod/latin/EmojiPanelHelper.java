@@ -16,6 +16,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import rkr.simplekeyboard.inputmethod.R;
+import rkr.simplekeyboard.inputmethod.keyboard.KeyboardTheme;
 
 public final class EmojiPanelHelper {
     public interface Listener {
