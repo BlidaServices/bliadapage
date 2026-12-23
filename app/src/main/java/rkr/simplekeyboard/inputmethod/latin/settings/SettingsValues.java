@@ -74,7 +74,7 @@ public class SettingsValues {
         mInputAttributes = inputAttributes;
 
         // Get the settings preferences
-        mAutoCap = prefs.getBoolean(Settings.PREF_AUTO_CAP, true);
+        mAutoCap = prefs.getBoolean(Settings.PREF_AUTO_CAP, false);
         mVibrateOn = Settings.readVibrationEnabled(prefs, res);
         mVibrationStrength = Settings.readVibrationStrength(prefs);
         mSoundOn = Settings.readKeypressSoundEnabled(prefs, res);
