@@ -53,10 +53,12 @@ public final class KeyPressSettingsFragment extends SubScreenFragment {
 
         if (!AudioAndHapticFeedbackManager.getInstance().hasVibrator()) {
             removePreference(Settings.PREF_VIBRATE_ON);
+            removePreference(Settings.PREF_VIBRATION_STRENGTH);
         }
 
         setupKeypressSoundVolumeSettings();
         setupKeyLongpressTimeoutSettings();
+        setupVibrationStrengthSettings();
     }
 
     private void setupKeypressSoundVolumeSettings() {
