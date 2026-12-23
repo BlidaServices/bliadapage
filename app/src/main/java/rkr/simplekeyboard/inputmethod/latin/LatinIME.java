@@ -1605,9 +1605,25 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                         if (mEmojiPanel != null) mEmojiPanel.recordEmoji(emoji);
                     }
                     @Override public void onDelete() {
-                        LatinIME.this.onPressKey(Constants.CODE_DELETE, 0, true);
-                        LatinIME.this.onCodeInput(Constants.CODE_DELETE, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false);
-                        LatinIME.this.onReleaseKey(Constants.CODE_DELETE, false);
+                        final InputConnection ic = getCurrentInputConnection();
+                        if (ic == null) return;
+                        try {
+                            final CharSequence selected = ic.getSelectedText(0);
+                            if (selected != null && selected.length() > 0) {
+                                ic.commitText("", 1);
+                                return;
+                            }
+                            final CharSequence before = ic.getTextBeforeCursor(64, 0);
+                            if (before != null && before.length() > 0) {
+                                ic.deleteSurroundingText(Math.max(1, lastGraphemeLength(before)), 0);
+                            } else {
+                                LatinIME.this.onPressKey(Constants.CODE_DELETE, 0, true);
+                                LatinIME.this.onCodeInput(Constants.CODE_DELETE, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false);
+                                LatinIME.this.onReleaseKey(Constants.CODE_DELETE, false);
+                            }
+                        } catch (final Throwable t) {
+                            ic.deleteSurroundingText(1, 0);
+                        }
                     }
                     @Override public void onDeleteDown() {
                         LatinIME.this.onPressKey(Constants.CODE_DELETE, 0, true);
