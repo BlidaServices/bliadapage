@@ -1456,7 +1456,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     @Override
     public void onCodeInput(final int codePoint, final int x, final int y,
             final boolean isKeyRepeat) {
-        final Event event = createSoftwareKeypressEvent(getCodePointForKeyboard(codePoint), isKeyRepeat);
+        final int remapped = remapBracketForArabic(getCodePointForKeyboard(codePoint));
+        final Event event = createSoftwareKeypressEvent(remapped, isKeyRepeat);
         onEvent(event);
     }
 
@@ -1467,6 +1468,27 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 mInputLogic.onCodeInput(mSettings.getCurrent(), event);
         updateStateAfterInputTransaction(completeInputTransaction);
         mKeyboardSwitcher.onEvent(event, getCurrentAutoCapsState(), getCurrentRecapitalizeState());
+    }
+
+    private int remapBracketForArabic(final int codePoint) {
+        try {
+            final String lang = mRichImm != null && mRichImm.getCurrentSubtype() != null
+                    ? mRichImm.getCurrentSubtype().getLocale().getLanguage() : "";
+            if (!"ar".equals(lang) && !"fa".equals(lang)) return codePoint;
+        } catch (final Throwable ignored) {
+            return codePoint;
+        }
+        switch (codePoint) {
+            case '(': return ')';
+            case ')': return '(';
+            case '[': return ']';
+            case ']': return '[';
+            case '{': return '}';
+            case '}': return '{';
+            case '<': return '>';
+            case '>': return '<';
+            default: return codePoint;
+        }
     }
 
     // A helper method to split the code point and the key code. Ultimately, they should not be
