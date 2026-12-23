@@ -90,14 +90,14 @@ public final class KeyDrawParams {
         }
 
         mLetterSize = selectTextSize(keyHeight, keyWidth,
-                attr.mLetterHeightRatio, attr.mLetterWidthRatio, mLetterSize);
-        mLabelSize = selectTextSize(keyHeight, attr.mLabelRatio, mLabelSize);
-        mLargeLetterSize = selectTextSize(keyHeight, attr.mLargeLetterRatio, mLargeLetterSize);
-        mHintLetterSize = selectTextSize(keyHeight, attr.mHintLetterRatio, mHintLetterSize);
+                attr.mLetterHeightRatio, attr.mLetterWidthRatio, mLetterSize) * sFontScale;
+        mLabelSize = selectTextSize(keyHeight, attr.mLabelRatio, mLabelSize) * sFontScale;
+        mLargeLetterSize = selectTextSize(keyHeight, attr.mLargeLetterRatio, mLargeLetterSize) * sFontScale;
+        mHintLetterSize = selectTextSize(keyHeight, attr.mHintLetterRatio, mHintLetterSize) * sFontScale;
         mShiftedLetterHintSize = selectTextSize(keyHeight,
-                attr.mShiftedLetterHintRatio, mShiftedLetterHintSize);
-        mHintLabelSize = selectTextSize(keyHeight, attr.mHintLabelRatio, mHintLabelSize);
-        mPreviewTextSize = selectTextSize(keyHeight, attr.mPreviewTextRatio, mPreviewTextSize);
+                attr.mShiftedLetterHintRatio, mShiftedLetterHintSize) * sFontScale;
+        mHintLabelSize = selectTextSize(keyHeight, attr.mHintLabelRatio, mHintLabelSize) * sFontScale;
+        mPreviewTextSize = selectTextSize(keyHeight, attr.mPreviewTextRatio, mPreviewTextSize) * sFontScale;
 
         mTextColor = selectColor(attr.mTextColor, mTextColor);
         mTextInactivatedColor = selectColor(attr.mTextInactivatedColor, mTextInactivatedColor);

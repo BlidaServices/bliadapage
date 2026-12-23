@@ -264,11 +264,12 @@ public class KeyboardBuilder<KP extends KeyboardParams> {
 
             final android.content.SharedPreferences prefs =
                     rkr.simplekeyboard.inputmethod.compat.PreferenceManagerCompat.getDeviceSharedPreferences(mContext);
-            final int hGapScale = prefs.getInt(rkr.simplekeyboard.inputmethod.latin.settings.Settings.PREF_KEY_HORIZONTAL_GAP_SCALE, 100);
             final int vGapScale = prefs.getInt(rkr.simplekeyboard.inputmethod.latin.settings.Settings.PREF_KEY_VERTICAL_GAP_SCALE, 100);
+            final int fontScale = prefs.getInt(rkr.simplekeyboard.inputmethod.latin.settings.Settings.PREF_KEY_FONT_SCALE, 100);
+            KeyDrawParams.sFontScale = fontScale / 100.0f;
 
             params.mHorizontalGap = keyboardAttr.getFraction(
-                    R.styleable.Keyboard_horizontalGap, width, width, 0) * (hGapScale / 100.0f);
+                    R.styleable.Keyboard_horizontalGap, width, width, 0);
             final float baseWidth = params.mOccupiedWidth - params.mLeftPadding
                     - params.mRightPadding + params.mHorizontalGap;
             params.mBaseWidth = baseWidth;
