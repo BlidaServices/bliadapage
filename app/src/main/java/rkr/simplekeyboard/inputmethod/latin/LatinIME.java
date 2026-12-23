@@ -1084,7 +1084,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     void onStartInputViewInternal(final EditorInfo editorInfo, final boolean restarting) {
         super.onStartInputView(editorInfo, restarting);
-        hideEmojiPanel();
+        if (!restarting) {
+            hideEmojiPanel();
+        }
         if (mToolbar != null) {
             try { applyToolbarConfig(); updateToolbarState(); } catch (final Throwable ignored) {}
         }
@@ -1604,8 +1606,18 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     }
                     @Override public void onDelete() {
                         final InputConnection ic = getCurrentInputConnection();
-                        if (ic != null) ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DEL));
-                        if (ic != null) ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_DEL));
+                        if (ic == null) return;
+                        try {
+                            final CharSequence selected = ic.getSelectedText(0);
+                            if (selected != null && selected.length() > 0) {
+                                ic.commitText("", 1);
+                            } else {
+                                ic.deleteSurroundingText(1, 0);
+                            }
+                        } catch (final Throwable t) {
+                            ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DEL));
+                            ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_DEL));
+                        }
                     }
                     @Override public void onBack() { hideEmojiPanel(); }
                     @Override public void onSpace() {
