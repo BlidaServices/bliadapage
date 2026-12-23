@@ -66,6 +66,11 @@
                 android:src="@drawable/ic_material_content_cut"
                 android:contentDescription="@string/toolbar_cut" />
             <ImageButton
+                android:id="@+id/toolbar_undo"
+                style="@style/KeyboardToolbarButton"
+                android:src="@drawable/ic_material_undo"
+                android:contentDescription="@string/toolbar_undo" />
+            <ImageButton
                 android:id="@+id/toolbar_email"
                 style="@style/KeyboardToolbarButton"
                 android:src="@drawable/ic_material_mail"

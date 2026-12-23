@@ -16,6 +16,7 @@ public final class ToolbarConfig {
     public static final String ID_SELECT_ALL = "select_all";
     public static final String ID_COPY = "copy";
     public static final String ID_CUT = "cut";
+    public static final String ID_UNDO = "undo";
     public static final String ID_EMAIL = "email";
     public static final String ID_PASTE = "paste";
     public static final String ID_CLIPBOARD = "clipboard";
@@ -28,7 +29,7 @@ public final class ToolbarConfig {
     public static final String KEY_LAST_DDG_ALIAS = "last_ddg_alias";
 
     public static final List<String> DEFAULT_ORDER = Arrays.asList(
-            ID_SELECT_ALL, ID_COPY, ID_CUT, ID_EMAIL, ID_PASTE, ID_CLIPBOARD, ID_OTP, ID_GMAIL
+            ID_SELECT_ALL, ID_COPY, ID_CUT, ID_UNDO, ID_PASTE, ID_CLIPBOARD, ID_EMAIL, ID_OTP, ID_GMAIL
     );
 
     public static final class Item {
@@ -79,8 +80,8 @@ public final class ToolbarConfig {
             boolean seen = false;
             for (final Item d : dedup) if (d.id.equals(it.id)) { seen = true; break; }
             if (!seen && DEFAULT_ORDER.contains(it.id)) {
-                // Paste must always be available.
-                if (ID_PASTE.equals(it.id) && !it.enabled) {
+                // Paste/Undo must always be available.
+                if ((ID_PASTE.equals(it.id) || ID_UNDO.equals(it.id)) && !it.enabled) {
                     dedup.add(new Item(it.id, true));
                 } else {
                     dedup.add(it);
@@ -125,6 +126,7 @@ public final class ToolbarConfig {
             case ID_SELECT_ALL: return context.getString(R.string.toolbar_select_all);
             case ID_COPY: return context.getString(R.string.toolbar_copy);
             case ID_CUT: return context.getString(R.string.toolbar_cut);
+            case ID_UNDO: return "Undo";
             case ID_EMAIL: return context.getString(R.string.toolbar_email);
             case ID_PASTE: return context.getString(R.string.toolbar_paste);
             case ID_CLIPBOARD: return context.getString(R.string.toolbar_history);

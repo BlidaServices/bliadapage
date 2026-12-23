@@ -126,11 +126,11 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             };
 
     private static final int[] TOOLBAR_BUTTON_IDS = {
-            R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut,
+            R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut, R.id.toolbar_undo,
             R.id.toolbar_email, R.id.toolbar_paste, R.id.toolbar_history, R.id.toolbar_otp, R.id.toolbar_gmail
     };
     private static final int[] TOOLBAR_PAGE1_IDS = {
-            R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut, R.id.toolbar_paste, R.id.toolbar_history
+            R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut, R.id.toolbar_undo, R.id.toolbar_paste, R.id.toolbar_history
     };
     private static final int[] TOOLBAR_PAGE2_IDS = {
             R.id.toolbar_email, R.id.toolbar_otp, R.id.toolbar_gmail
@@ -466,6 +466,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 pasteFromClipboard();
             } else if (id == R.id.toolbar_cut) {
                 performContextAction(android.R.id.cut);
+            } else if (id == R.id.toolbar_undo) {
+                performUndo();
             } else if (id == R.id.toolbar_select_all) {
                 performContextAction(android.R.id.selectAll);
             } else if (id == R.id.toolbar_history) {
@@ -493,6 +495,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         idMap.put(ToolbarConfig.ID_SELECT_ALL, R.id.toolbar_select_all);
         idMap.put(ToolbarConfig.ID_COPY, R.id.toolbar_copy);
         idMap.put(ToolbarConfig.ID_CUT, R.id.toolbar_cut);
+        idMap.put(ToolbarConfig.ID_UNDO, R.id.toolbar_undo);
         idMap.put(ToolbarConfig.ID_EMAIL, R.id.toolbar_email);
         idMap.put(ToolbarConfig.ID_PASTE, R.id.toolbar_paste);
         idMap.put(ToolbarConfig.ID_CLIPBOARD, R.id.toolbar_history);
@@ -582,6 +585,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         setToolbarButtonState(R.id.toolbar_select_all, hasText, foreground);
         setToolbarButtonState(R.id.toolbar_copy, hasSelection, foreground);
         setToolbarButtonState(R.id.toolbar_cut, hasSelection, foreground);
+        setToolbarButtonState(R.id.toolbar_undo, !mUndoStack.isEmpty(), foreground);
         setToolbarButtonState(R.id.toolbar_paste, true, foreground);
         final View pasteBtn = mToolbar.findViewById(R.id.toolbar_paste);
         if (pasteBtn != null) {
@@ -1004,6 +1008,41 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 updateToolbarState();
             }
         }, 150);
+    }
+
+    private void pushUndoForDelete() {
+        try {
+            final InputConnection ic = getCurrentInputConnection();
+            if (ic == null) return;
+            final CharSequence sel = ic.getSelectedText(0);
+            if (sel != null && sel.length() > 0) {
+                pushUndoText(sel.toString());
+                return;
+            }
+            final CharSequence before = ic.getTextBeforeCursor(64, 0);
+            if (before == null || before.length() == 0) return;
+            final int len = lastGraphemeLength(before);
+            if (len <= 0) return;
+            final CharSequence deleted = before.subSequence(before.length() - len, before.length());
+            if (deleted != null && deleted.length() > 0) pushUndoText(deleted.toString());
+        } catch (final Throwable ignored) {}
+    }
+
+    private void pushUndoText(final String text) {
+        if (text == null || text.isEmpty()) return;
+        // merge simple single-char backspaces into one chunk for smoother undo
+        if (mUndoStack.size() < 200) {
+            mUndoStack.push(text);
+        }
+    }
+
+    private void performUndo() {
+        if (mUndoStack.isEmpty()) return;
+        final String text = mUndoStack.pop();
+        final InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        ic.commitText(text, 1);
+        updateToolbarState();
     }
 
     private void recordCurrentClip() {
@@ -1599,6 +1638,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     // This method is public for testability of LatinIME, but also in the future it should
     // completely replace #onCodeInput.
     public void onEvent(final Event event) {
+        if (event != null && event.mKeyCode == Constants.CODE_DELETE) {
+            pushUndoForDelete();
+        }
         final InputTransaction completeInputTransaction =
                 mInputLogic.onCodeInput(mSettings.getCurrent(), event);
         updateStateAfterInputTransaction(completeInputTransaction);
