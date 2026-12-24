@@ -2434,7 +2434,21 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         showImeDialog(builder);
     }
 
+    static void clipboardDebug(final Context ctx, final String msg) {
+        try {
+            final java.io.File dir = ctx.getExternalFilesDir(null);
+            if (dir == null) return;
+            if (!dir.exists()) dir.mkdirs();
+            final java.io.File f = new java.io.File(dir, "clipboard_debug.log");
+            final java.io.FileWriter fw = new java.io.FileWriter(f, true);
+            fw.write(new java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.US).format(new java.util.Date()) + " " + msg + "\n");
+            fw.close();
+        } catch (Throwable ignored) {}
+    }
+
     private void toggleClipboardPanel() {
+        clipboardDebug(this, "toggle vis=" + (mClipboardPanelView != null ? mClipboardPanelView.getVisibility() : -1)
+                + " h=" + (mClipboardPanelView != null ? mClipboardPanelView.getHeight() : -1));
         if (mClipboardPanelView != null && mClipboardPanelView.getVisibility() == View.VISIBLE) {
             hideClipboardPanel();
         } else {
@@ -2467,8 +2481,14 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 final android.widget.LinearLayout.LayoutParams lp = (android.widget.LinearLayout.LayoutParams) mClipboardPanelView.getLayoutParams();
                 if (keyboardView.getHeight() > 0) { lp.height = keyboardView.getHeight(); mClipboardPanelView.setLayoutParams(lp); }
             }
+            clipboardDebug(this, "show: kbH=" + keyboardView.getHeight() + " panelLp=" + ((android.widget.LinearLayout.LayoutParams) mClipboardPanelView.getLayoutParams()).height
+                    + " containerH=" + container.getHeight() + " inputH=" + mInputView.getHeight());
             if (keyboardView != null) keyboardView.setVisibility(View.GONE);
             mClipboardPanelView.setVisibility(View.VISIBLE);
+            container.requestLayout();
+            mInputView.requestLayout();
+            mClipboardPanelView.post(() -> clipboardDebug(this, "show-post: panelW=" + mClipboardPanelView.getWidth() + " panelH=" + mClipboardPanelView.getHeight()
+                    + " containerH=" + container.getHeight() + " kbVis=" + keyboardView.getVisibility() + " panelVis=" + mClipboardPanelView.getVisibility()));
             final int themeId = KeyboardTheme.getKeyboardTheme(this).mThemeId;
             final int panelBg; final int fg;
             if (themeId == KeyboardTheme.THEME_ID_LIGHT || themeId == KeyboardTheme.THEME_ID_LIGHT_BORDER) {
@@ -2482,10 +2502,14 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             mClipboardPanel.setColors(panelBg, fg);
         } catch (final Throwable t) {
             Log.w(TAG, "Unable to show clipboard panel", t);
+            final java.io.StringWriter sw = new java.io.StringWriter();
+            t.printStackTrace(new java.io.PrintWriter(sw));
+            clipboardDebug(this, "show EX: " + sw.toString());
         }
     }
 
     public void hideClipboardPanel() {
+        clipboardDebug(this, "hide called from:\n" + android.util.Log.getStackTraceString(new Throwable()).substring(0, Math.min(1200, android.util.Log.getStackTraceString(new Throwable()).length())));
         try {
             if (mClipboardPanelView != null) mClipboardPanelView.setVisibility(View.GONE);
             final View keyboardView = mKeyboardSwitcher == null ? null : mKeyboardSwitcher.getMainKeyboardView();

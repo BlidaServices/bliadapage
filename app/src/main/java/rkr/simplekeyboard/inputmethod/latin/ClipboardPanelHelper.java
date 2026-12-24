@@ -102,6 +102,7 @@ public final class ClipboardPanelHelper {
         }
         mList.removeAllViews();
         final List<String> items = mPage == 0 ? ClipboardHistory.load(mContext) : ClipboardHistory.loadPinned(mContext);
+        LatinIME.clipboardDebug(mContext, "refresh page=" + mPage + " count=" + items.size() + " rootW=" + (mRoot != null ? mRoot.getWidth() : -1) + " rootH=" + (mRoot != null ? mRoot.getHeight() : -1));
         if (items.isEmpty()) {
             final TextView empty = new TextView(mContext);
             empty.setText(R.string.clipboard_history_empty);
