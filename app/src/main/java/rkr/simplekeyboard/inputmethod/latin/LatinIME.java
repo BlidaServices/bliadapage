@@ -1583,8 +1583,18 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     @Override
     public void onUpWithDeletePointerActive() {
         if (mInputLogic.mConnection.hasSelection()) {
-            pushUndoForDelete();
-            mInputLogic.mConnection.deleteSelectedText();
+            final InputConnection ic = getCurrentInputConnection();
+            if (ic != null) {
+                final CharSequence sel = ic.getSelectedText(0);
+                if (sel != null && sel.length() > 0) {
+                    try {
+                        final android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+                        if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("text", sel));
+                        android.widget.Toast.makeText(this, R.string.toolbar_copy, android.widget.Toast.LENGTH_SHORT).show();
+                    } catch (Throwable ignored) {}
+                }
+            }
+            // keep selection, do not delete
         }
     }
 
