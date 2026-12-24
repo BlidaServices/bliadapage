@@ -415,79 +415,17 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 return;
             }
             mToolbar = toolbar;
+            if (mToolbar instanceof ToolbarPager) {
+                ((ToolbarPager) mToolbar).configure(TOOLBAR_PAGE1_IDS, TOOLBAR_PAGE2_IDS, new ToolbarPager.PageListener() {
+                    @Override public void onPageChanged(final int page) {
+                        mToolbarPage = page;
+                    }
+                });
+            }
             for (final int id : TOOLBAR_BUTTON_IDS) {
                 final View button = view.findViewById(id);
                 if (button != null) {
                     button.setOnClickListener(mToolbarClickListener);
-                }
-            }
-            // smooth drag/swipe on toolbar icons: the bar itself stays fixed, only icons slide
-            final class SwipeMaker {
-                android.view.View.OnTouchListener make() {
-                    return new android.view.View.OnTouchListener() {
-                        private float downX;
-                        private float downY;
-                        private boolean handled;
-                        private float lastDx;
-                        @Override public boolean onTouch(final View v, final android.view.MotionEvent e) {
-                            final int a = e.getActionMasked();
-                            final float width = mToolbar != null ? Math.max(1, mToolbar.getWidth()) : 1;
-                            if (a == android.view.MotionEvent.ACTION_DOWN) {
-                                downX = e.getRawX(); downY = e.getRawY(); handled = false; lastDx = 0f;
-                                return false;
-                            } else if (a == android.view.MotionEvent.ACTION_MOVE) {
-                                final float dx = e.getRawX() - downX;
-                                final float dy = e.getRawY() - downY;
-                                if (!handled && Math.abs(dx) > LatinIME.this.dp(10) && Math.abs(dx) > Math.abs(dy) * 1.1f) {
-                                    handled = true;
-                                    cancelToolbarIconAnimations();
-                                    if (mToolbar instanceof android.view.ViewGroup) {
-                                        final android.view.ViewGroup tb = (android.view.ViewGroup) mToolbar;
-                                        for (int i = 0; i < tb.getChildCount(); i++) {
-                                            final View c = tb.getChildAt(i);
-                                            if (c != null) { c.setPressed(false); c.jumpDrawablesToCurrentState(); }
-                                        }
-                                    }
-                                }
-                                if (handled) {
-                                    lastDx = dx;
-                                    final boolean allowed = (mToolbarPage == 0 && dx < 0) || (mToolbarPage == 1 && dx > 0);
-                                    float shown = allowed ? dx : dx * 0.15f;
-                                    shown = Math.max(-width, Math.min(width, shown));
-                                    setToolbarIconsTranslation(shown);
-                                    return true;
-                                }
-                            } else if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) {
-                                if (handled) {
-                                    handled = false;
-                                    final boolean goNext = mToolbarPage == 0 && lastDx < -width * 0.16f;
-                                    final boolean goPrev = mToolbarPage == 1 && lastDx > width * 0.16f;
-                                    if (a == android.view.MotionEvent.ACTION_UP && (goNext || goPrev)) {
-                                        animateToolbarPage(goNext ? 1 : 0);
-                                    } else {
-                                        animateToolbarIconsBack();
-                                    }
-                                    return true;
-                                }
-                            }
-                            return false;
-                        }
-                    };
-                }
-            }
-            final SwipeMaker swipeMaker = new SwipeMaker();
-            mToolbar.setOnTouchListener(swipeMaker.make());
-            mToolbar.setClickable(true);
-            final View toolbarRow = (View) mToolbar.getParent();
-            if (toolbarRow instanceof android.view.ViewGroup) {
-                ((android.view.ViewGroup) toolbarRow).setOnTouchListener(swipeMaker.make());
-                ((android.view.ViewGroup) toolbarRow).setClickable(true);
-            }
-            for (final int id : TOOLBAR_BUTTON_IDS) {
-                final View button = view.findViewById(id);
-                if (button != null) {
-                    if (id == R.id.toolbar_translate) continue;
-                    button.setOnTouchListener(swipeMaker.make());
                 }
             }
             final View trBtn = view.findViewById(R.id.toolbar_translate);
@@ -526,96 +464,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         } catch (final Throwable t) {
             Log.w(TAG, "Toolbar setup failed; keyboard will continue without toolbar actions", t);
         }
-    }
-
-    private java.util.List<View> visibleToolbarIcons() {
-        final java.util.List<View> out = new java.util.ArrayList<>();
-        if (mToolbar instanceof android.view.ViewGroup) {
-            final android.view.ViewGroup tb = (android.view.ViewGroup) mToolbar;
-            for (int i = 0; i < tb.getChildCount(); i++) {
-                final View c = tb.getChildAt(i);
-                if (c != null && c.getVisibility() == View.VISIBLE) out.add(c);
-            }
-        }
-        return out;
-    }
-
-    private void cancelToolbarIconAnimations() {
-        if (!(mToolbar instanceof android.view.ViewGroup)) return;
-        final android.view.ViewGroup tb = (android.view.ViewGroup) mToolbar;
-        for (int i = 0; i < tb.getChildCount(); i++) {
-            final View c = tb.getChildAt(i);
-            if (c != null) c.animate().cancel();
-        }
-    }
-
-    private void setToolbarIconsTranslation(final float tx) {
-        if (!(mToolbar instanceof android.view.ViewGroup)) return;
-        final android.view.ViewGroup tb = (android.view.ViewGroup) mToolbar;
-        for (int i = 0; i < tb.getChildCount(); i++) {
-            final View c = tb.getChildAt(i);
-            if (c != null && c.getVisibility() == View.VISIBLE) {
-                c.setTranslationX(tx);
-            }
-        }
-    }
-
-    private void animateToolbarIconsBack() {
-        if (!(mToolbar instanceof android.view.ViewGroup)) return;
-        final android.view.ViewGroup tb = (android.view.ViewGroup) mToolbar;
-        for (int i = 0; i < tb.getChildCount(); i++) {
-            final View c = tb.getChildAt(i);
-            if (c != null && c.getVisibility() == View.VISIBLE) {
-                c.setAlpha(1f);
-                c.animate().translationX(0f)
-                        .setDuration(140)
-                        .setInterpolator(new android.view.animation.PathInterpolator(0.1f, 0.9f, 0.2f, 1f))
-                        .start();
-            }
-        }
-    }
-
-    private void animateToolbarPage(final int newPage) {
-        if (!(mToolbar instanceof android.view.ViewGroup) || mToolbarPage == newPage) return;
-        final android.view.ViewGroup tb = (android.view.ViewGroup) mToolbar;
-        final int w = Math.max(1, mToolbar.getWidth());
-        final boolean forward = newPage > mToolbarPage;
-        final android.view.animation.Interpolator outInterp = new android.view.animation.PathInterpolator(0.3f, 0f, 1f, 1f);
-        final android.view.animation.Interpolator inInterp = new android.view.animation.PathInterpolator(0.1f, 0.9f, 0.2f, 1f);
-        for (int i = 0; i < tb.getChildCount(); i++) {
-            final View c = tb.getChildAt(i);
-            if (c != null && c.getVisibility() == View.VISIBLE) {
-                c.animate().cancel();
-                c.setAlpha(1f);
-                c.animate().translationX(forward ? -w : w)
-                        .setDuration(70).setInterpolator(outInterp).start();
-            }
-        }
-        mToolbar.postDelayed(new Runnable() {
-            @Override public void run() {
-                if (mToolbar != tb) return;
-                for (int i = 0; i < tb.getChildCount(); i++) {
-                    final View c = tb.getChildAt(i);
-                    if (c != null) {
-                        c.animate().cancel();
-                        c.setTranslationX(0f);
-                        c.setAlpha(1f);
-                        c.setPressed(false);
-                    }
-                }
-                mToolbarPage = newPage;
-                updateToolbarState();
-                for (int i = 0; i < tb.getChildCount(); i++) {
-                    final View c = tb.getChildAt(i);
-                    if (c != null && c.getVisibility() == View.VISIBLE) {
-                        c.setTranslationX(forward ? w : -w);
-                        c.setAlpha(1f);
-                        c.animate().translationX(0f)
-                                .setDuration(120).setInterpolator(inInterp).start();
-                    }
-                }
-            }
-        }, 70);
     }
 
     private final View.OnClickListener mToolbarClickListener = new View.OnClickListener() {
@@ -801,56 +649,27 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             emailBtn.setClickable(true);
             emailBtn.setAlpha(hasDdgToken ? 1.0f : 0.35f);
         }
-        // page filter
-        final boolean page2 = (mToolbarPage == 1);
-        for (final int id : TOOLBAR_PAGE1_IDS) {
-            final View v = mToolbar.findViewById(id);
-            if (v != null && v.getVisibility() == View.VISIBLE && page2) v.setVisibility(View.GONE);
-        }
-        for (final int id : TOOLBAR_PAGE2_IDS) {
-            final View v = mToolbar.findViewById(id);
-            if (v != null) {
-                if (!page2) v.setVisibility(View.GONE);
-            }
-        }
-        if (page2) {
-            // ensure page1 hidden (done above) and page2 shown per config
-            final java.util.List<ToolbarConfig.Item> items = ToolbarConfig.getItems(this);
-            for (final ToolbarConfig.Item item : items) {
-                if (ToolbarConfig.ID_EMAIL.equals(item.id)) {
-                    final View v = mToolbar.findViewById(R.id.toolbar_email);
-                    if (v != null) v.setVisibility(View.VISIBLE);
-                } else if (ToolbarConfig.ID_OTP.equals(item.id)) {
-                    final View v = mToolbar.findViewById(R.id.toolbar_otp);
-                    if (v != null && item.enabled) v.setVisibility(View.VISIBLE);
-                } else if (ToolbarConfig.ID_GMAIL.equals(item.id)) {
-                    final View v = mToolbar.findViewById(R.id.toolbar_gmail);
-                    if (v != null && item.enabled) v.setVisibility(View.VISIBLE);
-                }
-            }
-        } else {
-            // force undo visible on page 1
-            final View undo = mToolbar.findViewById(R.id.toolbar_undo);
-            if (undo != null) {
-                undo.setVisibility(View.VISIBLE);
-                // keep it positioned between cut and paste
-                final View cut = mToolbar.findViewById(R.id.toolbar_cut);
-                final View paste = mToolbar.findViewById(R.id.toolbar_paste);
-                if (cut != null && paste != null) {
-                    final android.view.ViewGroup g = (android.view.ViewGroup) mToolbar;
+        // keep undo between cut and paste, and always available on page 1
+        final View undo = mToolbar.findViewById(R.id.toolbar_undo);
+        if (undo != null) {
+            undo.setVisibility(View.VISIBLE);
+            final android.view.ViewGroup g = (android.view.ViewGroup) mToolbar;
+            final View cut = mToolbar.findViewById(R.id.toolbar_cut);
+            final View paste = mToolbar.findViewById(R.id.toolbar_paste);
+            if (cut != null && paste != null) {
+                final int cutIdx = g.indexOfChild(cut);
+                final int pasteIdx = g.indexOfChild(paste);
+                final int undoIdx = g.indexOfChild(undo);
+                if (cutIdx >= 0 && pasteIdx >= 0 && undoIdx >= 0 && (undoIdx < cutIdx || undoIdx > pasteIdx)) {
                     g.removeView(undo);
-                    final int pasteIdx = g.indexOfChild(paste);
-                    if (pasteIdx >= 0) g.addView(undo, pasteIdx);
+                    int newPasteIdx = g.indexOfChild(paste);
+                    if (newPasteIdx >= 0) g.addView(undo, newPasteIdx);
                     else g.addView(undo);
                 }
             }
         }
-        // undo only on page 1
-        final View undoAlways = mToolbar.findViewById(R.id.toolbar_undo);
-        if (undoAlways != null) undoAlways.setVisibility(page2 ? View.GONE : View.VISIBLE);
         final View trAlways = mToolbar.findViewById(R.id.toolbar_translate);
-        if (trAlways != null) trAlways.setVisibility(page2 ? View.GONE : View.VISIBLE);
-
+        if (trAlways != null) trAlways.setVisibility(View.VISIBLE);
     }
 
     private void setToolbarButtonState(final int id, final boolean enabled, final int foreground) {
