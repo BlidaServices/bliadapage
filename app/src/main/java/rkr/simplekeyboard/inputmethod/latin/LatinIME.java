@@ -2503,12 +2503,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             mClipboardPanelView.setVisibility(View.VISIBLE);
             container.requestLayout();
             mInputView.requestLayout();
-            mClipboardPanelView.post(() -> {
-                final String info = "show-post: panelW=" + mClipboardPanelView.getWidth() + " panelH=" + mClipboardPanelView.getHeight()
-                        + " containerH=" + container.getHeight() + " kbVis=" + keyboardView.getVisibility() + " panelVis=" + mClipboardPanelView.getVisibility();
-                clipboardDebug(this, info);
-                android.widget.Toast.makeText(this, "CLIP " + info, android.widget.Toast.LENGTH_LONG).show();
-            });
+            mClipboardPanelView.post(() -> clipboardDebug(this, "show-post: panelW=" + mClipboardPanelView.getWidth() + " panelH=" + mClipboardPanelView.getHeight()
+                    + " containerH=" + container.getHeight() + " kbVis=" + keyboardView.getVisibility() + " panelVis=" + mClipboardPanelView.getVisibility()));
             final int themeId = KeyboardTheme.getKeyboardTheme(this).mThemeId;
             final int panelBg; final int fg;
             if (themeId == KeyboardTheme.THEME_ID_LIGHT || themeId == KeyboardTheme.THEME_ID_LIGHT_BORDER) {
@@ -2525,7 +2521,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             final java.io.StringWriter sw = new java.io.StringWriter();
             t.printStackTrace(new java.io.PrintWriter(sw));
             clipboardDebug(this, "show EX: " + sw.toString());
-            android.widget.Toast.makeText(this, "CLIP EX: " + t, android.widget.Toast.LENGTH_LONG).show();
         }
     }
 

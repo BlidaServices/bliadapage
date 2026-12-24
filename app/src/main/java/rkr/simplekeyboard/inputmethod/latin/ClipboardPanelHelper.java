@@ -1,5 +1,6 @@
 package rkr.simplekeyboard.inputmethod.latin;
 
+import android.animation.ValueAnimator;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -7,7 +8,9 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -27,99 +30,83 @@ public final class ClipboardPanelHelper {
 
     private final Context mContext;
     private final Listener mListener;
-    private LinearLayout mRoot;
-    private LinearLayout mList;
-    private TextView mPageLabel;
+    private ClipPager mPager;
+    private LinearLayout mCopiesList;
+    private LinearLayout mPinnedList;
     private int mBg;
     private int mFg;
-    private int mPage = 0; // 0=copies, 1=pinned
 
     public ClipboardPanelHelper(final Context context, final Listener listener) {
         mContext = context;
         mListener = listener;
     }
 
-    public boolean isPinnedPage() { return mPage == 1; }
+    public boolean isPinnedPage() {
+        return mPager != null && mPager.getCurrentPage() == 1;
+    }
 
     public View getView() {
-        if (mRoot != null) return mRoot;
-        mRoot = new LinearLayout(mContext);
-        mRoot.setOrientation(LinearLayout.VERTICAL);
-        mRoot.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(260)));
-        mRoot.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        if (mPager != null) return mPager;
+        mPager = new ClipPager(mContext);
+        mPager.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(260)));
+        mPager.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
 
-        mPageLabel = new TextView(mContext);
-        mPageLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        mPageLabel.setGravity(Gravity.CENTER);
-        mPageLabel.setPadding(dp(8), dp(4), dp(8), dp(2));
-        mRoot.addView(mPageLabel, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        mCopiesList = new LinearLayout(mContext);
+        mCopiesList.setOrientation(LinearLayout.VERTICAL);
+        mCopiesList.setPadding(dp(6), dp(4), dp(6), dp(6));
+        mPinnedList = new LinearLayout(mContext);
+        mPinnedList.setOrientation(LinearLayout.VERTICAL);
+        mPinnedList.setPadding(dp(6), dp(4), dp(6), dp(6));
 
-        final ScrollView sv = new ScrollView(mContext);
-        mList = new LinearLayout(mContext);
-        mList.setOrientation(LinearLayout.VERTICAL);
-        mList.setPadding(dp(6), dp(2), dp(6), dp(6));
-        sv.addView(mList, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        mRoot.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        final ScrollView copiesScroll = new ScrollView(mContext);
+        copiesScroll.setFillViewport(true);
+        copiesScroll.addView(mCopiesList, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        final ScrollView pinnedScroll = new ScrollView(mContext);
+        pinnedScroll.setFillViewport(true);
+        pinnedScroll.addView(mPinnedList, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        final View.OnTouchListener swipe = new View.OnTouchListener() {
-            float downX, downY; boolean handled;
-            @Override public boolean onTouch(View v, MotionEvent e) {
-                int a = e.getActionMasked();
-                if (a == MotionEvent.ACTION_DOWN) { downX = e.getRawX(); downY = e.getRawY(); handled = false; return false; }
-                if (a == MotionEvent.ACTION_MOVE && !handled) {
-                    float dx = e.getRawX() - downX; float dy = e.getRawY() - downY;
-                    if (Math.abs(dx) > dp(40) && Math.abs(dx) > Math.abs(dy) * 1.2f) {
-                        handled = true;
-                        if (dx < 0) mPage = 1; else mPage = 0;
-                        refresh();
-                        return true;
-                    }
-                }
-                return false;
-            }
-        };
-        mRoot.setOnTouchListener(swipe);
-        sv.setOnTouchListener(swipe);
-
+        mPager.addPage(copiesScroll);
+        mPager.addPage(pinnedScroll);
         refresh();
-        return mRoot;
+        return mPager;
     }
 
     public void setColors(final int bg, final int fg) {
-        mBg = bg; mFg = fg;
-        if (mRoot != null) mRoot.setBackgroundColor(bg);
-        if (mList != null) mList.setBackgroundColor(bg);
-        if (mPageLabel != null) mPageLabel.setTextColor(fg);
+        mBg = bg;
+        mFg = fg;
+        if (mPager != null) mPager.setBackgroundColor(bg);
+        if (mCopiesList != null) mCopiesList.setBackgroundColor(bg);
+        if (mPinnedList != null) mPinnedList.setBackgroundColor(bg);
         refresh();
     }
 
     public void refresh() {
-        if (mList == null) return;
-        if (mPageLabel != null) {
-            mPageLabel.setText(mPage == 0 ? "المنسوخات" : "المثبتة");
-            mPageLabel.setTextColor(mFg);
-            mPageLabel.setAlpha(0.75f);
-        }
-        mList.removeAllViews();
-        final List<String> items = mPage == 0 ? ClipboardHistory.load(mContext) : ClipboardHistory.loadPinned(mContext);
-        LatinIME.clipboardDebug(mContext, "refresh page=" + mPage + " count=" + items.size() + " rootW=" + (mRoot != null ? mRoot.getWidth() : -1) + " rootH=" + (mRoot != null ? mRoot.getHeight() : -1));
+        if (mPager == null) return;
+        LatinIME.clipboardDebug(mContext, "refresh page=" + mPager.getCurrentPage() + " rootH=" + mPager.getHeight());
+        fillList(mCopiesList, ClipboardHistory.load(mContext));
+        fillList(mPinnedList, ClipboardHistory.loadPinned(mContext));
+    }
+
+    private void fillList(final LinearLayout list, final List<String> items) {
+        if (list == null) return;
+        list.removeAllViews();
         if (items.isEmpty()) {
             final TextView empty = new TextView(mContext);
             empty.setText(R.string.clipboard_history_empty);
             empty.setTextColor(mFg);
             empty.setPadding(dp(8), dp(16), dp(8), dp(8));
-            mList.addView(empty);
+            list.addView(empty);
             return;
         }
-        final List<String> list = new ArrayList<>(new LinkedHashSet<>(items));
-        for (int i = 0; i < list.size(); i += 2) {
+        final List<String> unique = new ArrayList<>(new LinkedHashSet<>(items));
+        for (int i = 0; i < unique.size(); i += 2) {
             final LinearLayout row = new LinearLayout(mContext);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            row.addView(makeItem(list.get(i)));
-            if (i + 1 < list.size()) row.addView(makeItem(list.get(i + 1)));
+            row.addView(makeItem(unique.get(i)));
+            if (i + 1 < unique.size()) row.addView(makeItem(unique.get(i + 1)));
             else row.addView(new View(mContext), new LinearLayout.LayoutParams(0, 1, 1f));
-            mList.addView(row);
+            list.addView(row);
         }
     }
 
@@ -134,7 +121,7 @@ public final class ClipboardPanelHelper {
         tv.setTextColor(mFg);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         final String preview = preview(text);
-        final boolean longText = text.length() > 90 || text.split("\\n").length > 2;
+        final boolean longText = text.length() > 90 || text.split("\n").length > 2;
         tv.setText(longText ? preview : text);
         tv.setMaxLines(longText ? 4 : 6);
         card.addView(tv);
@@ -209,5 +196,143 @@ public final class ClipboardPanelHelper {
 
     private int dp(final int v) {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, mContext.getResources().getDisplayMetrics()));
+    }
+
+    /** Lightweight two-page horizontal pager: drag follows the finger, snaps smoothly. */
+    private static final class ClipPager extends ViewGroup {
+        private final List<View> mPages = new ArrayList<>();
+        private final int mTouchSlop;
+        private int mCurrentPage = 0;
+        private float mDownX;
+        private float mDownY;
+        private int mDownScrollX;
+        private boolean mDragging;
+        private ValueAnimator mAnimator;
+
+        ClipPager(final Context context) {
+            super(context);
+            mTouchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+            setClipChildren(true);
+        }
+
+        void addPage(final View page) {
+            mPages.add(page);
+            addView(page);
+        }
+
+        int getCurrentPage() {
+            return mCurrentPage;
+        }
+
+        private int maxScroll() {
+            return Math.max(0, (mPages.size() - 1) * getWidth());
+        }
+
+        @Override
+        protected void onMeasure(final int widthMeasureSpec, final int heightMeasureSpec) {
+            final int width = MeasureSpec.getSize(widthMeasureSpec);
+            final int height = MeasureSpec.getSize(heightMeasureSpec);
+            setMeasuredDimension(width, height);
+            final int cw = MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY);
+            final int ch = MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY);
+            for (final View page : mPages) {
+                page.measure(cw, ch);
+            }
+        }
+
+        @Override
+        protected void onLayout(final boolean changed, final int l, final int t, final int r, final int b) {
+            final int width = r - l;
+            final int height = b - t;
+            for (int i = 0; i < mPages.size(); i++) {
+                mPages.get(i).layout(i * width, 0, (i + 1) * width, height);
+            }
+            if (changed && mAnimator == null && !mDragging) {
+                scrollTo(mCurrentPage * width, 0);
+            }
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(final MotionEvent ev) {
+            final int action = ev.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                mDownX = ev.getX();
+                mDownY = ev.getY();
+                mDragging = false;
+                if (mAnimator != null) {
+                    mAnimator.cancel();
+                    mAnimator = null;
+                }
+                return false;
+            }
+            if (action == MotionEvent.ACTION_MOVE) {
+                final float dx = ev.getX() - mDownX;
+                final float dy = ev.getY() - mDownY;
+                if (!mDragging && Math.abs(dx) > mTouchSlop && Math.abs(dx) > Math.abs(dy) * 1.1f) {
+                    mDragging = true;
+                    // Re-anchor so the drag starts from the current position without a jump.
+                    mDownX = ev.getX();
+                    mDownScrollX = getScrollX();
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public boolean onTouchEvent(final MotionEvent ev) {
+            final int action = ev.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                mDownX = ev.getX();
+                mDownY = ev.getY();
+                mDownScrollX = getScrollX();
+                mDragging = true;
+                if (mAnimator != null) {
+                    mAnimator.cancel();
+                    mAnimator = null;
+                }
+                return true;
+            }
+            if (action == MotionEvent.ACTION_MOVE) {
+                final float dx = ev.getX() - mDownX;
+                int target = mDownScrollX - Math.round(dx);
+                target = Math.max(0, Math.min(maxScroll(), target));
+                scrollTo(target, 0);
+                return true;
+            }
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                mDragging = false;
+                final float dx = ev.getX() - mDownX;
+                final int width = Math.max(1, getWidth());
+                int target = mCurrentPage;
+                if (action == MotionEvent.ACTION_UP) {
+                    if (dx < -width * 0.18f) target = Math.min(mPages.size() - 1, mCurrentPage + 1);
+                    else if (dx > width * 0.18f) target = Math.max(0, mCurrentPage - 1);
+                }
+                animateToPage(target);
+                return true;
+            }
+            return super.onTouchEvent(ev);
+        }
+
+        private void animateToPage(final int page) {
+            final int targetX = page * getWidth();
+            if (mAnimator != null) {
+                mAnimator.cancel();
+            }
+            mAnimator = ValueAnimator.ofInt(getScrollX(), targetX);
+            mAnimator.setDuration(220);
+            mAnimator.setInterpolator(new DecelerateInterpolator());
+            mAnimator.addUpdateListener(a -> scrollTo((Integer) a.getAnimatedValue(), 0));
+            mAnimator.addListener(new android.animation.AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(final android.animation.Animator animation) {
+                    mCurrentPage = page;
+                    scrollTo(targetX, 0);
+                    mAnimator = null;
+                }
+            });
+            mAnimator.start();
+        }
     }
 }
