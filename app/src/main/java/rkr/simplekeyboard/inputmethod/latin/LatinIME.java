@@ -490,7 +490,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             if (count == 1) {
                 performContextAction(android.R.id.selectAll);
             } else if (count == 2) {
-                copyLineAtCursor();
+                selectLineAtCursor();
             }
         }
     };
@@ -542,11 +542,11 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 }
                 mSelectTapCount++;
                 mHandler.removeCallbacks(mSelectTapRunnable);
-                if (mSelectTapCount >= 3) {
+                if (mSelectTapCount >= 2) {
                     mSelectTapCount = 0;
-                    copyParagraphAtCursor();
+                    selectLineAtCursor();
                 } else {
-                    mHandler.postDelayed(mSelectTapRunnable, 400L);
+                    mHandler.postDelayed(mSelectTapRunnable, 300L);
                 }
                 return true;
             }
@@ -613,30 +613,11 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         return type == Character.NON_SPACING_MARK || type == Character.COMBINING_SPACING_MARK;
     }
 
-    private void copyGestureText(final String label, final String text) {
-        if (text == null || text.length() == 0) {
-            Toast.makeText(this, "Nothing to copy", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        try {
-            if (mClipboardManager != null) {
-                mClipboardManager.setPrimaryClip(ClipData.newPlainText("text", text));
-            }
-            recordCurrentClip();
-            Toast.makeText(this, label + " copied", Toast.LENGTH_SHORT).show();
-            updateToolbarState();
-        } catch (final Throwable ignored) {
-        }
-    }
-
-    private void copyLineAtCursor() {
+    private void selectLineAtCursor() {
         final InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         final android.view.inputmethod.ExtractedText et = getFullExtractedText(ic);
-        if (et == null || et.text == null || et.text.length() == 0) {
-            Toast.makeText(this, "Nothing to copy", Toast.LENGTH_SHORT).show();
-            return;
-        }
+        if (et == null || et.text == null || et.text.length() == 0) return;
         final CharSequence t = et.text;
         final int len = t.length();
         int cursor = Math.min(et.selectionStart, et.selectionEnd);
@@ -651,72 +632,16 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             lineStart = lineEnd;
             while (lineStart > 0 && t.charAt(lineStart - 1) != '\n') lineStart--;
         }
-        String line = t.subSequence(lineStart, lineEnd).toString();
-        if (line.endsWith("\r")) line = line.substring(0, line.length() - 1);
-        copyGestureText("Line", line);
-    }
-
-    private static boolean isBlankTextRange(final CharSequence t, final int start, final int end) {
-        for (int i = start; i < end; i++) {
-            if (!Character.isWhitespace(t.charAt(i))) return false;
-        }
-        return true;
-    }
-
-    private void copyParagraphAtCursor() {
-        final InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
-        final android.view.inputmethod.ExtractedText et = getFullExtractedText(ic);
-        if (et == null || et.text == null || et.text.length() == 0) {
-            Toast.makeText(this, "Nothing to copy", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        final CharSequence t = et.text;
-        final int len = t.length();
-        int cursor = Math.min(et.selectionStart, et.selectionEnd);
-        if (cursor < 0) cursor = 0;
-        if (cursor > len) cursor = len;
-        final java.util.ArrayList<int[]> lines = new java.util.ArrayList<>();
-        int s = 0;
-        for (int i = 0; i < len; i++) {
-            if (t.charAt(i) == '\n') {
-                lines.add(new int[]{s, i});
-                s = i + 1;
+        while (lineEnd > lineStart && t.charAt(lineEnd - 1) == '\r') lineEnd--;
+        if (lineStart < lineEnd) {
+            try {
+                ic.finishComposingText();
+                ic.setSelection(lineStart, lineEnd);
+                mHasSelection = true;
+                updateToolbarState();
+            } catch (final Throwable ignored) {
             }
         }
-        lines.add(new int[]{s, len});
-        int cur = 0;
-        for (int i = 0; i < lines.size(); i++) {
-            final int[] l = lines.get(i);
-            if (cursor <= l[1]) { cur = i; break; }
-            if (i == lines.size() - 1) cur = i;
-        }
-        int base = cur;
-        if (isBlankTextRange(t, lines.get(base)[0], lines.get(base)[1])) {
-            int found = -1;
-            for (int i = base - 1; i >= 0; i--) {
-                if (!isBlankTextRange(t, lines.get(i)[0], lines.get(i)[1])) { found = i; break; }
-            }
-            if (found < 0) {
-                for (int i = base + 1; i < lines.size(); i++) {
-                    if (!isBlankTextRange(t, lines.get(i)[0], lines.get(i)[1])) { found = i; break; }
-                }
-            }
-            if (found < 0) {
-                Toast.makeText(this, "Nothing to copy", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            base = found;
-        }
-        int first = base;
-        while (first > 0 && !isBlankTextRange(t, lines.get(first - 1)[0], lines.get(first - 1)[1])) first--;
-        int last = base;
-        while (last < lines.size() - 1 && !isBlankTextRange(t, lines.get(last + 1)[0], lines.get(last + 1)[1])) last++;
-        int start = lines.get(first)[0];
-        int end = lines.get(last)[1];
-        while (start < end && (t.charAt(start) == '\n' || t.charAt(start) == '\r')) start++;
-        while (end > start && (t.charAt(end - 1) == '\n' || t.charAt(end - 1) == '\r')) end--;
-        copyGestureText("Paragraph", t.subSequence(start, end).toString());
     }
 
     private final View.OnClickListener mToolbarClickListener = new View.OnClickListener() {
