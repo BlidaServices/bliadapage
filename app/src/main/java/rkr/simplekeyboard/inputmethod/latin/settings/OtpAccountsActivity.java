@@ -91,11 +91,25 @@ public final class OtpAccountsActivity extends Activity {
             final LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(0, dp(8), 0, dp(8));
+            row.setMinimumHeight(dp(56));
+            row.setPadding(0, dp(6), 0, dp(6));
+
+            final android.widget.ImageView icon = new android.widget.ImageView(this);
+            icon.setImageResource(rkr.simplekeyboard.inputmethod.latin.OtpIcons.resolve(this, a.name));
+            final android.graphics.drawable.GradientDrawable badge = new android.graphics.drawable.GradientDrawable();
+            badge.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            badge.setColor(0x22888888);
+            icon.setBackground(badge);
+            icon.setPadding(dp(8), dp(8), dp(8), dp(8));
+            icon.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            row.addView(icon, new LinearLayout.LayoutParams(dp(42), dp(42)));
 
             final TextView name = new TextView(this);
             name.setText(a.name);
-            name.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
+            final LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            nlp.setMarginStart(dp(14));
+            name.setLayoutParams(nlp);
             row.addView(name);
 
             final Button del = new Button(this);

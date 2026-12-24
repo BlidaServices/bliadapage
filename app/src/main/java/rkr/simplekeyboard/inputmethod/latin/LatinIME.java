@@ -1570,7 +1570,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         updateToolbarState();
     }
 
-    private void showImeDialog(final AlertDialog.Builder builder) {
+    private AlertDialog showImeDialog(final AlertDialog.Builder builder) {
         final AlertDialog dialog = builder.create();
         final android.view.Window window = dialog.getWindow();
         final android.view.Window windowTokenSource = getWindow().getWindow();
@@ -1587,6 +1587,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         } catch (final RuntimeException e) {
             Log.w(TAG, "Unable to show IME dialog", e);
         }
+        return dialog;
     }
 
     private void openGmailInbox() {
@@ -1604,26 +1605,56 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
     }
 
+    private static android.graphics.drawable.GradientDrawable otpIconBadge() {
+        final android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
+        gd.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        gd.setColor(0x22888888);
+        return gd;
+    }
+
     private void showOtpDialog() {
         final List<OtpStore.Account> accounts = OtpStore.getAccounts(this);
-        final java.util.ArrayList<String> labels = new java.util.ArrayList<>();
-        final long now = System.currentTimeMillis();
-        for (final OtpStore.Account a : accounts) {
-            final String code = OtpUtils.generateTotp(a.secret, now);
-            final int rem = OtpUtils.secondsRemaining(now, 30);
-            labels.add(a.name + "  —  " + (code == null ? "??????" : code) + "  (" + rem + "s)");
-        }
-        final CharSequence[] items = labels.toArray(new CharSequence[0]);
-        final AlertDialog.Builder builder = new AlertDialog.Builder(new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert));
-        builder.setTitle(R.string.toolbar_otp_title);
-        if (items.length == 0) {
-            builder.setMessage(R.string.toolbar_otp_empty);
+        final int fg = dialogTextColor();
+        final android.widget.LinearLayout root = new android.widget.LinearLayout(this);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+        root.setPadding(dp(8), dp(4), dp(8), dp(4));
+        final AlertDialog[] dlgRef = new AlertDialog[1];
+
+        if (accounts.isEmpty()) {
+            final android.widget.TextView empty = new android.widget.TextView(this);
+            empty.setText(R.string.toolbar_otp_empty);
+            empty.setTextColor(fg);
+            empty.setGravity(android.view.Gravity.CENTER);
+            empty.setPadding(dp(16), dp(20), dp(16), dp(20));
+            root.addView(empty, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
         } else {
-            builder.setItems(items, new android.content.DialogInterface.OnClickListener() {
-                @Override
-                public void onClick(final android.content.DialogInterface dialog, final int which) {
-                    if (which < 0 || which >= accounts.size()) return;
-                    final String code = OtpUtils.generateTotp(accounts.get(which).secret, System.currentTimeMillis());
+            for (final OtpStore.Account a : accounts) {
+                final android.widget.LinearLayout row = new android.widget.LinearLayout(this);
+                row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+                row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                row.setMinimumHeight(dp(56));
+                row.setPadding(dp(10), dp(8), dp(10), dp(8));
+                row.setClickable(true);
+
+                final android.widget.ImageView icon = new android.widget.ImageView(this);
+                icon.setImageResource(OtpIcons.resolve(this, a.name));
+                icon.setBackground(otpIconBadge());
+                icon.setPadding(dp(8), dp(8), dp(8), dp(8));
+                icon.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+                row.addView(icon, new android.widget.LinearLayout.LayoutParams(dp(42), dp(42)));
+
+                final android.widget.TextView name = new android.widget.TextView(this);
+                name.setText(a.name);
+                name.setTextColor(fg);
+                name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
+                name.setSingleLine(true);
+                name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                final android.widget.LinearLayout.LayoutParams nlp = new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                nlp.setMarginStart(dp(14));
+                row.addView(name, nlp);
+
+                row.setOnClickListener(v -> {
+                    final String code = OtpUtils.generateTotp(a.secret, System.currentTimeMillis());
                     if (code == null) {
                         Toast.makeText(LatinIME.this, R.string.toolbar_otp_invalid, Toast.LENGTH_SHORT).show();
                         return;
@@ -1632,11 +1663,18 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     if (ic != null) {
                         ic.commitText(code, 1);
                     }
-                }
-            });
+                    Toast.makeText(LatinIME.this, "Code copied", Toast.LENGTH_SHORT).show();
+                    if (dlgRef[0] != null) dlgRef[0].dismiss();
+                });
+                root.addView(row, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
         }
+
+        final AlertDialog.Builder builder = new AlertDialog.Builder(new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert));
+        builder.setTitle(R.string.toolbar_otp_title);
+        builder.setView(root);
         builder.setNegativeButton(android.R.string.cancel, null);
-        showImeDialog(builder);
+        dlgRef[0] = showImeDialog(builder);
     }
 
     private void showClipboardHistory() {
