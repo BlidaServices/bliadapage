@@ -438,33 +438,27 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                             } else if (a == android.view.MotionEvent.ACTION_MOVE) {
                                 final float dx = e.getRawX() - downX;
                                 final float dy = e.getRawY() - downY;
-                                if (!handled && Math.abs(dx) > LatinIME.this.dp(12) && Math.abs(dx) > Math.abs(dy) * 1.2f) {
+                                if (!handled && Math.abs(dx) > LatinIME.this.dp(10) && Math.abs(dx) > Math.abs(dy) * 1.1f) {
                                     handled = true;
-                                    for (final View c : visibleToolbarIcons()) {
-                                        c.animate().cancel();
-                                    }
+                                    cancelToolbarIconAnimations();
                                 }
                                 if (handled) {
                                     lastDx = dx;
                                     final boolean allowed = (mToolbarPage == 0 && dx < 0) || (mToolbarPage == 1 && dx > 0);
                                     float shown = allowed ? dx : dx * 0.15f;
-                                    shown = Math.max(-width, Math.min(width, shown * 0.9f));
-                                    for (final View c : visibleToolbarIcons()) {
-                                        c.setTranslationX(shown);
-                                    }
+                                    shown = Math.max(-width, Math.min(width, shown));
+                                    setToolbarIconsTranslation(shown);
                                     return true;
                                 }
                             } else if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) {
                                 if (handled) {
                                     handled = false;
-                                    final boolean goNext = mToolbarPage == 0 && lastDx < -width * 0.18f;
-                                    final boolean goPrev = mToolbarPage == 1 && lastDx > width * 0.18f;
+                                    final boolean goNext = mToolbarPage == 0 && lastDx < -width * 0.16f;
+                                    final boolean goPrev = mToolbarPage == 1 && lastDx > width * 0.16f;
                                     if (a == android.view.MotionEvent.ACTION_UP && (goNext || goPrev)) {
                                         animateToolbarPage(goNext ? 1 : 0);
                                     } else {
-                                        for (final View c : visibleToolbarIcons()) {
-                                            c.animate().translationX(0f).setDuration(160).start();
-                                        }
+                                        animateToolbarIconsBack();
                                     }
                                     return true;
                                 }
@@ -474,7 +468,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     };
                 }
             }
-            if (mToolbar != null) mToolbar.setTranslationX(0f);
             final SwipeMaker swipeMaker = new SwipeMaker();
             mToolbar.setOnTouchListener(swipeMaker.make());
             mToolbar.setClickable(true);
@@ -540,37 +533,80 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         return out;
     }
 
+    private void cancelToolbarIconAnimations() {
+        if (!(mToolbar instanceof android.view.ViewGroup)) return;
+        final android.view.ViewGroup tb = (android.view.ViewGroup) mToolbar;
+        for (int i = 0; i < tb.getChildCount(); i++) {
+            final View c = tb.getChildAt(i);
+            if (c != null) c.animate().cancel();
+        }
+    }
+
+    private void setToolbarIconsTranslation(final float tx) {
+        if (!(mToolbar instanceof android.view.ViewGroup)) return;
+        final android.view.ViewGroup tb = (android.view.ViewGroup) mToolbar;
+        for (int i = 0; i < tb.getChildCount(); i++) {
+            final View c = tb.getChildAt(i);
+            if (c != null && c.getVisibility() == View.VISIBLE) {
+                c.setTranslationX(tx);
+            }
+        }
+    }
+
+    private void animateToolbarIconsBack() {
+        if (!(mToolbar instanceof android.view.ViewGroup)) return;
+        final android.view.ViewGroup tb = (android.view.ViewGroup) mToolbar;
+        for (int i = 0; i < tb.getChildCount(); i++) {
+            final View c = tb.getChildAt(i);
+            if (c != null && c.getVisibility() == View.VISIBLE) {
+                c.setAlpha(1f);
+                c.animate().translationX(0f).alpha(1f)
+                        .setDuration(150)
+                        .setInterpolator(new android.view.animation.PathInterpolator(0.1f, 0.9f, 0.2f, 1f))
+                        .start();
+            }
+        }
+    }
+
     private void animateToolbarPage(final int newPage) {
-        if (mToolbar == null || mToolbarPage == newPage) return;
+        if (!(mToolbar instanceof android.view.ViewGroup) || mToolbarPage == newPage) return;
+        final android.view.ViewGroup tb = (android.view.ViewGroup) mToolbar;
         final int w = Math.max(1, mToolbar.getWidth());
         final boolean forward = newPage > mToolbarPage;
-        for (final View c : visibleToolbarIcons()) {
-            c.animate().cancel();
-            c.animate().translationX(forward ? -w : w).alpha(0f).setDuration(110).start();
+        final android.view.animation.Interpolator outInterp = new android.view.animation.PathInterpolator(0.3f, 0f, 1f, 1f);
+        final android.view.animation.Interpolator inInterp = new android.view.animation.PathInterpolator(0.1f, 0.9f, 0.2f, 1f);
+        for (int i = 0; i < tb.getChildCount(); i++) {
+            final View c = tb.getChildAt(i);
+            if (c != null && c.getVisibility() == View.VISIBLE) {
+                c.animate().cancel();
+                c.animate().translationX(forward ? -w : w).alpha(0f)
+                        .setDuration(70).setInterpolator(outInterp).start();
+            }
         }
         mToolbar.postDelayed(new Runnable() {
             @Override public void run() {
-                if (mToolbar == null) return;
-                if (mToolbar instanceof android.view.ViewGroup) {
-                    final android.view.ViewGroup tb = (android.view.ViewGroup) mToolbar;
-                    for (int i = 0; i < tb.getChildCount(); i++) {
-                        final View c = tb.getChildAt(i);
-                        if (c != null) {
-                            c.animate().cancel();
-                            c.setTranslationX(0f);
-                            c.setAlpha(1f);
-                        }
+                if (mToolbar != tb) return;
+                for (int i = 0; i < tb.getChildCount(); i++) {
+                    final View c = tb.getChildAt(i);
+                    if (c != null) {
+                        c.animate().cancel();
+                        c.setTranslationX(0f);
+                        c.setAlpha(1f);
                     }
                 }
                 mToolbarPage = newPage;
                 updateToolbarState();
-                for (final View c : visibleToolbarIcons()) {
-                    c.setTranslationX(forward ? w : -w);
-                    c.setAlpha(0.2f);
-                    c.animate().translationX(0f).alpha(1f).setDuration(170).start();
+                for (int i = 0; i < tb.getChildCount(); i++) {
+                    final View c = tb.getChildAt(i);
+                    if (c != null && c.getVisibility() == View.VISIBLE) {
+                        c.setTranslationX(forward ? w : -w);
+                        c.setAlpha(0f);
+                        c.animate().translationX(0f).alpha(1f)
+                                .setDuration(125).setInterpolator(inInterp).start();
+                    }
                 }
             }
-        }, 110);
+        }, 70);
     }
 
     private final View.OnClickListener mToolbarClickListener = new View.OnClickListener() {

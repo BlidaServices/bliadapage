@@ -213,20 +213,34 @@ public final class ClipboardPanelHelper {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, mContext.getResources().getDisplayMetrics()));
     }
 
-    /** Lightweight two-page horizontal pager: drag follows the finger, snaps smoothly. */
+    /** Lightweight two-page horizontal pager: GPU-composited pages, 1:1 finger tracking, fast fling. */
     private static final class ClipPager extends ViewGroup {
         private final List<View> mPages = new ArrayList<>();
         private final int mTouchSlop;
+        private final int mMinFlingVelocity;
         private int mCurrentPage = 0;
         private float mDownX;
         private float mDownY;
-        private int mDownScrollX;
+        private float mDownOffset;
+        private float mOffset = 0f;
         private boolean mDragging;
         private ValueAnimator mAnimator;
+        private android.view.VelocityTracker mVelocity;
+        private boolean mLayersEnabled;
+        private final Runnable mClearLayers = new Runnable() {
+            @Override public void run() {
+                if (mDragging || mAnimator != null || !mLayersEnabled) return;
+                mLayersEnabled = false;
+                for (final View page : mPages) {
+                    page.setLayerType(View.LAYER_TYPE_NONE, null);
+                }
+            }
+        };
 
         ClipPager(final Context context) {
             super(context);
             mTouchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+            mMinFlingVelocity = ViewConfiguration.get(context).getScaledMinimumFlingVelocity() * 6;
             setClipChildren(true);
         }
 
@@ -239,8 +253,35 @@ public final class ClipboardPanelHelper {
             return mCurrentPage;
         }
 
-        private int maxScroll() {
-            return Math.max(0, (mPages.size() - 1) * getWidth());
+        private int pageWidth() {
+            return Math.max(1, getWidth());
+        }
+
+        private void enableLayers() {
+            if (mLayersEnabled) return;
+            mLayersEnabled = true;
+            removeCallbacks(mClearLayers);
+            for (final View page : mPages) {
+                page.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+            }
+        }
+
+        private void scheduleClearLayers() {
+            removeCallbacks(mClearLayers);
+            postDelayed(mClearLayers, 120);
+        }
+
+        private void applyTranslations() {
+            final int width = pageWidth();
+            for (int i = 0; i < mPages.size(); i++) {
+                mPages.get(i).setTranslationX(i * width - mOffset);
+            }
+        }
+
+        private void setOffset(final float offset) {
+            final float max = Math.max(0, (mPages.size() - 1) * pageWidth());
+            mOffset = Math.max(0f, Math.min(max, offset));
+            applyTranslations();
         }
 
         @Override
@@ -259,12 +300,13 @@ public final class ClipboardPanelHelper {
         protected void onLayout(final boolean changed, final int l, final int t, final int r, final int b) {
             final int width = r - l;
             final int height = b - t;
-            for (int i = 0; i < mPages.size(); i++) {
-                mPages.get(i).layout(i * width, 0, (i + 1) * width, height);
+            for (final View page : mPages) {
+                page.layout(0, 0, width, height);
             }
             if (changed && mAnimator == null && !mDragging) {
-                scrollTo(mCurrentPage * width, 0);
+                mOffset = mCurrentPage * width;
             }
+            applyTranslations();
         }
 
         @Override
@@ -273,23 +315,29 @@ public final class ClipboardPanelHelper {
             if (action == MotionEvent.ACTION_DOWN) {
                 mDownX = ev.getX();
                 mDownY = ev.getY();
+                mDownOffset = mOffset;
                 mDragging = false;
                 if (mAnimator != null) {
                     mAnimator.cancel();
                     mAnimator = null;
                 }
+                if (mVelocity != null) mVelocity.recycle();
+                mVelocity = android.view.VelocityTracker.obtain();
+                mVelocity.addMovement(ev);
                 return false;
             }
+            if (mVelocity != null) mVelocity.addMovement(ev);
             if (action == MotionEvent.ACTION_MOVE) {
                 final float dx = ev.getX() - mDownX;
                 final float dy = ev.getY() - mDownY;
-                if (!mDragging && Math.abs(dx) > mTouchSlop && Math.abs(dx) > Math.abs(dy) * 1.1f) {
+                if (!mDragging && Math.abs(dx) > mTouchSlop && Math.abs(dx) > Math.abs(dy) * 1.05f) {
                     mDragging = true;
-                    // Re-anchor so the drag starts from the current position without a jump.
-                    mDownX = ev.getX();
-                    mDownScrollX = getScrollX();
+                    enableLayers();
                     return true;
                 }
+            }
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                recycleVelocity();
             }
             return false;
         }
@@ -300,51 +348,80 @@ public final class ClipboardPanelHelper {
             if (action == MotionEvent.ACTION_DOWN) {
                 mDownX = ev.getX();
                 mDownY = ev.getY();
-                mDownScrollX = getScrollX();
+                mDownOffset = mOffset;
                 mDragging = true;
                 if (mAnimator != null) {
                     mAnimator.cancel();
                     mAnimator = null;
                 }
+                if (mVelocity != null) mVelocity.recycle();
+                mVelocity = android.view.VelocityTracker.obtain();
+                mVelocity.addMovement(ev);
+                enableLayers();
                 return true;
             }
+            if (mVelocity != null) mVelocity.addMovement(ev);
             if (action == MotionEvent.ACTION_MOVE) {
-                final float dx = ev.getX() - mDownX;
-                int target = mDownScrollX - Math.round(dx);
-                target = Math.max(0, Math.min(maxScroll(), target));
-                scrollTo(target, 0);
+                if (mDragging) {
+                    setOffset(mDownOffset - (ev.getX() - mDownX));
+                }
                 return true;
             }
             if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                mDragging = false;
-                final float dx = ev.getX() - mDownX;
-                final int width = Math.max(1, getWidth());
-                int target = mCurrentPage;
-                if (action == MotionEvent.ACTION_UP) {
-                    if (dx < -width * 0.18f) target = Math.min(mPages.size() - 1, mCurrentPage + 1);
-                    else if (dx > width * 0.18f) target = Math.max(0, mCurrentPage - 1);
+                if (!mDragging) {
+                    recycleVelocity();
+                    return true;
                 }
+                mDragging = false;
+                float vx = 0f;
+                if (mVelocity != null && action == MotionEvent.ACTION_UP) {
+                    mVelocity.computeCurrentVelocity(1000);
+                    vx = mVelocity.getXVelocity();
+                }
+                recycleVelocity();
+                final int width = pageWidth();
+                final int maxPage = mPages.size() - 1;
+                int target;
+                if (action == MotionEvent.ACTION_UP && Math.abs(vx) > mMinFlingVelocity) {
+                    target = mCurrentPage + (vx < 0 ? 1 : -1);
+                } else {
+                    target = Math.round(mOffset / width);
+                }
+                target = Math.max(0, Math.min(maxPage, target));
                 animateToPage(target);
                 return true;
             }
             return super.onTouchEvent(ev);
         }
 
+        private void recycleVelocity() {
+            if (mVelocity != null) {
+                mVelocity.recycle();
+                mVelocity = null;
+            }
+        }
+
         private void animateToPage(final int page) {
-            final int targetX = page * getWidth();
+            final int targetX = page * pageWidth();
             if (mAnimator != null) {
                 mAnimator.cancel();
             }
-            mAnimator = ValueAnimator.ofInt(getScrollX(), targetX);
-            mAnimator.setDuration(220);
-            mAnimator.setInterpolator(new DecelerateInterpolator());
-            mAnimator.addUpdateListener(a -> scrollTo((Integer) a.getAnimatedValue(), 0));
+            final float dist = Math.min(1f, Math.abs(targetX - mOffset) / (float) pageWidth());
+            final long duration = (long) (95 + 130 * dist);
+            mAnimator = ValueAnimator.ofFloat(mOffset, targetX);
+            mAnimator.setDuration(duration);
+            mAnimator.setInterpolator(new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f));
+            mAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                @Override public void onAnimationUpdate(final ValueAnimator a) {
+                    setOffset((Float) a.getAnimatedValue());
+                }
+            });
             mAnimator.addListener(new android.animation.AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationEnd(final android.animation.Animator animation) {
+                @Override public void onAnimationEnd(final android.animation.Animator animation) {
                     mCurrentPage = page;
-                    scrollTo(targetX, 0);
+                    setOffset(pageWidth() * page);
                     mAnimator = null;
+                    scheduleClearLayers();
                 }
             });
             mAnimator.start();

@@ -53,9 +53,15 @@ public final class ToolbarConfig {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
+    private static String sCachedRaw;
+    private static List<Item> sCachedItems;
+
     public static List<Item> getItems(final Context context) {
-        final List<Item> result = new ArrayList<>();
         final String raw = prefs(context).getString(KEY_ITEMS, null);
+        if (raw != null && raw.equals(sCachedRaw) && sCachedItems != null) {
+            return new ArrayList<>(sCachedItems);
+        }
+        final List<Item> result = new ArrayList<>();
         if (raw != null) {
             try {
                 final JSONArray arr = new JSONArray(raw);
@@ -103,6 +109,8 @@ public final class ToolbarConfig {
         }
         if (trIdx >= 0) { final Item tr = dedup.remove(trIdx); cutIdx = -1; for (int i=0;i<dedup.size();i++) if (ID_CUT.equals(dedup.get(i).id)) {cutIdx=i; break;} dedup.add(cutIdx >= 0 ? cutIdx + 1 : 0, tr); }
         if (undoIdx >= 0) { undoIdx = -1; for (int i=0;i<dedup.size();i++) if (ID_UNDO.equals(dedup.get(i).id)) {undoIdx=i; break;} final Item un = dedup.remove(undoIdx); int tIdx = -1; for (int i=0;i<dedup.size();i++) if (ID_TRANSLATE.equals(dedup.get(i).id)) {tIdx=i; break;} if (tIdx < 0) { for (int i=0;i<dedup.size();i++) if (ID_CUT.equals(dedup.get(i).id)) {tIdx=i; break;} } dedup.add(tIdx >= 0 ? tIdx + 1 : 0, un); }
+        sCachedRaw = raw;
+        sCachedItems = new ArrayList<>(dedup);
         return dedup;
     }
 
