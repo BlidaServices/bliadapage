@@ -2516,8 +2516,16 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     + " containerH=" + container.getHeight() + " inputH=" + mInputView.getHeight());
             if (keyboardView != null) keyboardView.setVisibility(View.GONE);
             mClipboardPanelView.setVisibility(View.VISIBLE);
+            mClipboardPanelView.requestLayout();
             container.requestLayout();
             mInputView.requestLayout();
+            container.post(() -> {
+                if (mClipboardPanelView != null && mClipboardPanelView.getVisibility() == View.VISIBLE) {
+                    mClipboardPanelView.requestLayout();
+                    container.requestLayout();
+                    mInputView.requestLayout();
+                }
+            });
             mClipboardPanelView.post(() -> clipboardDebug(this, "show-post: panelW=" + mClipboardPanelView.getWidth() + " panelH=" + mClipboardPanelView.getHeight()
                     + " containerH=" + container.getHeight() + " kbVis=" + keyboardView.getVisibility() + " panelVis=" + mClipboardPanelView.getVisibility()));
             final int themeId = KeyboardTheme.getKeyboardTheme(this).mThemeId;
