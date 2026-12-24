@@ -457,6 +457,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     mDeleteSwipeConsumed = true;
                 }
                 performContextAction(android.R.id.copy);
+                updateToolbarState();
             } else if (id == R.id.toolbar_paste) {
                 if (!hasClipboardText()) {
                     return;
@@ -467,6 +468,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     mDeleteSwipeConsumed = true;
                 }
                 performContextAction(android.R.id.cut);
+                updateToolbarState();
             } else if (id == R.id.toolbar_undo) {
                 performUndo();
             } else if (id == R.id.toolbar_select_all) {
@@ -587,7 +589,16 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
         final int foreground = getResources().getColor(foregroundRes);
         final boolean hasClipboard = hasClipboardText();
-        final boolean hasSelection = mHasSelection;
+        boolean hasSelection = mHasSelection;
+        if (!hasSelection) {
+            try {
+                final InputConnection ic = getCurrentInputConnection();
+                if (ic != null) {
+                    final CharSequence sel = ic.getSelectedText(0);
+                    hasSelection = sel != null && sel.length() > 0;
+                }
+            } catch (Throwable ignored) {}
+        }
         final boolean hasText = hasAnyInputText();
         setToolbarButtonState(R.id.toolbar_select_all, hasText, foreground);
         setToolbarButtonState(R.id.toolbar_copy, hasSelection, foreground);
@@ -1578,12 +1589,14 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             final int start = mInputLogic.mConnection.getExpectedSelectionStart() + steps;
             mInputLogic.mConnection.setSelection(start, end);
             hapticTickFeedback();
+            updateToolbarState();
         } else {
             for (; steps < 0; steps++) {
                 pushUndoForDelete();
                 mInputLogic.sendDownUpKeyEvent(KeyEvent.KEYCODE_DEL);
             }
             hapticTickFeedback();
+            updateToolbarState();
         }
     }
 
@@ -1591,12 +1604,14 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     public void onUpWithDeletePointerActive() {
         if (mDeleteSwipeConsumed) {
             mDeleteSwipeConsumed = false;
+            updateToolbarState();
             return;
         }
         if (mInputLogic.mConnection.hasSelection()) {
             pushUndoForDelete();
             mInputLogic.mConnection.deleteSelectedText();
         }
+        updateToolbarState();
     }
 
     @Override
