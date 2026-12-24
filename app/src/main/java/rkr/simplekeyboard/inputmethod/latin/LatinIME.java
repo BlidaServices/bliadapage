@@ -1612,16 +1612,28 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         return gd;
     }
 
+    private static int themeTextColor(final android.content.Context ctx) {
+        try {
+            final android.util.TypedValue tv = new android.util.TypedValue();
+            if (ctx.getTheme().resolveAttribute(android.R.attr.textColorPrimary, tv, true)) {
+                if (tv.resourceId != 0) return ctx.getResources().getColor(tv.resourceId);
+                return tv.data;
+            }
+        } catch (Throwable ignored) {}
+        return 0xFFEEEEEE;
+    }
+
     private void showOtpDialog() {
         final List<OtpStore.Account> accounts = OtpStore.getAccounts(this);
-        final int fg = dialogTextColor();
-        final android.widget.LinearLayout root = new android.widget.LinearLayout(this);
+        final android.view.ContextThemeWrapper themed = new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
+        final int fg = themeTextColor(themed);
+        final android.widget.LinearLayout root = new android.widget.LinearLayout(themed);
         root.setOrientation(android.widget.LinearLayout.VERTICAL);
         root.setPadding(dp(8), dp(4), dp(8), dp(4));
         final AlertDialog[] dlgRef = new AlertDialog[1];
 
         if (accounts.isEmpty()) {
-            final android.widget.TextView empty = new android.widget.TextView(this);
+            final android.widget.TextView empty = new android.widget.TextView(themed);
             empty.setText(R.string.toolbar_otp_empty);
             empty.setTextColor(fg);
             empty.setGravity(android.view.Gravity.CENTER);
@@ -1629,21 +1641,21 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             root.addView(empty, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
         } else {
             for (final OtpStore.Account a : accounts) {
-                final android.widget.LinearLayout row = new android.widget.LinearLayout(this);
+                final android.widget.LinearLayout row = new android.widget.LinearLayout(themed);
                 row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
                 row.setGravity(android.view.Gravity.CENTER_VERTICAL);
                 row.setMinimumHeight(dp(56));
                 row.setPadding(dp(10), dp(8), dp(10), dp(8));
                 row.setClickable(true);
 
-                final android.widget.ImageView icon = new android.widget.ImageView(this);
+                final android.widget.ImageView icon = new android.widget.ImageView(themed);
                 icon.setImageResource(OtpIcons.resolve(this, a.name));
                 icon.setBackground(otpIconBadge());
                 icon.setPadding(dp(8), dp(8), dp(8), dp(8));
                 icon.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
                 row.addView(icon, new android.widget.LinearLayout.LayoutParams(dp(42), dp(42)));
 
-                final android.widget.TextView name = new android.widget.TextView(this);
+                final android.widget.TextView name = new android.widget.TextView(themed);
                 name.setText(a.name);
                 name.setTextColor(fg);
                 name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
@@ -1670,9 +1682,12 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             }
         }
 
-        final AlertDialog.Builder builder = new AlertDialog.Builder(new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert));
+        final AlertDialog.Builder builder = new AlertDialog.Builder(themed);
+        final android.widget.ScrollView sv = new android.widget.ScrollView(themed);
+        sv.setFillViewport(false);
+        sv.addView(root, new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
         builder.setTitle(R.string.toolbar_otp_title);
-        builder.setView(root);
+        builder.setView(sv);
         builder.setNegativeButton(android.R.string.cancel, null);
         dlgRef[0] = showImeDialog(builder);
     }
