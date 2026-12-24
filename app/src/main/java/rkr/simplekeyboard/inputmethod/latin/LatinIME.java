@@ -1590,19 +1590,324 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         return dialog;
     }
 
+    private static android.graphics.drawable.GradientDrawable roundedBg(final int color, final int radiusDp, final float density) {
+        final android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
+        gd.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        gd.setColor(color);
+        gd.setCornerRadius(radiusDp * density);
+        return gd;
+    }
+
     private void openGmailInbox() {
         try {
-            final Intent intent;
             if (GmailStore.isConfigured(this)) {
-                intent = new Intent(this, rkr.simplekeyboard.inputmethod.latin.settings.MailListActivity.class);
+                showGmailInboxDialog();
             } else {
-                intent = new Intent(this, rkr.simplekeyboard.inputmethod.latin.settings.GmailSettingsActivity.class);
+                final Intent intent = new Intent(this, rkr.simplekeyboard.inputmethod.latin.settings.GmailSettingsActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(intent);
             }
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(intent);
         } catch (final Exception e) {
             Toast.makeText(this, R.string.gmail_not_configured, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void showGmailInboxDialog() {
+        final int colBg = 0xFF161A20;
+        final int colCard = 0xFF232A33;
+        final int colText = 0xFFF1F5F9;
+        final int colSub = 0xFF94A3B8;
+        final int colAccent = 0xFF60A5FA;
+        final int colChipBg = 0xFF2B3F5C;
+        final int colChipText = 0xFFBFDBFE;
+        final float density = getResources().getDisplayMetrics().density;
+
+        final android.widget.LinearLayout root = new android.widget.LinearLayout(this);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+        root.setPadding(dp(14), dp(14), dp(14), dp(12));
+
+        // Header row
+        final android.widget.LinearLayout header = new android.widget.LinearLayout(this);
+        header.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        final android.widget.ImageView mailIcon = new android.widget.ImageView(this);
+        mailIcon.setImageResource(R.drawable.ic_material_mail);
+        mailIcon.setColorFilter(colAccent);
+        header.addView(mailIcon, new android.widget.LinearLayout.LayoutParams(dp(24), dp(24)));
+        final android.widget.TextView title = new android.widget.TextView(this);
+        title.setText(R.string.gmail_inbox_title);
+        title.setTextColor(colText);
+        title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        final android.widget.LinearLayout.LayoutParams tlp = new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tlp.setMarginStart(dp(10));
+        header.addView(title, tlp);
+
+        final android.widget.ImageView refreshBtn = new android.widget.ImageView(this);
+        refreshBtn.setImageResource(R.drawable.ic_material_refresh);
+        refreshBtn.setColorFilter(colAccent);
+        refreshBtn.setPadding(dp(8), dp(8), dp(8), dp(8));
+        refreshBtn.setBackground(roundedBg(0xFF1F2937, 10, density));
+        refreshBtn.setClickable(true);
+        header.addView(refreshBtn, new android.widget.LinearLayout.LayoutParams(dp(36), dp(36)));
+        final android.widget.ImageView settingsBtn = new android.widget.ImageView(this);
+        settingsBtn.setImageResource(R.drawable.ic_material_settings);
+        settingsBtn.setColorFilter(colSub);
+        settingsBtn.setPadding(dp(8), dp(8), dp(8), dp(8));
+        settingsBtn.setBackground(roundedBg(0xFF1F2937, 10, density));
+        settingsBtn.setClickable(true);
+        final android.widget.LinearLayout.LayoutParams slp = new android.widget.LinearLayout.LayoutParams(dp(36), dp(36));
+        slp.setMarginStart(dp(8));
+        header.addView(settingsBtn, slp);
+        root.addView(header, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Alias
+        final android.widget.TextView aliasView = new android.widget.TextView(this);
+        aliasView.setTextColor(colSub);
+        aliasView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+        aliasView.setPadding(0, dp(6), 0, 0);
+        root.addView(aliasView);
+
+        // Status
+        final android.widget.TextView status = new android.widget.TextView(this);
+        status.setTextColor(colSub);
+        status.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+        status.setPadding(0, dp(8), 0, dp(6));
+        root.addView(status);
+
+        // Messages list
+        final android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        final android.widget.LinearLayout list = new android.widget.LinearLayout(this);
+        list.setOrientation(android.widget.LinearLayout.VERTICAL);
+        sv.addView(list, new android.widget.ScrollView.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        final android.widget.LinearLayout.LayoutParams svlp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(120));
+        root.addView(sv, svlp);
+
+        // Footer close
+        final android.widget.TextView closeBtn = new android.widget.TextView(this);
+        closeBtn.setText("Close");
+        closeBtn.setTextColor(colAccent);
+        closeBtn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
+        closeBtn.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        closeBtn.setGravity(android.view.Gravity.CENTER);
+        closeBtn.setPadding(dp(8), dp(10), dp(8), dp(4));
+        closeBtn.setClickable(true);
+        final android.widget.LinearLayout.LayoutParams clp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.topMargin = dp(6);
+        root.addView(closeBtn, clp);
+
+        final AlertDialog dialog = new AlertDialog.Builder(new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert))
+                .setView(root)
+                .create();
+        closeBtn.setOnClickListener(v -> dialog.dismiss());
+
+        final int maxListH = Math.min((int) (getResources().getDisplayMetrics().heightPixels * 0.52f), dp(400));
+        final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+        final Runnable[] loadRef = new Runnable[1];
+
+        final Runnable updateAlias = new Runnable() {
+            @Override public void run() {
+                final String alias = ToolbarConfig.getLastDdgAlias(LatinIME.this);
+                final String cfg = GmailStore.getAlias(LatinIME.this);
+                final String shown = (alias != null && !alias.isEmpty()) ? alias : cfg;
+                aliasView.setText("Alias: " + (shown == null || shown.isEmpty() ? "—" : shown));
+            }
+        };
+        updateAlias.run();
+
+        final Runnable load = new Runnable() {
+            @Override public void run() {
+                updateAlias.run();
+                status.setText(R.string.gmail_loading);
+                list.removeAllViews();
+                svlp.height = dp(120);
+                new Thread(new Runnable() {
+                    @Override public void run() {
+                        final ImapMailReader.Result res = ImapMailReader.fetchRecent(LatinIME.this);
+                        mainHandler.post(new Runnable() {
+                            @Override public void run() {
+                                if (!dialog.isShowing()) return;
+                                if (res.error != null) {
+                                    status.setText(res.error);
+                                    return;
+                                }
+                                final List<MailItem> items = res.items;
+                                if (items == null || items.isEmpty()) {
+                                    status.setText(R.string.gmail_empty);
+                                    return;
+                                }
+                                status.setText(items.size() + " messages");
+                                final java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("MMM d, HH:mm", java.util.Locale.getDefault());
+                                int estimatedH = 0;
+                                for (final MailItem item : items) {
+                                    // Card
+                                    final android.widget.LinearLayout card = new android.widget.LinearLayout(LatinIME.this);
+                                    card.setOrientation(android.widget.LinearLayout.VERTICAL);
+                                    card.setPadding(dp(12), dp(10), dp(12), dp(10));
+                                    card.setBackground(roundedBg(colCard, 14, density));
+
+                                    final android.widget.TextView subject = new android.widget.TextView(LatinIME.this);
+                                    subject.setText(item.subject == null || item.subject.trim().isEmpty() ? "(No subject)" : item.subject);
+                                    subject.setTextColor(colText);
+                                    subject.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
+                                    subject.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                                    subject.setMaxLines(2);
+                                    subject.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                                    card.addView(subject);
+
+                                    final android.widget.TextView from = new android.widget.TextView(LatinIME.this);
+                                    from.setText(item.from == null ? "" : item.from);
+                                    from.setTextColor(colSub);
+                                    from.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+                                    from.setSingleLine(true);
+                                    from.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                                    final android.widget.LinearLayout.LayoutParams flp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                                    flp.topMargin = dp(2);
+                                    card.addView(from, flp);
+
+                                    final android.widget.TextView meta = new android.widget.TextView(LatinIME.this);
+                                    meta.setText(item.receivedAt > 0 ? fmt.format(new java.util.Date(item.receivedAt)) : "");
+                                    meta.setTextColor(0xFF64748B);
+                                    meta.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
+                                    final android.widget.LinearLayout.LayoutParams mlp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                                    mlp.topMargin = dp(1);
+                                    card.addView(meta, mlp);
+
+                                    final android.widget.TextView body = new android.widget.TextView(LatinIME.this);
+                                    final String bodyText = item.bodyPreview == null ? "" : item.bodyPreview;
+                                    body.setText(bodyText);
+                                    body.setTextColor(0xFFCBD5E1);
+                                    body.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+                                    body.setMaxLines(5);
+                                    body.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                                    body.setLineSpacing(0, 1.15f);
+                                    final android.widget.LinearLayout.LayoutParams blp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                                    blp.topMargin = dp(6);
+                                    card.addView(body, blp);
+                                    estimatedH += dp(112) + Math.min(5, Math.max(1, bodyText.length() / 34 + 1)) * dp(17);
+
+                                    final java.util.List<String> codes = extractMailCodes(item.subject, item.bodyPreview);
+                                    if (!codes.isEmpty()) {
+                                        final android.widget.LinearLayout codeRow = new android.widget.LinearLayout(LatinIME.this);
+                                        codeRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+                                        codeRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                                        final android.widget.LinearLayout.LayoutParams crlp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                                        crlp.topMargin = dp(8);
+                                        for (final String code : codes) {
+                                            final android.widget.TextView chip = new android.widget.TextView(LatinIME.this);
+                                            chip.setText(code);
+                                            chip.setTextColor(colChipText);
+                                            chip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
+                                            chip.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
+                                            chip.setPadding(dp(10), dp(5), dp(10), dp(5));
+                                            chip.setBackground(roundedBg(colChipBg, 8, density));
+                                            chip.setClickable(true);
+                                            chip.setOnClickListener(v -> {
+                                                copyMailText(code);
+                                                Toast.makeText(LatinIME.this, "Code copied", Toast.LENGTH_SHORT).show();
+                                            });
+                                            final android.widget.LinearLayout.LayoutParams chipLp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                                            chipLp.setMarginEnd(dp(8));
+                                            codeRow.addView(chip, chipLp);
+                                        }
+                                        card.addView(codeRow, crlp);
+                                        estimatedH += dp(36);
+                                    }
+
+                                    final android.widget.LinearLayout footerRow = new android.widget.LinearLayout(LatinIME.this);
+                                    footerRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+                                    footerRow.setGravity(android.view.Gravity.END | android.view.Gravity.CENTER_VERTICAL);
+                                    final android.widget.LinearLayout.LayoutParams frlp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                                    frlp.topMargin = dp(8);
+                                    final android.widget.TextView copyBtn = new android.widget.TextView(LatinIME.this);
+                                    copyBtn.setText("Copy message");
+                                    copyBtn.setTextColor(colAccent);
+                                    copyBtn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+                                    copyBtn.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                                    copyBtn.setPadding(dp(8), dp(6), dp(4), dp(6));
+                                    copyBtn.setClickable(true);
+                                    copyBtn.setOnClickListener(v -> {
+                                        final String text = (item.subject == null ? "" : item.subject) + "\n\n" + (item.bodyPreview == null ? "" : item.bodyPreview);
+                                        copyMailText(text.trim());
+                                        Toast.makeText(LatinIME.this, "Message copied", Toast.LENGTH_SHORT).show();
+                                    });
+                                    footerRow.addView(copyBtn, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+                                    card.addView(footerRow, frlp);
+                                    estimatedH += dp(34);
+
+                                    final android.widget.LinearLayout.LayoutParams cardLp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                                    cardLp.bottomMargin = dp(8);
+                                    list.addView(card, cardLp);
+                                    estimatedH += dp(8);
+                                }
+                                svlp.height = Math.max(dp(80), Math.min(maxListH, estimatedH + dp(4)));
+                                sv.requestLayout();
+                            }
+                        });
+                    }
+                }).start();
+            }
+        };
+
+        refreshBtn.setOnClickListener(v -> load.run());
+        settingsBtn.setOnClickListener(v -> {
+            try {
+                final Intent i = new Intent(LatinIME.this, rkr.simplekeyboard.inputmethod.latin.settings.GmailSettingsActivity.class);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+                dialog.dismiss();
+            } catch (Throwable ignored) {}
+        });
+
+        final android.view.Window window = dialog.getWindow();
+        final android.view.Window windowTokenSource = getWindow().getWindow();
+        final android.view.View tokenView = mInputView != null ? mInputView : windowTokenSource != null ? windowTokenSource.getDecorView() : null;
+        if (window != null && tokenView != null && tokenView.getWindowToken() != null) {
+            final android.view.WindowManager.LayoutParams lp = window.getAttributes();
+            lp.token = tokenView.getWindowToken();
+            lp.type = android.view.WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG;
+            window.setAttributes(lp);
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+        }
+        dialog.setOnShowListener(d -> {
+            try {
+                final android.view.Window w = dialog.getWindow();
+                if (w != null) {
+                    w.setBackgroundDrawable(roundedBg(colBg, 20, density));
+                    final android.view.WindowManager.LayoutParams lp = w.getAttributes();
+                    lp.width = (int) (getResources().getDisplayMetrics().widthPixels * 0.94f);
+                    w.setAttributes(lp);
+                }
+            } catch (Throwable ignored) {}
+        });
+        try {
+            dialog.show();
+            load.run();
+        } catch (final RuntimeException e) {
+            Log.w(TAG, "Unable to show mail dialog", e);
+        }
+    }
+
+    private java.util.List<String> extractMailCodes(final String subject, final String body) {
+        final java.util.LinkedHashSet<String> out = new java.util.LinkedHashSet<>();
+        final String text = ((subject == null ? "" : subject) + "\n" + (body == null ? "" : body));
+        final java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?<!\\d)(\\d{4,8})(?!\\d)").matcher(text);
+        while (m.find() && out.size() < 6) {
+            final String code = m.group(1);
+            if (code.length() >= 4 && code.length() <= 8) out.add(code);
+        }
+        final java.util.regex.Matcher m2 = java.util.regex.Pattern.compile("(?<![A-Z0-9])([A-Z0-9]{4,6}-[A-Z0-9]{3,6})(?![A-Z0-9])").matcher(text.toUpperCase(java.util.Locale.US));
+        while (m2.find() && out.size() < 8) {
+            out.add(m2.group(1));
+        }
+        return new java.util.ArrayList<>(out);
+    }
+
+    private void copyMailText(final String text) {
+        try {
+            final ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("mail", text));
+        } catch (Throwable ignored) {}
     }
 
     private static android.graphics.drawable.GradientDrawable otpIconBadge() {
