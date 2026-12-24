@@ -1703,6 +1703,13 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
         Log.i(TAG, "Update Selection. Cursor position = " + newSelStart + "," + newSelEnd);
 
+        // Tapping in the text field / moving the cursor / sending closes the clipboard panel
+        // and returns to normal typing.
+        if (mClipboardPanelView != null && mClipboardPanelView.getVisibility() == View.VISIBLE
+                && (oldSelStart != newSelStart || oldSelEnd != newSelEnd)) {
+            hideClipboardPanel();
+        }
+
         mInputLogic.onUpdateSelection(newSelStart, newSelEnd);
         mHasSelection = (newSelStart != newSelEnd);
         if (isInputViewShown()) {
