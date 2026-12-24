@@ -5,6 +5,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -28,13 +29,17 @@ public final class ClipboardPanelHelper {
     private final Listener mListener;
     private LinearLayout mRoot;
     private LinearLayout mList;
+    private TextView mPageLabel;
     private int mBg;
     private int mFg;
+    private int mPage = 0; // 0=copies, 1=pinned
 
     public ClipboardPanelHelper(final Context context, final Listener listener) {
         mContext = context;
         mListener = listener;
     }
+
+    public boolean isPinnedPage() { return mPage == 1; }
 
     public View getView() {
         if (mRoot != null) return mRoot;
@@ -43,12 +48,38 @@ public final class ClipboardPanelHelper {
         mRoot.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(260)));
         mRoot.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
 
+        mPageLabel = new TextView(mContext);
+        mPageLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        mPageLabel.setGravity(Gravity.CENTER);
+        mPageLabel.setPadding(dp(8), dp(4), dp(8), dp(2));
+        mRoot.addView(mPageLabel, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         final ScrollView sv = new ScrollView(mContext);
         mList = new LinearLayout(mContext);
         mList.setOrientation(LinearLayout.VERTICAL);
-        mList.setPadding(dp(6), dp(6), dp(6), dp(6));
+        mList.setPadding(dp(6), dp(2), dp(6), dp(6));
         sv.addView(mList, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        mRoot.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        mRoot.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        final View.OnTouchListener swipe = new View.OnTouchListener() {
+            float downX, downY; boolean handled;
+            @Override public boolean onTouch(View v, MotionEvent e) {
+                int a = e.getActionMasked();
+                if (a == MotionEvent.ACTION_DOWN) { downX = e.getRawX(); downY = e.getRawY(); handled = false; return false; }
+                if (a == MotionEvent.ACTION_MOVE && !handled) {
+                    float dx = e.getRawX() - downX; float dy = e.getRawY() - downY;
+                    if (Math.abs(dx) > dp(40) && Math.abs(dx) > Math.abs(dy) * 1.2f) {
+                        handled = true;
+                        if (dx < 0) mPage = 1; else mPage = 0;
+                        refresh();
+                        return true;
+                    }
+                }
+                return false;
+            }
+        };
+        mRoot.setOnTouchListener(swipe);
+        sv.setOnTouchListener(swipe);
 
         refresh();
         return mRoot;
@@ -58,14 +89,20 @@ public final class ClipboardPanelHelper {
         mBg = bg; mFg = fg;
         if (mRoot != null) mRoot.setBackgroundColor(bg);
         if (mList != null) mList.setBackgroundColor(bg);
+        if (mPageLabel != null) mPageLabel.setTextColor(fg);
         refresh();
     }
 
     public void refresh() {
         if (mList == null) return;
+        if (mPageLabel != null) {
+            mPageLabel.setText(mPage == 0 ? "المنسوخات" : "المثبتة");
+            mPageLabel.setTextColor(mFg);
+            mPageLabel.setAlpha(0.75f);
+        }
         mList.removeAllViews();
-        final List<String> pinned = ClipboardHistory.loadPinned(mContext);
-        if (pinned.isEmpty()) {
+        final List<String> items = mPage == 0 ? ClipboardHistory.load(mContext) : ClipboardHistory.loadPinned(mContext);
+        if (items.isEmpty()) {
             final TextView empty = new TextView(mContext);
             empty.setText(R.string.clipboard_history_empty);
             empty.setTextColor(mFg);
@@ -73,24 +110,20 @@ public final class ClipboardPanelHelper {
             mList.addView(empty);
             return;
         }
-        final List<String> items = new ArrayList<>(new LinkedHashSet<>(pinned));
-        for (int i = 0; i < items.size(); i += 2) {
+        final List<String> list = new ArrayList<>(new LinkedHashSet<>(items));
+        for (int i = 0; i < list.size(); i += 2) {
             final LinearLayout row = new LinearLayout(mContext);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            final String left = items.get(i);
-            row.addView(makeItem(left));
-            if (i + 1 < items.size()) {
-                row.addView(makeItem(items.get(i + 1)));
-            } else {
-                final View spacer = new View(mContext);
-                row.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
-            }
+            row.addView(makeItem(list.get(i)));
+            if (i + 1 < list.size()) row.addView(makeItem(list.get(i + 1)));
+            else row.addView(new View(mContext), new LinearLayout.LayoutParams(0, 1, 1f));
             mList.addView(row);
         }
     }
 
     private View makeItem(final String text) {
+        final boolean pinned = ClipboardHistory.isPinned(mContext, text);
         final LinearLayout card = new LinearLayout(mContext);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(10), dp(8), dp(10), dp(8));
@@ -143,7 +176,7 @@ public final class ClipboardPanelHelper {
         final android.widget.ImageView pinBtn = new android.widget.ImageView(mContext);
         pinBtn.setImageResource(R.drawable.ic_material_push_pin);
         pinBtn.setColorFilter(mFg);
-        pinBtn.setAlpha(1.0f);
+        pinBtn.setAlpha(pinned ? 1.0f : 0.45f);
         pinBtn.setPadding(dp(8), dp(4), dp(8), dp(4));
         pinBtn.setOnClickListener(v -> {
             ClipboardHistory.togglePin(mContext, text);

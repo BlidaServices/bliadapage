@@ -130,10 +130,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     private static final int[] TOOLBAR_BUTTON_IDS = {
             R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut, R.id.toolbar_undo,
-            R.id.toolbar_email, R.id.toolbar_paste, R.id.toolbar_history, R.id.toolbar_copies, R.id.toolbar_otp, R.id.toolbar_gmail, R.id.toolbar_translate
+            R.id.toolbar_email, R.id.toolbar_paste, R.id.toolbar_history, R.id.toolbar_otp, R.id.toolbar_gmail, R.id.toolbar_translate
     };
     private static final int[] TOOLBAR_PAGE1_IDS = {
-            R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut, R.id.toolbar_translate, R.id.toolbar_undo, R.id.toolbar_paste, R.id.toolbar_history, R.id.toolbar_copies
+            R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut, R.id.toolbar_translate, R.id.toolbar_undo, R.id.toolbar_paste, R.id.toolbar_history
     };
     private static final int[] TOOLBAR_PAGE2_IDS = {
             R.id.toolbar_email, R.id.toolbar_otp, R.id.toolbar_gmail
@@ -508,8 +508,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 performContextAction(android.R.id.selectAll);
             } else if (id == R.id.toolbar_history) {
                 toggleClipboardPanel();
-            } else if (id == R.id.toolbar_copies) {
-                showClipboardHistory();
             } else if (id == R.id.toolbar_email) {
                 generateDdgEmail();
             } else if (id == R.id.toolbar_otp) {
@@ -648,10 +646,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             pasteBtn.setAlpha(hasClipboard ? 1.0f : 0.35f);
         }
         setToolbarButtonState(R.id.toolbar_history, true, foreground);
-        final View copiesBtn = mToolbar.findViewById(R.id.toolbar_copies);
-        if (copiesBtn instanceof android.widget.ImageButton) {
-            setToolbarButtonState(R.id.toolbar_copies, true, foreground);
-        }
         setToolbarButtonState(R.id.toolbar_otp, true, foreground);
         setToolbarButtonState(R.id.toolbar_gmail, true, foreground);
         setToolbarButtonState(R.id.toolbar_translate, hasText, foreground);
@@ -2426,11 +2420,14 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     }
 
     private void confirmClearPinnedClipboard() {
+        final boolean pinnedPage = mClipboardPanel != null && mClipboardPanel.isPinnedPage();
+        final String msg = pinnedPage ? "Clear saved items?" : "Clear copied items?";
         final AlertDialog.Builder builder = new AlertDialog.Builder(this)
                 .setTitle(R.string.clipboard_history_clear)
-                .setMessage(R.string.clipboard_history_clear)
+                .setMessage(msg)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    ClipboardHistory.clearPinned(LatinIME.this);
+                    if (pinnedPage) ClipboardHistory.clearPinned(LatinIME.this);
+                    else ClipboardHistory.clear(LatinIME.this);
                     if (mClipboardPanel != null) mClipboardPanel.refresh();
                 })
                 .setNegativeButton(android.R.string.cancel, null);
