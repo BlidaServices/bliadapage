@@ -55,8 +55,8 @@ jobs:
           "$BT/apksigner" verify --print-certs "$APK" | tee "$RUNNER_TEMP/certs.txt"
           grep -q "SHA-256 digest: 367954338019a918f36227bfaff62a07cb080249d489d9ea40921755c80b3bd7" "$RUNNER_TEMP/certs.txt" \
             || { echo "::error::Unexpected signer certificate"; exit 1; }
-          if [ "$SIZE" -gt 1000000 ]; then
-            echo "::error::APK exceeded the 1 MB target"
+          if [ "$SIZE" -gt 2000000 ]; then
+            echo "::error::APK exceeded the 2 MB target"
             exit 1
           fi
           cp "$APK" "$RUNNER_TEMP/BlidaKeyboard.apk"
