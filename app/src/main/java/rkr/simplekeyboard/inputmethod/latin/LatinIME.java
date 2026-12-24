@@ -109,6 +109,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private int mToolbarPage = 0;
     private final java.util.ArrayDeque<String> mUndoStack = new java.util.ArrayDeque<>();
     private boolean mDeleteSwipeConsumed = false;
+    private boolean mDeleteSwipeActive = false;
 
     private RichInputMethodManager mRichImm;
     final KeyboardSwitcher mKeyboardSwitcher;
@@ -1181,6 +1182,17 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             pushUndoText(UNDO_SEL_MARK + translated.length() + "\u0000" + (original == null ? "" : original));
             ic.commitText(translated, 1);
         }
+        // Translation succeeded: drop any swipe-delete selection so releasing the delete
+        // finger does not delete the translated text.
+        if (mDeleteSwipeActive) {
+            mDeleteSwipeConsumed = true;
+        }
+        try {
+            final int end = mInputLogic.mConnection.getExpectedSelectionEnd();
+            mInputLogic.mConnection.setSelection(end, end);
+            mInputLogic.reloadTextCache();
+            mHasSelection = false;
+        } catch (final Throwable ignored) {}
         updateToolbarState();
     }
 
@@ -1909,6 +1921,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     @Override
     public void onMoveDeletePointer(int steps) {
         if (mInputLogic.mConnection.hasCursorPosition()) {
+            mDeleteSwipeActive = true;
             steps = mInputLogic.mConnection.getUnicodeSteps(steps, false);
             if (steps == 0) {
                 return;
@@ -1930,6 +1943,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     @Override
     public void onUpWithDeletePointerActive() {
+        mDeleteSwipeActive = false;
         if (mDeleteSwipeConsumed) {
             mDeleteSwipeConsumed = false;
             updateToolbarState();
