@@ -126,15 +126,48 @@ public final class ClipboardPanelHelper {
             return;
         }
         final List<String> unique = new ArrayList<>(new LinkedHashSet<>(items));
-        for (int i = 0; i < unique.size(); i += 2) {
-            final LinearLayout row = new LinearLayout(mContext);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            row.addView(makeItem(unique.get(i), pinnedPage, pinnedSet.contains(unique.get(i))));
-            if (i + 1 < unique.size()) row.addView(makeItem(unique.get(i + 1), pinnedPage, pinnedSet.contains(unique.get(i + 1))));
-            else row.addView(new View(mContext), new LinearLayout.LayoutParams(0, 1, 1f));
-            list.addView(row);
+        // Staggered two-column (masonry) layout: each card is sized to its own text and
+        // placed in the shorter column, so short cards do not leave gaps next to tall ones.
+        final LinearLayout columns = new LinearLayout(mContext);
+        columns.setOrientation(LinearLayout.HORIZONTAL);
+        columns.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        final LinearLayout colLeft = new LinearLayout(mContext);
+        colLeft.setOrientation(LinearLayout.VERTICAL);
+        final LinearLayout colRight = new LinearLayout(mContext);
+        colRight.setOrientation(LinearLayout.VERTICAL);
+        columns.addView(colLeft, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        columns.addView(colRight, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        list.addView(columns);
+
+        int leftHeight = 0;
+        int rightHeight = 0;
+        for (final String text : unique) {
+            final View card = makeItem(text, pinnedPage, pinnedSet.contains(text));
+            final int est = estimateCardHeight(text);
+            if (leftHeight <= rightHeight) {
+                colLeft.addView(card);
+                leftHeight += est;
+            } else {
+                colRight.addView(card);
+                rightHeight += est;
+            }
         }
+    }
+
+    private int estimateCardHeight(final String text) {
+        final int charsPerLine = 20;
+        int lines = 0;
+        final String[] parts = text.split("\n", -1);
+        final boolean longText = text.length() > 90 || parts.length > 2;
+        if (longText) {
+            lines = Math.min(4, Math.max(1, preview(text).length() / charsPerLine + 1));
+        } else {
+            for (final String part : parts) {
+                lines += Math.max(1, part.length() / charsPerLine + 1);
+            }
+            lines = Math.min(lines, 6);
+        }
+        return dp(48) + lines * dp(18);
     }
 
     private View makeItem(final String text, final boolean pinnedPage, final boolean pinned) {
@@ -215,7 +248,7 @@ public final class ClipboardPanelHelper {
         card.addView(actions);
         card.setOnClickListener(v -> mListener.onPaste(text));
 
-        final LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        final LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(dp(2), dp(1), dp(2), dp(1));
         card.setLayoutParams(lp);
         return card;
