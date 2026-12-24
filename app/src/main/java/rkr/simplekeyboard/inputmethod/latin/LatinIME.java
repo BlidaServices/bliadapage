@@ -493,7 +493,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         @Override public void run() {
             mSelectLongFired = true;
             mSelectTapCount = 0;
-            mHandler.removeCallbacks(mSelectTapRunnable);
+            mHandler.removeCallbacks(mSelectTapResetRunnable);
             selectWordBeforeCursor();
         }
     };
