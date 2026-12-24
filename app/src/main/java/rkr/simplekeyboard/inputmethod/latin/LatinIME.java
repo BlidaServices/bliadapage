@@ -110,6 +110,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private final java.util.ArrayDeque<String> mUndoStack = new java.util.ArrayDeque<>();
     private boolean mDeleteSwipeConsumed = false;
     private boolean mDeleteSwipeActive = false;
+    private int mSpaceSwipeAnchor = -1;
 
     private RichInputMethodManager mRichImm;
     final KeyboardSwitcher mKeyboardSwitcher;
@@ -2958,11 +2959,28 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             if (steps == 0) {
                 return;
             }
-            final int end = mInputLogic.mConnection.getExpectedSelectionEnd() + steps;
-            final int start = mInputLogic.mConnection.hasSelection() ? mInputLogic.mConnection.getExpectedSelectionStart() : end;
-            mInputLogic.mConnection.setSelection(start, end);
+            final int selStart = mInputLogic.mConnection.getExpectedSelectionStart();
+            final int selEnd = mInputLogic.mConnection.getExpectedSelectionEnd();
+            final boolean hasSelection = mInputLogic.mConnection.hasSelection();
+            if (hasSelection) {
+                if (mSpaceSwipeAnchor < 0 || (mSpaceSwipeAnchor != selStart && mSpaceSwipeAnchor != selEnd)) {
+                    // Anchor is the edge opposite the swipe direction so selection extends naturally.
+                    mSpaceSwipeAnchor = (steps >= 0) ? selStart : selEnd;
+                }
+                final int anchor = mSpaceSwipeAnchor;
+                int head = (anchor == selStart) ? selEnd : selStart;
+                head += steps;
+                final int newStart = Math.min(anchor, head);
+                final int newEnd = Math.max(anchor, head);
+                mInputLogic.mConnection.setSelection(newStart, newEnd);
+            } else {
+                mSpaceSwipeAnchor = -1;
+                final int caret = selEnd + steps;
+                mInputLogic.mConnection.setSelection(caret, caret);
+            }
             hapticTickFeedback();
         } else {
+            mSpaceSwipeAnchor = -1;
             for (; steps < 0; steps++)
                 mInputLogic.sendDownUpKeyEvent(KeyEvent.KEYCODE_DPAD_LEFT);
             for (; steps > 0; steps--)
@@ -3011,6 +3029,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     @Override
     public void onUpWithSpacePointerActive() {
+        mSpaceSwipeAnchor = -1;
         mInputLogic.reloadTextCache();
     }
 
