@@ -1656,7 +1656,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 row.addView(icon, new android.widget.LinearLayout.LayoutParams(dp(42), dp(42)));
 
                 final android.widget.TextView name = new android.widget.TextView(themed);
-                name.setText(a.name);
+                name.setText(OtpUtils.displayName(a.name));
                 name.setTextColor(fg);
                 name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
                 name.setSingleLine(true);

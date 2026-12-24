@@ -105,7 +105,7 @@ public final class OtpAccountsActivity extends Activity {
             row.addView(icon, new LinearLayout.LayoutParams(dp(42), dp(42)));
 
             final TextView name = new TextView(this);
-            name.setText(a.name);
+            name.setText(OtpUtils.displayName(a.name));
             name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
             final LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             nlp.setMarginStart(dp(14));

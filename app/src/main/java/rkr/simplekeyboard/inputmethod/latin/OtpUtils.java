@@ -34,6 +34,24 @@ public final class OtpUtils {
         }
     }
 
+    /** Shows only the account identifier, hiding the platform/issuer prefix. */
+    public static String displayName(final String fullName) {
+        if (fullName == null) return "";
+        String s = fullName.trim();
+        // "google:bidjad" -> "bidjad"
+        final int colon = s.lastIndexOf(':');
+        if (colon > 0 && colon < s.length() - 1) {
+            s = s.substring(colon + 1).trim();
+        }
+        // "Google (bidjad)" -> "bidjad"
+        final int open = s.indexOf('(');
+        if (open > 0 && s.endsWith(")")) {
+            final String inner = s.substring(open + 1, s.length() - 1).trim();
+            if (!inner.isEmpty()) return inner;
+        }
+        return s;
+    }
+
     public static int secondsRemaining(final long timeMillis, final int periodSeconds) {
         final long sec = timeMillis / 1000L;
         return (int) (periodSeconds - (sec % periodSeconds));
