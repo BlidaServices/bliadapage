@@ -1624,7 +1624,22 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
         final android.widget.LinearLayout root = new android.widget.LinearLayout(this);
         root.setOrientation(android.widget.LinearLayout.VERTICAL);
-        root.setPadding(dp(14), dp(14), dp(14), dp(12));
+        root.setPadding(dp(14), 0, dp(14), dp(18));
+        final android.graphics.drawable.GradientDrawable sheetBg = new android.graphics.drawable.GradientDrawable();
+        sheetBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        sheetBg.setColor(colBg);
+        final float r = 22 * density;
+        sheetBg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        root.setBackground(sheetBg);
+
+        // Material drag handle
+        final android.view.View handle = new android.view.View(this);
+        handle.setBackground(roundedBg(0xFF475569, 3, density));
+        final android.widget.LinearLayout.LayoutParams hlp = new android.widget.LinearLayout.LayoutParams(dp(38), dp(5));
+        hlp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+        hlp.topMargin = dp(10);
+        hlp.bottomMargin = dp(6);
+        root.addView(handle, hlp);
 
         // Header row
         final android.widget.LinearLayout header = new android.widget.LinearLayout(this);
@@ -1696,12 +1711,13 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         clp.topMargin = dp(6);
         root.addView(closeBtn, clp);
 
-        final AlertDialog dialog = new AlertDialog.Builder(new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert))
-                .setView(root)
-                .create();
+        final android.app.Dialog dialog = new android.app.Dialog(new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert));
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        dialog.setContentView(root);
+        dialog.setCanceledOnTouchOutside(true);
         closeBtn.setOnClickListener(v -> dialog.dismiss());
 
-        final int maxListH = Math.min((int) (getResources().getDisplayMetrics().heightPixels * 0.52f), dp(400));
+        final int maxListH = Math.min((int) (getResources().getDisplayMetrics().heightPixels * 0.58f), dp(440));
         final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
         final Runnable[] loadRef = new Runnable[1];
 
@@ -1862,29 +1878,27 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         final android.view.Window window = dialog.getWindow();
         final android.view.Window windowTokenSource = getWindow().getWindow();
         final android.view.View tokenView = mInputView != null ? mInputView : windowTokenSource != null ? windowTokenSource.getDecorView() : null;
-        if (window != null && tokenView != null && tokenView.getWindowToken() != null) {
+        if (window != null) {
+            window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0x00000000));
+            window.setGravity(android.view.Gravity.BOTTOM);
+            window.setWindowAnimations(R.style.BottomSheetAnimation);
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             final android.view.WindowManager.LayoutParams lp = window.getAttributes();
-            lp.token = tokenView.getWindowToken();
-            lp.type = android.view.WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG;
+            lp.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
+            lp.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+            lp.dimAmount = 0.55f;
+            if (tokenView != null && tokenView.getWindowToken() != null) {
+                lp.token = tokenView.getWindowToken();
+                lp.type = android.view.WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG;
+                window.addFlags(android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+            }
             window.setAttributes(lp);
-            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
         }
-        dialog.setOnShowListener(d -> {
-            try {
-                final android.view.Window w = dialog.getWindow();
-                if (w != null) {
-                    w.setBackgroundDrawable(roundedBg(colBg, 20, density));
-                    final android.view.WindowManager.LayoutParams lp = w.getAttributes();
-                    lp.width = (int) (getResources().getDisplayMetrics().widthPixels * 0.94f);
-                    w.setAttributes(lp);
-                }
-            } catch (Throwable ignored) {}
-        });
         try {
             dialog.show();
             load.run();
         } catch (final RuntimeException e) {
-            Log.w(TAG, "Unable to show mail dialog", e);
+            Log.w(TAG, "Unable to show mail sheet", e);
         }
     }
 

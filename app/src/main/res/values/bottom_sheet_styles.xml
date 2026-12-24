@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="BottomSheetAnimation">
+        <item name="android:windowEnterAnimation">@anim/bottom_sheet_up</item>
+        <item name="android:windowExitAnimation">@anim/bottom_sheet_down</item>
+    </style>
+</resources>
