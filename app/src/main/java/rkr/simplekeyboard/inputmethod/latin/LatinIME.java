@@ -1686,7 +1686,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
         final android.widget.LinearLayout root = new android.widget.LinearLayout(this);
         root.setOrientation(android.widget.LinearLayout.VERTICAL);
-        root.setPadding(dp(16), 0, dp(16), dp(20));
+        root.setPadding(dp(16), 0, dp(16), dp(24));
         final android.graphics.drawable.GradientDrawable sheetBg = new android.graphics.drawable.GradientDrawable();
         sheetBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
         sheetBg.setColor(colSurface);
@@ -1707,16 +1707,16 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         hlp.bottomMargin = dp(10);
         root.addView(handle, hlp);
 
-        // Header row
+        // Header row: icon + title + status
         final android.widget.LinearLayout header = new android.widget.LinearLayout(this);
         header.setOrientation(android.widget.LinearLayout.HORIZONTAL);
         header.setGravity(android.view.Gravity.CENTER_VERTICAL);
         final android.widget.ImageView mailIcon = new android.widget.ImageView(this);
         mailIcon.setImageResource(R.drawable.ic_material_mail);
         mailIcon.setColorFilter(colOnPrimaryContainer);
-        mailIcon.setPadding(dp(9), dp(9), dp(9), dp(9));
-        mailIcon.setBackground(roundedBg(colPrimaryContainer, 20, density));
-        header.addView(mailIcon, new android.widget.LinearLayout.LayoutParams(dp(40), dp(40)));
+        mailIcon.setPadding(dp(10), dp(10), dp(10), dp(10));
+        mailIcon.setBackground(roundedBg(colPrimaryContainer, 22, density));
+        header.addView(mailIcon, new android.widget.LinearLayout.LayoutParams(dp(44), dp(44)));
 
         final android.widget.LinearLayout titleCol = new android.widget.LinearLayout(this);
         titleCol.setOrientation(android.widget.LinearLayout.VERTICAL);
@@ -1728,38 +1728,53 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 22);
         title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         titleCol.addView(title);
+        final android.widget.TextView status = new android.widget.TextView(this);
+        status.setTextColor(colOnSurfaceVar);
+        status.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+        status.setPadding(0, dp(1), 0, 0);
+        titleCol.addView(status);
+        header.addView(titleCol, tclp);
+        root.addView(header, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Action row: alias chip + refresh + settings
+        final android.widget.LinearLayout actionRow = new android.widget.LinearLayout(this);
+        actionRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        actionRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        final android.widget.LinearLayout.LayoutParams arlp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        arlp.topMargin = dp(12);
         final android.widget.TextView aliasView = new android.widget.TextView(this);
         aliasView.setTextColor(colOnSurfaceVar);
         aliasView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
         aliasView.setSingleLine(true);
         aliasView.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
-        titleCol.addView(aliasView);
-        header.addView(titleCol, tclp);
+        aliasView.setPadding(dp(12), dp(9), dp(12), dp(9));
+        aliasView.setBackground(roundedBg(colCard, 12, density));
+        actionRow.addView(aliasView, new android.widget.LinearLayout.LayoutParams(0, dp(38), 1f));
 
         final android.widget.ImageView refreshBtn = new android.widget.ImageView(this);
         refreshBtn.setImageResource(R.drawable.ic_material_refresh);
-        refreshBtn.setColorFilter(colPrimary);
+        refreshBtn.setColorFilter(colOnPrimaryContainer);
         refreshBtn.setPadding(dp(8), dp(8), dp(8), dp(8));
-        refreshBtn.setBackground(rippleBg(colSurfaceVar, ripple, 20, density));
+        refreshBtn.setBackground(rippleBg(colPrimaryContainer, ripple, 19, density));
         refreshBtn.setClickable(true);
-        header.addView(refreshBtn, new android.widget.LinearLayout.LayoutParams(dp(40), dp(40)));
+        final android.widget.LinearLayout.LayoutParams rblp = new android.widget.LinearLayout.LayoutParams(dp(38), dp(38));
+        rblp.setMarginStart(dp(8));
+        actionRow.addView(refreshBtn, rblp);
+
         final android.widget.ImageView settingsBtn = new android.widget.ImageView(this);
         settingsBtn.setImageResource(R.drawable.ic_material_settings);
         settingsBtn.setColorFilter(colOnSurfaceVar);
         settingsBtn.setPadding(dp(8), dp(8), dp(8), dp(8));
-        settingsBtn.setBackground(rippleBg(colSurfaceVar, ripple, 20, density));
+        settingsBtn.setBackground(rippleBg(colSurfaceVar, ripple, 19, density));
         settingsBtn.setClickable(true);
-        final android.widget.LinearLayout.LayoutParams slp = new android.widget.LinearLayout.LayoutParams(dp(40), dp(40));
+        final android.widget.LinearLayout.LayoutParams slp = new android.widget.LinearLayout.LayoutParams(dp(38), dp(38));
         slp.setMarginStart(dp(8));
-        header.addView(settingsBtn, slp);
-        root.addView(header, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        actionRow.addView(settingsBtn, slp);
+        root.addView(actionRow, arlp);
 
-        // Supporting status text
-        final android.widget.TextView status = new android.widget.TextView(this);
-        status.setTextColor(colOnSurfaceVar);
-        status.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
-        status.setPadding(dp(2), dp(10), dp(2), dp(8));
-        root.addView(status);
+        final android.view.View spacer = new android.view.View(this);
+        final android.widget.LinearLayout.LayoutParams splp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(10));
+        root.addView(spacer, splp);
 
         // Messages list
         final android.widget.ScrollView sv = new android.widget.ScrollView(this);
@@ -1865,7 +1880,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         handle.setOnTouchListener(dragListener);
         titleCol.setOnTouchListener(dragListener);
 
-        final int maxListH = Math.min((int) (getResources().getDisplayMetrics().heightPixels * 0.58f), dp(440));
+        final int maxListH = Math.min((int) (getResources().getDisplayMetrics().heightPixels * 0.66f), dp(520));
         final int[] listFullHeight = {dp(110)};
         final android.widget.LinearLayout[] selectedCard = {null};
         final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -2149,6 +2164,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             final android.view.WindowManager.LayoutParams lp = window.getAttributes();
             lp.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
             lp.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+            lp.y = -dp(54);
             lp.dimAmount = 0.32f;
             if (tokenView != null && tokenView.getWindowToken() != null) {
                 lp.token = tokenView.getWindowToken();
