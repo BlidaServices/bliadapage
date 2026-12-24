@@ -1733,13 +1733,13 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         final android.widget.LinearLayout list = new android.widget.LinearLayout(this);
         list.setOrientation(android.widget.LinearLayout.VERTICAL);
         sv.addView(list, new android.widget.ScrollView.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-        final android.widget.LinearLayout.LayoutParams svlp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(90));
+        final android.widget.LinearLayout.LayoutParams svlp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
         root.addView(sv, svlp);
 
         // Compact message detail panel at the bottom
         final android.widget.LinearLayout detailPanel = new android.widget.LinearLayout(this);
         detailPanel.setOrientation(android.widget.LinearLayout.VERTICAL);
-        detailPanel.setPadding(dp(12), dp(8), dp(12), dp(10));
+        detailPanel.setPadding(dp(14), dp(10), dp(14), dp(12));
         detailPanel.setBackground(roundedBg(colCard, 14, density));
         detailPanel.setVisibility(android.view.View.GONE);
         final android.widget.LinearLayout.LayoutParams detLp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1768,14 +1768,14 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
         final android.widget.TextView detailSubject = new android.widget.TextView(this);
         detailSubject.setTextColor(colOnSurface);
-        detailSubject.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+        detailSubject.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
         detailSubject.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         detailSubject.setPadding(0, dp(2), 0, 0);
         detailPanel.addView(detailSubject);
 
         final android.widget.TextView detailFrom = new android.widget.TextView(this);
         detailFrom.setTextColor(colOnSurfaceVar);
-        detailFrom.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
+        detailFrom.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
         detailFrom.setPadding(0, dp(1), 0, dp(4));
         detailPanel.addView(detailFrom);
 
@@ -1783,17 +1783,17 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         final android.widget.LinearLayout.LayoutParams dbslp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(90));
         detailPanel.addView(detailBodyScroll, dbslp);
         final android.widget.TextView detailBody = new android.widget.TextView(this);
-        detailBody.setTextColor(colOnSurfaceVar);
-        detailBody.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+        detailBody.setTextColor(colOnSurface);
+        detailBody.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
         detailBody.setLineSpacing(0, 1.15f);
         detailBody.setTextIsSelectable(true);
         detailBodyScroll.addView(detailBody, new android.widget.ScrollView.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        final int maxListH = Math.min((int) (getResources().getDisplayMetrics().heightPixels * 0.80f), dp(640));
-        final int[] listFullHeight = {dp(90)};
         final android.widget.LinearLayout[] selectedCard = {null};
         final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
 
+        root.setLayoutParams(new android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+        final int sheetHeightPx = Math.min((int) (getResources().getDisplayMetrics().heightPixels * 0.82f), dp(680));
         final android.app.Dialog dialog = new android.app.Dialog(new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert));
         dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         dialog.setContentView(root);
@@ -1806,8 +1806,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     selectedCard[0].setBackground(roundedBg(colCard, 14, density));
                     selectedCard[0] = null;
                 }
-                svlp.height = listFullHeight[0];
-                sv.requestLayout();
+                root.requestLayout();
             }
         };
         collapseBtn.setOnClickListener(v -> collapseDetail.run());
@@ -1853,7 +1852,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 collapseDetail.run();
                 status.setText(R.string.gmail_loading);
                 list.removeAllViews();
-                svlp.height = dp(90);
                 new Thread(new Runnable() {
                     @Override public void run() {
                         final ImapMailReader.Result res = ImapMailReader.fetchRecent(LatinIME.this);
@@ -1957,12 +1955,13 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                                         detailSubject.setText(subjectStr.trim().isEmpty() ? "(No subject)" : subjectStr);
                                         detailFrom.setText(fromStr + (timeStr.isEmpty() ? "" : "  \u00b7  " + timeStr));
                                         detailBody.setText(bodyText);
-                                        final int lines = Math.max(1, bodyText.length() / 42 + bodyText.split("\n").length);
-                                        dbslp.height = Math.max(dp(60), Math.min(dp(220), lines * dp(16) + dp(8)));
+                                        final int lines = Math.max(1, bodyText.length() / 38 + bodyText.split("\n").length);
+                                        final int maxDetailBody = Math.min((int) (getResources().getDisplayMetrics().heightPixels * 0.34f), dp(260));
+                                        dbslp.height = Math.max(dp(90), Math.min(maxDetailBody, lines * dp(18) + dp(10)));
+                                        detailBodyScroll.scrollTo(0, 0);
                                         detailBodyScroll.requestLayout();
                                         detailPanel.setVisibility(android.view.View.VISIBLE);
-                                        svlp.height = Math.min(listFullHeight[0], dp(180));
-                                        sv.requestLayout();
+                                        root.requestLayout();
                                     });
 
                                     aiBtn.setOnClickListener(v -> {
@@ -2062,9 +2061,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                                     list.addView(card, cardLp);
                                     estimatedH += dp(8);
                                 }
-                                listFullHeight[0] = Math.max(dp(60), Math.min(maxListH, estimatedH + dp(4)));
-                                svlp.height = listFullHeight[0];
-                                sv.requestLayout();
+                                root.requestLayout();
                             }
                         });
                     }
@@ -2084,8 +2081,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             final android.view.WindowManager.LayoutParams lp = window.getAttributes();
             lp.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
-            lp.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
-            lp.y = -dp(54);
+            lp.height = sheetHeightPx;
+            lp.y = -dp(36);
             lp.dimAmount = 0.32f;
             if (tokenView != null && tokenView.getWindowToken() != null) {
                 lp.token = tokenView.getWindowToken();
