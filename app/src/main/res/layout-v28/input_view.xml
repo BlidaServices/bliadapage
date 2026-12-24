@@ -30,25 +30,13 @@
         android:layout_gravity="bottom"
         android:orientation="vertical">
         <LinearLayout
+            android:id="@+id/keyboard_toolbar"
             android:layout_width="match_parent"
             android:layout_height="42dp"
             android:orientation="horizontal"
             android:layoutDirection="ltr"
-            android:gravity="center_vertical">
-            <ImageButton
-                android:id="@+id/toolbar_page_switch"
-                style="@style/KeyboardToolbarButton"
-                android:src="@drawable/ic_toolbar_page_next"
-                android:contentDescription="@string/toolbar_email" />
-        <LinearLayout
-            android:id="@+id/keyboard_toolbar"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="horizontal"
-            android:layoutDirection="ltr"
             android:gravity="center_vertical"
-            android:paddingLeft="4dp"
+            android:paddingLeft="8dp"
             android:paddingRight="8dp">
             <ImageButton
                 android:id="@+id/toolbar_select_all"
@@ -95,7 +83,6 @@
                 style="@style/KeyboardToolbarButton"
                 android:src="@drawable/ic_material_inbox"
                 android:contentDescription="@string/toolbar_gmail" />
-        </LinearLayout>
         </LinearLayout>
         <rkr.simplekeyboard.inputmethod.keyboard.MainKeyboardView
             android:id="@+id/keyboard_view"

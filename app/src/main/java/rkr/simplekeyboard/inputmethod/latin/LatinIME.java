@@ -105,7 +105,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private SymbolsPanelHelper mSymbolsPanel;
     private View mSymbolsPanelView;
     private int mToolbarPage = 0;
-    private View mToolbarPageSwitch;
     private final java.util.ArrayDeque<String> mUndoStack = new java.util.ArrayDeque<>();
 
     private RichInputMethodManager mRichImm;
@@ -400,10 +399,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     button.setOnClickListener(mToolbarClickListener);
                 }
             }
-            mToolbarPageSwitch = view.findViewById(R.id.toolbar_page_switch);
-            if (mToolbarPageSwitch != null) {
-                mToolbarPageSwitch.setOnClickListener(mToolbarClickListener);
-            }
             // quick swipe on toolbar icons strip to switch pages
             final class SwipeMaker {
                 android.view.View.OnTouchListener make() {
@@ -444,9 +439,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     button.setOnTouchListener(swipeMaker.make());
                 }
             }
-            if (mToolbarPageSwitch != null) {
-                mToolbarPageSwitch.setOnTouchListener(swipeMaker.make());
-            }
+
             applyToolbarConfig();
             applyToolbarColors();
         } catch (final Throwable t) {
@@ -656,14 +649,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 }
             }
         }
-        // always show undo
+        // undo only on page 1
         final View undoAlways = mToolbar.findViewById(R.id.toolbar_undo);
-        if (undoAlways != null) undoAlways.setVisibility(View.VISIBLE);
-        if (mToolbarPageSwitch instanceof android.widget.ImageButton) {
-            ((android.widget.ImageButton) mToolbarPageSwitch).setImageResource(page2 ? R.drawable.ic_toolbar_page_prev : R.drawable.ic_toolbar_page_next);
-            ((android.widget.ImageButton) mToolbarPageSwitch).setColorFilter(foreground);
-            mToolbarPageSwitch.setAlpha(1.0f);
-        }
+        if (undoAlways != null) undoAlways.setVisibility(page2 ? View.GONE : View.VISIBLE);
+
     }
 
     private void setToolbarButtonState(final int id, final boolean enabled, final int foreground) {
