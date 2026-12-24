@@ -447,10 +447,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 trBtn.setLongClickable(true);
                 trBtn.setOnClickListener(new android.view.View.OnClickListener() {
                     @Override public void onClick(final View v) {
-                        final InputConnection icTr = getCurrentInputConnection();
-                        final CharSequence selTr = icTr == null ? null : icTr.getSelectedText(0);
-                        if (selTr == null || selTr.length() == 0) {
-                            android.widget.Toast.makeText(LatinIME.this, "حدد نصًا أولاً", android.widget.Toast.LENGTH_SHORT).show();
+                        if (!hasAnyInputText()) {
+                            android.widget.Toast.makeText(LatinIME.this, R.string.toolbar_translate, android.widget.Toast.LENGTH_SHORT).show();
                             return;
                         }
                         translateCurrentText();
@@ -638,12 +636,12 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         setToolbarButtonState(R.id.toolbar_history, true, foreground);
         setToolbarButtonState(R.id.toolbar_otp, true, foreground);
         setToolbarButtonState(R.id.toolbar_gmail, true, foreground);
-        setToolbarButtonState(R.id.toolbar_translate, true, foreground);
+        setToolbarButtonState(R.id.toolbar_translate, hasText, foreground);
         final View trBtnState = mToolbar.findViewById(R.id.toolbar_translate);
         if (trBtnState != null) {
             trBtnState.setEnabled(true);
             trBtnState.setClickable(true);
-            trBtnState.setAlpha(hasSelection ? 1.0f : 0.35f);
+            trBtnState.setAlpha(hasText ? 1.0f : 0.35f);
         }
         final boolean hasDdgToken = !ToolbarConfig.getDdgToken(this).isEmpty();
         setToolbarButtonState(R.id.toolbar_email, hasDdgToken, foreground);
