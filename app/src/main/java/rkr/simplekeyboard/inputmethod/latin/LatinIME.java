@@ -1620,12 +1620,12 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private String callGroqMailExtract(final String apiKey, final String subject, final String body) throws Exception {
         final String url = "https://api.groq.com/openai/v1/chat/completions";
         final String prompt = "أنت محلل رسائل بريد إلكتروني. اقرأ موضوع الرسالة ونصها وحدد إن كانت رسالة تأكيد/تحقق/تفعيل حساب أو عملية (مثل رمز OTP أو رابط تأكيد/تفعيل/إعادة تعيين كلمة المرور). "
-                + "إن لم تكن رسالة تأكيد أو لم تحتوِ على رمز تحقق أو رابط تأكيد، أعد فقط: {\\"type\\":\\"none\\"}\n"
-                + "إن كانت تحتوي على رمز تحقق/OTP، أعد فقط: {\\"type\\":\\"code\\",\\"value\\":\\"الرمز\\"}\\n"
-                + "إن كانت تحتوي على رابط تأكيد/تفعيل، أعد فقط: {\\"type\\":\\"link\\",\\"value\\":\\"https://...\\"}\\n"
+                + "إن لم تكن رسالة تأكيد أو لم تحتوِ على رمز تحقق أو رابط تأكيد، أعد فقط: {\"type\":\"none\"}\n"
+                + "إن كانت تحتوي على رمز تحقق/OTP، أعد فقط: {\"type\":\"code\",\"value\":\"الرمز\"}\n"
+                + "إن كانت تحتوي على رابط تأكيد/تفعيل، أعد فقط: {\"type\":\"link\",\"value\":\"https://...\"}\n"
                 + "أعد JSON فقط دون أي شرح أو نص إضافي. إن وُجد رمز ورابط معًا فاختر رمز التحقق. لا تخترع أي رمز أو رابط غير موجود في الرسالة.";
         final String userText = "Subject: " + subject + "\n\n" + body;
-        final String reqBody = "{\\"model\\":\\"openai/gpt-oss-120b\\",\\"messages\\":[{\\"role\\":\\"system\\",\\"content\\":" + jsonString(prompt) + "},{\\"role\\":\\"user\\",\\"content\\":" + jsonString(userText) + "}],\\"temperature\\":0}";
+        final String reqBody = "{\"model\":\"openai/gpt-oss-120b\",\"messages\":[{\"role\":\"system\",\"content\":" + jsonString(prompt) + "},{\"role\":\"user\",\"content\":" + jsonString(userText) + "}],\"temperature\":0}";
         final String resp = httpPostJson(url, reqBody, "Bearer " + apiKey);
         return extractJsonString(resp, "content");
     }
