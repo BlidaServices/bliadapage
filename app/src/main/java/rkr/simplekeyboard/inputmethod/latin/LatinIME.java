@@ -1617,6 +1617,57 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         return new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(rippleColor), content, null);
     }
 
+    private String callGroqMailExtract(final String apiKey, final String subject, final String body) throws Exception {
+        final String url = "https://api.groq.com/openai/v1/chat/completions";
+        final String prompt = "أنت محلل رسائل بريد إلكتروني. اقرأ موضوع الرسالة ونصها وحدد إن كانت رسالة تأكيد/تحقق/تفعيل حساب أو عملية (مثل رمز OTP أو رابط تأكيد/تفعيل/إعادة تعيين كلمة المرور). "
+                + "إن لم تكن رسالة تأكيد أو لم تحتوِ على رمز تحقق أو رابط تأكيد، أعد فقط: {\\"type\\":\\"none\\"}\n"
+                + "إن كانت تحتوي على رمز تحقق/OTP، أعد فقط: {\\"type\\":\\"code\\",\\"value\\":\\"الرمز\\"}\\n"
+                + "إن كانت تحتوي على رابط تأكيد/تفعيل، أعد فقط: {\\"type\\":\\"link\\",\\"value\\":\\"https://...\\"}\\n"
+                + "أعد JSON فقط دون أي شرح أو نص إضافي. إن وُجد رمز ورابط معًا فاختر رمز التحقق. لا تخترع أي رمز أو رابط غير موجود في الرسالة.";
+        final String userText = "Subject: " + subject + "\n\n" + body;
+        final String reqBody = "{\\"model\\":\\"openai/gpt-oss-120b\\",\\"messages\\":[{\\"role\\":\\"system\\",\\"content\\":" + jsonString(prompt) + "},{\\"role\\":\\"user\\",\\"content\\":" + jsonString(userText) + "}],\\"temperature\\":0}";
+        final String resp = httpPostJson(url, reqBody, "Bearer " + apiKey);
+        return extractJsonString(resp, "content");
+    }
+
+    private static org.json.JSONObject parseAiExtractJson(final String content) {
+        if (content == null) return null;
+        try {
+            final int start = content.indexOf('{');
+            final int end = content.lastIndexOf('}');
+            if (start >= 0 && end > start) {
+                return new org.json.JSONObject(content.substring(start, end + 1));
+            }
+        } catch (final Exception ignored) {
+        }
+        return null;
+    }
+
+    private static String findConfirmUrl(final String text) {
+        if (text == null) return null;
+        try {
+            final java.util.regex.Matcher m = java.util.regex.Pattern.compile("https?://[^\\s<>\"')\\]]+").matcher(text);
+            String first = null;
+            while (m.find()) {
+                String u = m.group();
+                while (u.endsWith(".") || u.endsWith(",") || u.endsWith(";") || u.endsWith(")")) {
+                    u = u.substring(0, u.length() - 1);
+                }
+                if (first == null) first = u;
+                final String low = u.toLowerCase(java.util.Locale.ROOT);
+                if (low.contains("confirm") || low.contains("verify") || low.contains("activat")
+                        || low.contains("valid") || low.contains("token") || low.contains("auth")
+                        || low.contains("reset") || low.contains("signup") || low.contains("register")
+                        || low.contains("magic") || low.contains("login") || low.contains("callback")) {
+                    return u;
+                }
+            }
+            return first;
+        } catch (final Exception ignored) {
+            return null;
+        }
+    }
+
     private void showGmailInboxDialog() {
         // Material 3 dark color tokens
         final int colSurface = 0xFF1D1B20;          // surfaceContainerLow
@@ -1893,6 +1944,21 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                                         estimatedH += dp(40);
                                     }
 
+                                    final android.widget.LinearLayout footerRow = new android.widget.LinearLayout(LatinIME.this);
+                                    footerRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+                                    footerRow.setGravity(android.view.Gravity.END | android.view.Gravity.CENTER_VERTICAL);
+                                    final android.widget.LinearLayout.LayoutParams frlp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                                    frlp.topMargin = dp(4);
+
+                                    final android.widget.TextView aiBtn = new android.widget.TextView(LatinIME.this);
+                                    aiBtn.setText("Extract with AI");
+                                    aiBtn.setTextColor(colOnPrimaryContainer);
+                                    aiBtn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+                                    aiBtn.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+                                    aiBtn.setPadding(dp(16), dp(8), dp(16), dp(8));
+                                    aiBtn.setBackground(rippleBg(colPrimaryContainer, ripple, 20, density));
+                                    aiBtn.setClickable(true);
+
                                     final android.widget.TextView copyBtn = new android.widget.TextView(LatinIME.this);
                                     copyBtn.setText("Copy message");
                                     copyBtn.setTextColor(colPrimary);
@@ -1907,9 +1973,114 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                                         Toast.makeText(LatinIME.this, "Message copied", Toast.LENGTH_SHORT).show();
                                     });
                                     final android.widget.LinearLayout.LayoutParams cplp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
-                                    cplp.gravity = android.view.Gravity.END;
-                                    cplp.topMargin = dp(4);
-                                    card.addView(copyBtn, cplp);
+                                    cplp.setMarginStart(dp(4));
+                                    footerRow.addView(aiBtn, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)));
+                                    footerRow.addView(copyBtn, cplp);
+
+                                    final android.widget.LinearLayout resultBox = new android.widget.LinearLayout(LatinIME.this);
+                                    resultBox.setOrientation(android.widget.LinearLayout.VERTICAL);
+                                    resultBox.setVisibility(android.view.View.GONE);
+                                    final android.widget.LinearLayout.LayoutParams rblp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                                    rblp.topMargin = dp(8);
+                                    card.addView(resultBox, rblp);
+
+                                    aiBtn.setOnClickListener(v -> {
+                                        final String groqKey = ToolbarConfig.getTranslateKey(LatinIME.this, "groq");
+                                        if (groqKey == null || groqKey.isEmpty()) {
+                                            Toast.makeText(LatinIME.this, "Set Groq API key in Translation settings", Toast.LENGTH_LONG).show();
+                                            return;
+                                        }
+                                        aiBtn.setEnabled(false);
+                                        aiBtn.setAlpha(0.6f);
+                                        aiBtn.setText("Analyzing...");
+                                        resultBox.setVisibility(android.view.View.GONE);
+                                        resultBox.removeAllViews();
+                                        final String subjectStr = item.subject == null ? "" : item.subject;
+                                        final String bodyStr = item.bodyPreview == null ? "" : item.bodyPreview;
+                                        new Thread(new Runnable() {
+                                            @Override public void run() {
+                                                String type = "none";
+                                                String value = "";
+                                                String error = null;
+                                                try {
+                                                    final String content = callGroqMailExtract(groqKey, subjectStr, bodyStr);
+                                                    final org.json.JSONObject parsed = parseAiExtractJson(content);
+                                                    if (parsed != null) {
+                                                        type = parsed.optString("type", "none").trim().toLowerCase(java.util.Locale.ROOT);
+                                                        value = parsed.optString("value", "").trim();
+                                                    }
+                                                } catch (final Exception e) {
+                                                    error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                                                }
+                                                final String fType = type;
+                                                final String fValue = value;
+                                                final String fError = error;
+                                                mainHandler.post(new Runnable() {
+                                                    @Override public void run() {
+                                                        if (!dialog.isShowing()) return;
+                                                        aiBtn.setEnabled(true);
+                                                        aiBtn.setAlpha(1f);
+                                                        aiBtn.setText("Extract with AI");
+                                                        if (fError != null) {
+                                                            Toast.makeText(LatinIME.this, "AI error: " + fError, Toast.LENGTH_LONG).show();
+                                                            return;
+                                                        }
+                                                        if ("code".equals(fType) && !fValue.isEmpty()) {
+                                                            final android.widget.TextView chip = new android.widget.TextView(LatinIME.this);
+                                                            chip.setText(fValue);
+                                                            chip.setTextColor(colOnSecondaryContainer);
+                                                            chip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18);
+                                                            chip.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+                                                            chip.setLetterSpacing(0.08f);
+                                                            chip.setGravity(android.view.Gravity.CENTER);
+                                                            chip.setPadding(dp(14), dp(10), dp(14), dp(10));
+                                                            chip.setBackground(rippleBg(colSecondaryContainer, 0x66FFFFFF, 12, density));
+                                                            chip.setClickable(true);
+                                                            chip.setOnClickListener(v2 -> {
+                                                                copyMailText(fValue);
+                                                                Toast.makeText(LatinIME.this, "Code copied", Toast.LENGTH_SHORT).show();
+                                                            });
+                                                            resultBox.addView(chip, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+                                                            resultBox.setVisibility(android.view.View.VISIBLE);
+                                                        } else if ("link".equals(fType) && !fValue.isEmpty()) {
+                                                            String url = fValue.trim();
+                                                            if (!url.startsWith("http://") && !url.startsWith("https://")) url = "https://" + url;
+                                                            final String allText = subjectStr + "\n" + bodyStr;
+                                                            if (!allText.contains(url) && !allText.contains(url.replaceFirst("^https?://", ""))) {
+                                                                final String local = findConfirmUrl(allText);
+                                                                if (local != null) url = local;
+                                                            }
+                                                            final String finalUrl = url;
+                                                            final android.widget.TextView linkBtn = new android.widget.TextView(LatinIME.this);
+                                                            final String shown = finalUrl.length() > 56 ? finalUrl.substring(0, 53) + "..." : finalUrl;
+                                                            linkBtn.setText("Open link: " + shown);
+                                                            linkBtn.setTextColor(colPrimary);
+                                                            linkBtn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+                                                            linkBtn.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+                                                            linkBtn.setPadding(dp(12), dp(10), dp(12), dp(10));
+                                                            linkBtn.setBackground(rippleBg(colSurfaceVar, ripple, 10, density));
+                                                            linkBtn.setClickable(true);
+                                                            linkBtn.setOnClickListener(v2 -> {
+                                                                try {
+                                                                    final Intent bi = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(finalUrl));
+                                                                    bi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                                                    startActivity(bi);
+                                                                    dialog.dismiss();
+                                                                } catch (final Throwable t) {
+                                                                    Toast.makeText(LatinIME.this, "Cannot open link", Toast.LENGTH_SHORT).show();
+                                                                }
+                                                            });
+                                                            resultBox.addView(linkBtn, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+                                                            resultBox.setVisibility(android.view.View.VISIBLE);
+                                                        } else {
+                                                            Toast.makeText(LatinIME.this, "No confirmation code or link found", Toast.LENGTH_SHORT).show();
+                                                        }
+                                                    }
+                                                });
+                                            }
+                                        }).start();
+                                    });
+                                    card.addView(footerRow, frlp);
                                     estimatedH += dp(42);
 
                                     final android.widget.LinearLayout.LayoutParams cardLp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
