@@ -1705,17 +1705,29 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         hlp.bottomMargin = dp(8);
         root.addView(handle, hlp);
 
-        // Minimal toolbar: small status text + refresh icon only
+        // Compact header: generated alias email + status + refresh
         final android.widget.LinearLayout toolbar = new android.widget.LinearLayout(this);
         toolbar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
         toolbar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        final android.widget.LinearLayout headerCol = new android.widget.LinearLayout(this);
+        headerCol.setOrientation(android.widget.LinearLayout.VERTICAL);
+        final android.widget.TextView aliasView = new android.widget.TextView(this);
+        aliasView.setTextColor(colPrimary);
+        aliasView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+        aliasView.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        aliasView.setSingleLine(true);
+        aliasView.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        aliasView.setPadding(dp(2), 0, dp(6), 0);
+        aliasView.setClickable(true);
+        headerCol.addView(aliasView, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
         final android.widget.TextView status = new android.widget.TextView(this);
         status.setTextColor(colOnSurfaceVar);
-        status.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-        status.setPadding(dp(2), 0, dp(8), 0);
+        status.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
         status.setSingleLine(true);
         status.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        toolbar.addView(status, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        status.setPadding(dp(2), 0, dp(6), 0);
+        headerCol.addView(status, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        toolbar.addView(headerCol, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         final android.widget.ImageView refreshBtn = new android.widget.ImageView(this);
         refreshBtn.setImageResource(R.drawable.ic_material_refresh);
@@ -1793,7 +1805,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
 
         root.setLayoutParams(new android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
-        final int sheetHeightPx = Math.min((int) (getResources().getDisplayMetrics().heightPixels * 0.82f), dp(680));
         final android.app.Dialog dialog = new android.app.Dialog(new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert));
         dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         dialog.setContentView(root);
@@ -1850,6 +1861,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         final Runnable load = new Runnable() {
             @Override public void run() {
                 collapseDetail.run();
+                final String aliasNow = ToolbarConfig.getLastDdgAlias(LatinIME.this);
+                final String cfgAlias = GmailStore.getAlias(LatinIME.this);
+                final String shownAlias = (aliasNow != null && !aliasNow.isEmpty()) ? aliasNow : cfgAlias;
+                aliasView.setText((shownAlias == null || shownAlias.isEmpty()) ? "No generated email" : shownAlias);
                 status.setText(R.string.gmail_loading);
                 list.removeAllViews();
                 new Thread(new Runnable() {
@@ -1956,7 +1971,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                                         detailFrom.setText(fromStr + (timeStr.isEmpty() ? "" : "  \u00b7  " + timeStr));
                                         detailBody.setText(bodyText);
                                         final int lines = Math.max(1, bodyText.length() / 38 + bodyText.split("\n").length);
-                                        final int maxDetailBody = Math.min((int) (getResources().getDisplayMetrics().heightPixels * 0.34f), dp(260));
+                                        final int maxDetailBody = Math.min((int) (getResources().getDisplayMetrics().heightPixels * 0.22f), dp(150));
                                         dbslp.height = Math.max(dp(90), Math.min(maxDetailBody, lines * dp(18) + dp(10)));
                                         detailBodyScroll.scrollTo(0, 0);
                                         detailBodyScroll.requestLayout();
@@ -2069,6 +2084,15 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             }
         };
 
+        aliasView.setOnClickListener(v -> {
+            final String a = ToolbarConfig.getLastDdgAlias(LatinIME.this);
+            final String c = GmailStore.getAlias(LatinIME.this);
+            final String shown = (a != null && !a.isEmpty()) ? a : c;
+            if (shown != null && !shown.isEmpty()) {
+                copyMailText(shown);
+                Toast.makeText(LatinIME.this, "Email copied", Toast.LENGTH_SHORT).show();
+            }
+        });
         refreshBtn.setOnClickListener(v -> load.run());
 
         final android.view.Window window = dialog.getWindow();
@@ -2080,9 +2104,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             window.setWindowAnimations(R.style.BottomSheetAnimation);
             window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             final android.view.WindowManager.LayoutParams lp = window.getAttributes();
+            final int kbHeight = (mInputView != null && mInputView.getHeight() > 0) ? mInputView.getHeight() : dp(300);
             lp.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
-            lp.height = sheetHeightPx;
-            lp.y = -dp(36);
+            lp.height = kbHeight;
+            lp.y = 0;
             lp.dimAmount = 0.32f;
             if (tokenView != null && tokenView.getWindowToken() != null) {
                 lp.token = tokenView.getWindowToken();
