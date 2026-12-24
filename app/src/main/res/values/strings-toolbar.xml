@@ -5,6 +5,7 @@
     <string name="toolbar_undo">Undo</string>
     <string name="toolbar_cut">Cut</string>
     <string name="toolbar_select_all">Select all</string>
+    <string name="toolbar_select_word">Select word</string>
     <string name="toolbar_history">Clipboard history</string>
     <string name="clipboard_history_title">Clipboard</string>
     <string name="clipboard_history_empty">Nothing copied yet</string>
