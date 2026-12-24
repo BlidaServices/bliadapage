@@ -50,6 +50,11 @@
                 android:src="@drawable/ic_material_content_cut"
                 android:contentDescription="@string/toolbar_cut" />
             <ImageButton
+                android:id="@+id/toolbar_select_word"
+                style="@style/KeyboardToolbarButton"
+                android:src="@drawable/ic_material_select_word"
+                android:contentDescription="@string/toolbar_select_word" />
+            <ImageButton
                 android:id="@+id/toolbar_translate"
                 style="@style/KeyboardToolbarButton"
                 android:src="@drawable/ic_material_translate"

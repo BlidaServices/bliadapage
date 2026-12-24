@@ -16,6 +16,7 @@ public final class ToolbarConfig {
     public static final String ID_SELECT_ALL = "select_all";
     public static final String ID_COPY = "copy";
     public static final String ID_CUT = "cut";
+    public static final String ID_SELECT_WORD = "select_word";
     public static final String ID_UNDO = "undo";
     public static final String ID_EMAIL = "email";
     public static final String ID_PASTE = "paste";
@@ -35,7 +36,7 @@ public final class ToolbarConfig {
     public static final String KEY_TRANSLATE_TARGET = "translate_target_lang";
 
     public static final List<String> DEFAULT_ORDER = Arrays.asList(
-            ID_SELECT_ALL, ID_COPY, ID_CUT, ID_TRANSLATE, ID_UNDO, ID_PASTE, ID_CLIPBOARD, ID_EMAIL, ID_OTP, ID_GMAIL
+            ID_SELECT_ALL, ID_COPY, ID_CUT, ID_SELECT_WORD, ID_TRANSLATE, ID_UNDO, ID_PASTE, ID_CLIPBOARD, ID_EMAIL, ID_OTP, ID_GMAIL
     );
 
     public static final class Item {
@@ -100,15 +101,17 @@ public final class ToolbarConfig {
                 }
             }
         }
-        // Ensure translate is after cut and undo after translate for existing saved configs.
-        int cutIdx = -1, trIdx = -1, undoIdx = -1;
+        // Ensure select-word/translate/undo are clustered after cut for existing saved configs.
+        int cutIdx = -1, swIdx = -1, trIdx = -1, undoIdx = -1;
         for (int i = 0; i < dedup.size(); i++) {
             if (ID_CUT.equals(dedup.get(i).id)) cutIdx = i;
+            if (ID_SELECT_WORD.equals(dedup.get(i).id)) swIdx = i;
             if (ID_TRANSLATE.equals(dedup.get(i).id)) trIdx = i;
             if (ID_UNDO.equals(dedup.get(i).id)) undoIdx = i;
         }
-        if (trIdx >= 0) { final Item tr = dedup.remove(trIdx); cutIdx = -1; for (int i=0;i<dedup.size();i++) if (ID_CUT.equals(dedup.get(i).id)) {cutIdx=i; break;} dedup.add(cutIdx >= 0 ? cutIdx + 1 : 0, tr); }
-        if (undoIdx >= 0) { undoIdx = -1; for (int i=0;i<dedup.size();i++) if (ID_UNDO.equals(dedup.get(i).id)) {undoIdx=i; break;} final Item un = dedup.remove(undoIdx); int tIdx = -1; for (int i=0;i<dedup.size();i++) if (ID_TRANSLATE.equals(dedup.get(i).id)) {tIdx=i; break;} if (tIdx < 0) { for (int i=0;i<dedup.size();i++) if (ID_CUT.equals(dedup.get(i).id)) {tIdx=i; break;} } dedup.add(tIdx >= 0 ? tIdx + 1 : 0, un); }
+        if (swIdx >= 0) { final Item sw = dedup.remove(swIdx); cutIdx = -1; for (int i=0;i<dedup.size();i++) if (ID_CUT.equals(dedup.get(i).id)) {cutIdx=i; break;} dedup.add(cutIdx >= 0 ? cutIdx + 1 : 0, sw); }
+        if (trIdx >= 0) { final Item tr = dedup.remove(trIdx); swIdx = -1; for (int i=0;i<dedup.size();i++) if (ID_SELECT_WORD.equals(dedup.get(i).id)) {swIdx=i; break;} if (swIdx < 0) { for (int i=0;i<dedup.size();i++) if (ID_CUT.equals(dedup.get(i).id)) {swIdx=i; break;} } dedup.add(swIdx >= 0 ? swIdx + 1 : 0, tr); }
+        if (undoIdx >= 0) { undoIdx = -1; for (int i=0;i<dedup.size();i++) if (ID_UNDO.equals(dedup.get(i).id)) {undoIdx=i; break;} final Item un = dedup.remove(undoIdx); int tIdx = -1; for (int i=0;i<dedup.size();i++) if (ID_TRANSLATE.equals(dedup.get(i).id)) {tIdx=i; break;} if (tIdx < 0) { for (int i=0;i<dedup.size();i++) if (ID_SELECT_WORD.equals(dedup.get(i).id)) {tIdx=i; break;} } if (tIdx < 0) { for (int i=0;i<dedup.size();i++) if (ID_CUT.equals(dedup.get(i).id)) {tIdx=i; break;} } dedup.add(tIdx >= 0 ? tIdx + 1 : 0, un); }
         sCachedRaw = raw;
         sCachedItems = new ArrayList<>(dedup);
         return dedup;
@@ -185,6 +188,7 @@ public final class ToolbarConfig {
             case ID_SELECT_ALL: return context.getString(R.string.toolbar_select_all);
             case ID_COPY: return context.getString(R.string.toolbar_copy);
             case ID_CUT: return context.getString(R.string.toolbar_cut);
+            case ID_SELECT_WORD: return context.getString(R.string.toolbar_select_word);
             case ID_UNDO: return "Undo";
             case ID_EMAIL: return context.getString(R.string.toolbar_email);
             case ID_PASTE: return context.getString(R.string.toolbar_paste);

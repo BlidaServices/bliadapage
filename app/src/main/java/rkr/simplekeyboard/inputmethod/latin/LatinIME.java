@@ -130,11 +130,11 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             };
 
     private static final int[] TOOLBAR_BUTTON_IDS = {
-            R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut, R.id.toolbar_undo,
+            R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut, R.id.toolbar_select_word, R.id.toolbar_undo,
             R.id.toolbar_email, R.id.toolbar_paste, R.id.toolbar_history, R.id.toolbar_otp, R.id.toolbar_gmail, R.id.toolbar_translate
     };
     private static final int[] TOOLBAR_PAGE1_IDS = {
-            R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut, R.id.toolbar_translate, R.id.toolbar_undo, R.id.toolbar_paste, R.id.toolbar_history
+            R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut, R.id.toolbar_select_word, R.id.toolbar_translate, R.id.toolbar_undo, R.id.toolbar_paste, R.id.toolbar_history
     };
     private static final int[] TOOLBAR_PAGE2_IDS = {
             R.id.toolbar_email, R.id.toolbar_otp, R.id.toolbar_gmail
@@ -494,7 +494,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             mSelectLongFired = true;
             mSelectTapCount = 0;
             mHandler.removeCallbacks(mSelectTapResetRunnable);
-            selectWordBeforeCursor();
+            selectParagraphAtCursor();
         }
     };
 
@@ -561,35 +561,44 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
     }
 
-    private void selectWordBeforeCursor() {
+    private void selectParagraphAtCursor() {
         final InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
-        CharSequence text = null;
-        int cursor = -1;
         final android.view.inputmethod.ExtractedText et = getFullExtractedText(ic);
-        if (et != null && et.text != null) {
-            text = et.text;
-            cursor = Math.min(et.selectionStart, et.selectionEnd);
-        }
-        if (text == null) {
-            try {
-                final CharSequence before = ic.getTextBeforeCursor(1000, 0);
-                if (before != null) {
-                    text = before;
-                    cursor = before.length();
-                }
-            } catch (final Throwable ignored) {
-            }
-        }
-        if (text == null || text.length() == 0) return;
-        final int len = text.length();
-        if (cursor < 0) cursor = len;
+        if (et == null || et.text == null || et.text.length() == 0) return;
+        final CharSequence t = et.text;
+        final int len = t.length();
+        int cursor = Math.min(et.selectionStart, et.selectionEnd);
+        if (cursor < 0) cursor = 0;
         if (cursor > len) cursor = len;
-        int i = cursor;
-        while (i > 0 && Character.isWhitespace(text.charAt(i - 1))) i--;
-        final int end = i;
-        while (i > 0 && isGestureWordChar(text.charAt(i - 1))) i--;
-        final int start = i;
+        final java.util.ArrayList<int[]> lines = new java.util.ArrayList<>();
+        int s = 0;
+        for (int i = 0; i < len; i++) {
+            if (t.charAt(i) == '\n') { lines.add(new int[]{s, i}); s = i + 1; }
+        }
+        lines.add(new int[]{s, len});
+        int cur = 0;
+        for (int i = 0; i < lines.size(); i++) {
+            final int[] l = lines.get(i);
+            if (cursor <= l[1]) { cur = i; break; }
+            if (i == lines.size() - 1) cur = i;
+        }
+        int base = cur;
+        if (isBlankTextRange(t, lines.get(base)[0], lines.get(base)[1])) {
+            int found = -1;
+            for (int i = base - 1; i >= 0; i--) { if (!isBlankTextRange(t, lines.get(i)[0], lines.get(i)[1])) { found = i; break; } }
+            if (found < 0) { for (int i = base + 1; i < lines.size(); i++) { if (!isBlankTextRange(t, lines.get(i)[0], lines.get(i)[1])) { found = i; break; } } }
+            if (found < 0) return;
+            base = found;
+        }
+        int first = base;
+        while (first > 0 && !isBlankTextRange(t, lines.get(first - 1)[0], lines.get(first - 1)[1])) first--;
+        int last = base;
+        while (last < lines.size() - 1 && !isBlankTextRange(t, lines.get(last + 1)[0], lines.get(last + 1)[1])) last++;
+        int start = lines.get(first)[0];
+        int end = lines.get(last)[1];
+        while (start < end && (t.charAt(start) == '\n' || t.charAt(start) == '\r')) start++;
+        while (end > start && (t.charAt(end - 1) == '\n' || t.charAt(end - 1) == '\r')) end--;
         if (start < end) {
             try {
                 ic.finishComposingText();
@@ -599,6 +608,55 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             } catch (final Throwable ignored) {
             }
         }
+    }
+
+    private void selectWordAtCursor() {
+        final InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        final android.view.inputmethod.ExtractedText et = getFullExtractedText(ic);
+        if (et == null || et.text == null || et.text.length() == 0) return;
+        final CharSequence t = et.text;
+        final int len = t.length();
+        int cursor = Math.min(et.selectionStart, et.selectionEnd);
+        if (cursor < 0) cursor = 0;
+        if (cursor > len) cursor = len;
+        int anchor = cursor;
+        // If cursor is not on a word char, find nearest word char (prefer left, then right).
+        if (!(anchor < len && isGestureWordChar(t.charAt(anchor))) && !(anchor > 0 && isGestureWordChar(t.charAt(anchor - 1)))) {
+            int l = anchor - 1;
+            int r = anchor;
+            boolean found = false;
+            while (l >= 0 || r < len) {
+                if (l >= 0 && isGestureWordChar(t.charAt(l))) { anchor = l + 1; found = true; break; }
+                if (r < len && isGestureWordChar(t.charAt(r))) { anchor = r + 1; found = true; break; }
+                l--; r++;
+            }
+            if (!found) return;
+        } else if (!(anchor < len && isGestureWordChar(t.charAt(anchor))) && anchor > 0 && isGestureWordChar(t.charAt(anchor - 1))) {
+            // anchor already at right edge of word; keep it
+        } else if (anchor < len && isGestureWordChar(t.charAt(anchor))) {
+            // on word char
+        }
+        int start = anchor;
+        int end = anchor;
+        while (start > 0 && isGestureWordChar(t.charAt(start - 1))) start--;
+        while (end < len && isGestureWordChar(t.charAt(end))) end++;
+        if (start < end) {
+            try {
+                ic.finishComposingText();
+                ic.setSelection(start, end);
+                mHasSelection = true;
+                updateToolbarState();
+            } catch (final Throwable ignored) {
+            }
+        }
+    }
+
+    private static boolean isBlankTextRange(final CharSequence t, final int start, final int end) {
+        for (int i = start; i < end; i++) {
+            if (!Character.isWhitespace(t.charAt(i))) return false;
+        }
+        return true;
     }
 
     private static boolean isGestureWordChar(final char c) {
@@ -664,6 +722,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 performUndo();
             } else if (id == R.id.toolbar_select_all) {
                 performContextAction(android.R.id.selectAll);
+            } else if (id == R.id.toolbar_select_word) {
+                selectWordAtCursor();
             } else if (id == R.id.toolbar_history) {
                 toggleClipboardPanel();
             } else if (id == R.id.toolbar_email) {
@@ -689,6 +749,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         idMap.put(ToolbarConfig.ID_SELECT_ALL, R.id.toolbar_select_all);
         idMap.put(ToolbarConfig.ID_COPY, R.id.toolbar_copy);
         idMap.put(ToolbarConfig.ID_CUT, R.id.toolbar_cut);
+        idMap.put(ToolbarConfig.ID_SELECT_WORD, R.id.toolbar_select_word);
         idMap.put(ToolbarConfig.ID_UNDO, R.id.toolbar_undo);
         idMap.put(ToolbarConfig.ID_EMAIL, R.id.toolbar_email);
         idMap.put(ToolbarConfig.ID_PASTE, R.id.toolbar_paste);
