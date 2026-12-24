@@ -1789,7 +1789,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         detailBody.setTextIsSelectable(true);
         detailBodyScroll.addView(detailBody, new android.widget.ScrollView.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        final int maxListH = Math.min((int) (getResources().getDisplayMetrics().heightPixels * 0.68f), dp(540));
+        final int maxListH = Math.min((int) (getResources().getDisplayMetrics().heightPixels * 0.80f), dp(640));
         final int[] listFullHeight = {dp(90)};
         final android.widget.LinearLayout[] selectedCard = {null};
         final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -1958,10 +1958,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                                         detailFrom.setText(fromStr + (timeStr.isEmpty() ? "" : "  \u00b7  " + timeStr));
                                         detailBody.setText(bodyText);
                                         final int lines = Math.max(1, bodyText.length() / 42 + bodyText.split("\n").length);
-                                        dbslp.height = Math.max(dp(48), Math.min(dp(140), lines * dp(16) + dp(6)));
+                                        dbslp.height = Math.max(dp(60), Math.min(dp(220), lines * dp(16) + dp(8)));
                                         detailBodyScroll.requestLayout();
                                         detailPanel.setVisibility(android.view.View.VISIBLE);
-                                        svlp.height = Math.min(listFullHeight[0], dp(130));
+                                        svlp.height = Math.min(listFullHeight[0], dp(180));
                                         sv.requestLayout();
                                     });
 
