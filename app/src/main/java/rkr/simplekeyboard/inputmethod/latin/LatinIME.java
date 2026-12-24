@@ -483,15 +483,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private float mSelectDownX = 0f;
     private float mSelectDownY = 0f;
 
-    private final Runnable mSelectTapRunnable = new Runnable() {
+    private final Runnable mSelectTapResetRunnable = new Runnable() {
         @Override public void run() {
-            final int count = mSelectTapCount;
             mSelectTapCount = 0;
-            if (count == 1) {
-                performContextAction(android.R.id.selectAll);
-            } else if (count == 2) {
-                selectLineAtCursor();
-            }
         }
     };
 
@@ -527,7 +521,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             }
             if (action == android.view.MotionEvent.ACTION_CANCEL) {
                 mHandler.removeCallbacks(mSelectLongPressRunnable);
-                mHandler.removeCallbacks(mSelectTapRunnable);
+                mHandler.removeCallbacks(mSelectTapResetRunnable);
                 mSelectTapCount = 0;
                 mSelectLongFired = false;
                 v.setPressed(false);
@@ -541,12 +535,13 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     return true;
                 }
                 mSelectTapCount++;
-                mHandler.removeCallbacks(mSelectTapRunnable);
+                mHandler.removeCallbacks(mSelectTapResetRunnable);
                 if (mSelectTapCount >= 2) {
                     mSelectTapCount = 0;
                     selectLineAtCursor();
                 } else {
-                    mHandler.postDelayed(mSelectTapRunnable, 300L);
+                    performContextAction(android.R.id.selectAll);
+                    mHandler.postDelayed(mSelectTapResetRunnable, 300L);
                 }
                 return true;
             }
