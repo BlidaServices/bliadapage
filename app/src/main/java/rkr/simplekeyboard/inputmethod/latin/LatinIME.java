@@ -631,7 +631,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         if (trBtnState != null) {
             trBtnState.setEnabled(true);
             trBtnState.setClickable(true);
-            trBtnState.setAlpha(hasText ? 1.0f : 0.35f);
+            trBtnState.setAlpha(hasSelection ? 1.0f : 0.35f);
         }
         final boolean hasDdgToken = !ToolbarConfig.getDdgToken(this).isEmpty();
         setToolbarButtonState(R.id.toolbar_email, hasDdgToken, foreground);
