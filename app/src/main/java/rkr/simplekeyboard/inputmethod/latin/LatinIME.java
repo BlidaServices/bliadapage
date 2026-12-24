@@ -617,31 +617,53 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         if (et == null || et.text == null || et.text.length() == 0) return;
         final CharSequence t = et.text;
         final int len = t.length();
-        int cursor = Math.min(et.selectionStart, et.selectionEnd);
-        if (cursor < 0) cursor = 0;
-        if (cursor > len) cursor = len;
-        int anchor = cursor;
-        // If cursor is not on a word char, find nearest word char (prefer left, then right).
-        if (!(anchor < len && isGestureWordChar(t.charAt(anchor))) && !(anchor > 0 && isGestureWordChar(t.charAt(anchor - 1)))) {
-            int l = anchor - 1;
-            int r = anchor;
-            boolean found = false;
-            while (l >= 0 || r < len) {
-                if (l >= 0 && isGestureWordChar(t.charAt(l))) { anchor = l + 1; found = true; break; }
-                if (r < len && isGestureWordChar(t.charAt(r))) { anchor = r + 1; found = true; break; }
-                l--; r++;
-            }
-            if (!found) return;
-        } else if (!(anchor < len && isGestureWordChar(t.charAt(anchor))) && anchor > 0 && isGestureWordChar(t.charAt(anchor - 1))) {
-            // anchor already at right edge of word; keep it
-        } else if (anchor < len && isGestureWordChar(t.charAt(anchor))) {
-            // on word char
+        int selStart = et.selectionStart;
+        int selEnd = et.selectionEnd;
+        if (selStart < 0 || selEnd < 0) return;
+        if (selStart > selEnd) { final int tmp = selStart; selStart = selEnd; selEnd = tmp; }
+        final boolean hasSelection = selEnd > selStart;
+
+        int searchFrom;
+        if (hasSelection) {
+            // Repeated click: move to the previous word before current selection.
+            searchFrom = selStart;
+        } else {
+            // First click: select word at/around cursor.
+            searchFrom = selEnd;
         }
-        int start = anchor;
-        int end = anchor;
-        while (start > 0 && isGestureWordChar(t.charAt(start - 1))) start--;
-        while (end < len && isGestureWordChar(t.charAt(end))) end++;
-        if (start < end) {
+
+        int end = -1;
+        int start = -1;
+        if (hasSelection) {
+            // Find previous word ending at or before searchFrom.
+            int i = searchFrom;
+            while (i > 0 && !isGestureWordChar(t.charAt(i - 1))) i--;
+            if (i <= 0) return;
+            end = i;
+            start = i;
+            while (start > 0 && isGestureWordChar(t.charAt(start - 1))) start--;
+        } else {
+            int anchor = searchFrom;
+            // If cursor is not on/next to a word char, find nearest word char (prefer left, then right).
+            boolean onWord = (anchor < len && isGestureWordChar(t.charAt(anchor))) || (anchor > 0 && isGestureWordChar(t.charAt(anchor - 1)));
+            if (!onWord) {
+                int l = anchor - 1;
+                int r = anchor;
+                boolean found = false;
+                while (l >= 0 || r < len) {
+                    if (l >= 0 && isGestureWordChar(t.charAt(l))) { anchor = l + 1; found = true; break; }
+                    if (r < len && isGestureWordChar(t.charAt(r))) { anchor = r + 1; found = true; break; }
+                    l--; r++;
+                }
+                if (!found) return;
+            }
+            start = anchor;
+            end = anchor;
+            while (start > 0 && isGestureWordChar(t.charAt(start - 1))) start--;
+            while (end < len && isGestureWordChar(t.charAt(end))) end++;
+        }
+
+        if (start >= 0 && end > start) {
             try {
                 ic.finishComposingText();
                 ic.setSelection(start, end);
@@ -854,6 +876,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
         final boolean hasText = hasAnyInputText();
         setToolbarButtonState(R.id.toolbar_select_all, hasText, foreground);
+        setToolbarButtonState(R.id.toolbar_select_word, hasText, foreground);
         setToolbarButtonState(R.id.toolbar_copy, hasSelection, foreground);
         setToolbarButtonState(R.id.toolbar_cut, hasSelection, foreground);
         setToolbarButtonState(R.id.toolbar_undo, !mUndoStack.isEmpty(), foreground);
