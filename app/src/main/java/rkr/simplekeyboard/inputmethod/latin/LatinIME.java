@@ -104,6 +104,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private View mEmojiPanelView;
     private SymbolsPanelHelper mSymbolsPanel;
     private View mSymbolsPanelView;
+    private ClipboardPanelHelper mClipboardPanel;
+    private View mClipboardPanelView;
     private int mToolbarPage = 0;
     private final java.util.ArrayDeque<String> mUndoStack = new java.util.ArrayDeque<>();
     private boolean mDeleteSwipeConsumed = false;
@@ -495,7 +497,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             } else if (id == R.id.toolbar_select_all) {
                 performContextAction(android.R.id.selectAll);
             } else if (id == R.id.toolbar_history) {
-                showClipboardHistory();
+                toggleClipboardPanel();
             } else if (id == R.id.toolbar_email) {
                 generateDdgEmail();
             } else if (id == R.id.toolbar_otp) {
@@ -1470,6 +1472,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     public void onStartInputView(final EditorInfo editorInfo, final boolean restarting) {
         hideEmojiPanel();
         hideSymbolsPanel();
+        hideClipboardPanel();
         mHandler.onStartInputView(editorInfo, restarting);
     }
 
@@ -1477,6 +1480,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     public void onFinishInputView(final boolean finishingInput) {
         hideEmojiPanel();
         hideSymbolsPanel();
+        hideClipboardPanel();
         mInputLogic.clearCaches();
         mRichImm.resetSubtypeCycleOrder();
         mHandler.onFinishInputView(finishingInput);
@@ -1624,6 +1628,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     public void onWindowHidden() {
         hideEmojiPanel();
         hideSymbolsPanel();
+        hideClipboardPanel();
         super.onWindowHidden();
         final MainKeyboardView mainKeyboardView = mKeyboardSwitcher.getMainKeyboardView();
         if (mainKeyboardView != null) {
@@ -2145,6 +2150,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         if (mInputView == null) return;
         try {
             hideSymbolsPanel();
+            hideClipboardPanel();
             if (mEmojiPanel == null) {
                 mEmojiPanel = new EmojiPanelHelper(this, new EmojiPanelHelper.Listener() {
                     @Override public void onEmoji(final String emoji) {
@@ -2236,7 +2242,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     public void hideEmojiPanel() {
         try {
             final View keyboardView = mKeyboardSwitcher == null ? null : mKeyboardSwitcher.getMainKeyboardView();
-            if (keyboardView != null) keyboardView.setVisibility(View.VISIBLE);
+            if (keyboardView != null && (mSymbolsPanelView == null || mSymbolsPanelView.getVisibility() != View.VISIBLE)
+                    && (mClipboardPanelView == null || mClipboardPanelView.getVisibility() != View.VISIBLE)) keyboardView.setVisibility(View.VISIBLE);
             if (mEmojiPanelView != null) mEmojiPanelView.setVisibility(View.GONE);
             hideEmojiToolbar();
         } catch (final Throwable t) {
@@ -2248,6 +2255,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         if (mInputView == null) return;
         try {
             hideEmojiPanel();
+            hideClipboardPanel();
             if (mSymbolsPanel == null) {
                 mSymbolsPanel = new SymbolsPanelHelper(this, new SymbolsPanelHelper.Listener() {
                     @Override public void onSymbol(final String symbol) {
@@ -2320,12 +2328,78 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         try {
             if (mSymbolsPanelView != null) mSymbolsPanelView.setVisibility(View.GONE);
             final View keyboardView = mKeyboardSwitcher == null ? null : mKeyboardSwitcher.getMainKeyboardView();
-            if (keyboardView != null && (mEmojiPanelView == null || mEmojiPanelView.getVisibility() != View.VISIBLE)) {
+            if (keyboardView != null && (mEmojiPanelView == null || mEmojiPanelView.getVisibility() != View.VISIBLE)
+                    && (mClipboardPanelView == null || mClipboardPanelView.getVisibility() != View.VISIBLE)) {
                 keyboardView.setVisibility(View.VISIBLE);
             }
             hideEmojiToolbar();
         } catch (final Throwable t) {
             Log.w(TAG, "Unable to hide symbols panel", t);
+        }
+    }
+
+    private void toggleClipboardPanel() {
+        if (mClipboardPanelView != null && mClipboardPanelView.getVisibility() == View.VISIBLE) {
+            hideClipboardPanel();
+        } else {
+            showClipboardPanel();
+        }
+    }
+
+    public void showClipboardPanel() {
+        if (mInputView == null) return;
+        try {
+            hideEmojiPanel();
+            hideSymbolsPanel();
+            if (mClipboardPanel == null) {
+                mClipboardPanel = new ClipboardPanelHelper(this, new ClipboardPanelHelper.Listener() {
+                    @Override public void onPaste(final String text) {
+                        final InputConnection ic = getCurrentInputConnection();
+                        if (ic != null) ic.commitText(text, 1);
+                    }
+                    @Override public void onClose() { hideClipboardPanel(); }
+                });
+            }
+            final View keyboardView = mKeyboardSwitcher.getMainKeyboardView();
+            final android.view.ViewGroup container = keyboardView != null ? (android.view.ViewGroup) keyboardView.getParent() : null;
+            if (container == null) return;
+            if (mClipboardPanelView == null) {
+                mClipboardPanelView = mClipboardPanel.getView();
+                mClipboardPanelView.setLayoutParams(new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, keyboardView.getHeight() > 0 ? keyboardView.getHeight() : dp(260)));
+                container.addView(mClipboardPanelView);
+            } else {
+                final android.widget.LinearLayout.LayoutParams lp = (android.widget.LinearLayout.LayoutParams) mClipboardPanelView.getLayoutParams();
+                if (keyboardView.getHeight() > 0) { lp.height = keyboardView.getHeight(); mClipboardPanelView.setLayoutParams(lp); }
+            }
+            if (keyboardView != null) keyboardView.setVisibility(View.GONE);
+            mClipboardPanelView.setVisibility(View.VISIBLE);
+            final int themeId = KeyboardTheme.getKeyboardTheme(this).mThemeId;
+            final int panelBg; final int fg;
+            if (themeId == KeyboardTheme.THEME_ID_LIGHT || themeId == KeyboardTheme.THEME_ID_LIGHT_BORDER) {
+                panelBg = getResources().getColor(R.color.background_lxx_light); fg = getResources().getColor(R.color.key_text_color_lxx_light);
+            } else if (themeId == KeyboardTheme.THEME_ID_SYSTEM || themeId == KeyboardTheme.THEME_ID_SYSTEM_BORDER) {
+                panelBg = getResources().getColor(R.color.background_lxx_system); fg = getResources().getColor(R.color.key_text_color_lxx_system);
+            } else {
+                panelBg = getResources().getColor(R.color.background_lxx_dark); fg = getResources().getColor(R.color.key_text_color_lxx_dark);
+            }
+            mClipboardPanelView.setBackgroundColor(panelBg);
+            mClipboardPanel.setColors(panelBg, fg);
+        } catch (final Throwable t) {
+            Log.w(TAG, "Unable to show clipboard panel", t);
+        }
+    }
+
+    public void hideClipboardPanel() {
+        try {
+            if (mClipboardPanelView != null) mClipboardPanelView.setVisibility(View.GONE);
+            final View keyboardView = mKeyboardSwitcher == null ? null : mKeyboardSwitcher.getMainKeyboardView();
+            if (keyboardView != null
+                    && (mEmojiPanelView == null || mEmojiPanelView.getVisibility() != View.VISIBLE)
+                    && (mSymbolsPanelView == null || mSymbolsPanelView.getVisibility() != View.VISIBLE)) {
+                keyboardView.setVisibility(View.VISIBLE);
+            }
+        } catch (final Throwable t) {
+            Log.w(TAG, "Unable to hide clipboard panel", t);
         }
     }
 
