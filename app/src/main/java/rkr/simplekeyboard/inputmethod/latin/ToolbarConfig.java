@@ -163,6 +163,16 @@ public final class ToolbarConfig {
         else e.putString(KEY_TRANSLATE_KEY_GEMINI, k);
         e.apply();
     }
+    public static final String KEY_TRANSLATE_MODE = "translate_action_mode";
+
+    public static String getTranslateMode(final Context context) {
+        return "correct".equals(prefs(context).getString(KEY_TRANSLATE_MODE, "translate")) ? "correct" : "translate";
+    }
+
+    public static void setTranslateMode(final Context context, final String mode) {
+        prefs(context).edit().putString(KEY_TRANSLATE_MODE, "correct".equals(mode) ? "correct" : "translate").apply();
+    }
+
     public static String getTranslateTarget(final Context context) {
         return prefs(context).getString(KEY_TRANSLATE_TARGET, "en");
     }

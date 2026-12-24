@@ -61,10 +61,10 @@ public final class ClipboardPanelHelper {
 
         mCopiesList = new LinearLayout(mContext);
         mCopiesList.setOrientation(LinearLayout.VERTICAL);
-        mCopiesList.setPadding(dp(6), dp(4), dp(6), dp(6));
+        mCopiesList.setPadding(dp(2), dp(2), dp(2), dp(4));
         mPinnedList = new LinearLayout(mContext);
         mPinnedList.setOrientation(LinearLayout.VERTICAL);
-        mPinnedList.setPadding(dp(6), dp(4), dp(6), dp(6));
+        mPinnedList.setPadding(dp(2), dp(2), dp(2), dp(4));
 
         final ScrollView copiesScroll = new ScrollView(mContext);
         copiesScroll.setFillViewport(true);
@@ -216,7 +216,7 @@ public final class ClipboardPanelHelper {
         card.setOnClickListener(v -> mListener.onPaste(text));
 
         final LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        lp.setMargins(dp(2), dp(1), dp(2), dp(1));
         card.setLayoutParams(lp);
         return card;
     }

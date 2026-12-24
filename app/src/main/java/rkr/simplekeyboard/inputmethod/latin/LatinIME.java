@@ -439,12 +439,16 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                             android.widget.Toast.makeText(LatinIME.this, R.string.toolbar_translate, android.widget.Toast.LENGTH_SHORT).show();
                             return;
                         }
-                        translateCurrentText();
+                        if ("correct".equals(ToolbarConfig.getTranslateMode(LatinIME.this))) {
+                            correctCurrentText();
+                        } else {
+                            translateCurrentText();
+                        }
                     }
                 });
                 trBtn.setOnLongClickListener(new android.view.View.OnLongClickListener() {
                     @Override public boolean onLongClick(final View v) {
-                        cycleTranslateTarget();
+                        showTranslateModeDialog();
                         return true;
                     }
                 });
@@ -636,6 +640,11 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         setToolbarButtonState(R.id.toolbar_gmail, true, foreground);
         setToolbarButtonState(R.id.toolbar_translate, hasText, foreground);
         final View trBtnState = mToolbar.findViewById(R.id.toolbar_translate);
+        if (trBtnState instanceof ImageButton) {
+            final boolean correctMode = "correct".equals(ToolbarConfig.getTranslateMode(this));
+            ((ImageButton) trBtnState).setImageResource(correctMode ? R.drawable.ic_material_edit : R.drawable.ic_material_translate);
+            trBtnState.setContentDescription(correctMode ? "AI Correct" : getString(R.string.toolbar_translate));
+        }
         if (trBtnState != null) {
             trBtnState.setEnabled(true);
             trBtnState.setClickable(true);
@@ -1099,6 +1108,202 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             }
         } catch (final Throwable ignored) {}
         updateToolbarState();
+    }
+
+    private int dialogTextColor() {
+        try {
+            final android.util.TypedValue tv = new android.util.TypedValue();
+            if (getTheme().resolveAttribute(android.R.attr.textColorPrimary, tv, true)) {
+                if (tv.resourceId != 0) return getResources().getColor(tv.resourceId);
+                return tv.data;
+            }
+        } catch (Throwable ignored) {}
+        return 0xFF888888;
+    }
+
+    private void showTranslateModeDialog() {
+        try {
+            final int fg = dialogTextColor();
+            final android.widget.LinearLayout root = new android.widget.LinearLayout(this);
+            root.setOrientation(android.widget.LinearLayout.VERTICAL);
+            root.setPadding(dp(8), dp(8), dp(8), dp(8));
+            final String targetLabel = translateTargetLabel(ToolbarConfig.getTranslateTarget(this));
+
+            final android.widget.TextView translateRowText = new android.widget.TextView(this);
+            final android.widget.TextView targetRowText = new android.widget.TextView(this);
+            final AlertDialog[] dlgRef = new AlertDialog[1];
+
+            final android.widget.LinearLayout translateRow = new android.widget.LinearLayout(this);
+            translateRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            translateRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            translateRow.setPadding(dp(12), dp(12), dp(12), dp(12));
+            translateRow.setClickable(true);
+            final android.widget.ImageView trIcon = new android.widget.ImageView(this);
+            trIcon.setImageResource(R.drawable.ic_material_translate);
+            trIcon.setColorFilter(fg);
+            translateRow.addView(trIcon, new android.widget.LinearLayout.LayoutParams(dp(24), dp(24)));
+            translateRowText.setText("Translate  →  " + targetLabel);
+            translateRowText.setTextColor(fg);
+            translateRowText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
+            translateRowText.setPadding(dp(14), 0, 0, 0);
+            translateRow.addView(translateRowText, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            translateRow.setOnClickListener(v -> {
+                ToolbarConfig.setTranslateMode(this, "translate");
+                updateToolbarState();
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+            });
+            root.addView(translateRow, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            final android.widget.LinearLayout correctRow = new android.widget.LinearLayout(this);
+            correctRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            correctRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            correctRow.setPadding(dp(12), dp(12), dp(12), dp(12));
+            correctRow.setClickable(true);
+            final android.widget.ImageView corIcon = new android.widget.ImageView(this);
+            corIcon.setImageResource(R.drawable.ic_material_edit);
+            corIcon.setColorFilter(fg);
+            correctRow.addView(corIcon, new android.widget.LinearLayout.LayoutParams(dp(24), dp(24)));
+            final android.widget.TextView corText = new android.widget.TextView(this);
+            corText.setText("AI Correct — تصحيح النص (جزائري / فصحى)");
+            corText.setTextColor(fg);
+            corText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
+            corText.setPadding(dp(14), 0, 0, 0);
+            correctRow.addView(corText, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            correctRow.setOnClickListener(v -> {
+                ToolbarConfig.setTranslateMode(this, "correct");
+                updateToolbarState();
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+            });
+            root.addView(correctRow, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            targetRowText.setText("Target language: " + targetLabel + "  (tap to change)");
+            targetRowText.setTextColor(fg);
+            targetRowText.setAlpha(0.7f);
+            targetRowText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+            targetRowText.setPadding(dp(12), dp(8), dp(12), dp(12));
+            targetRowText.setClickable(true);
+            targetRowText.setOnClickListener(v -> {
+                cycleTranslateTarget();
+                final String nl = translateTargetLabel(ToolbarConfig.getTranslateTarget(this));
+                targetRowText.setText("Target language: " + nl + "  (tap to change)");
+                translateRowText.setText("Translate  →  " + nl);
+            });
+            root.addView(targetRowText, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            final AlertDialog dialog = new AlertDialog.Builder(this)
+                    .setTitle("Translation / Correction")
+                    .setView(root)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .create();
+            dlgRef[0] = dialog;
+            final android.view.Window window = dialog.getWindow();
+            final android.view.Window windowTokenSource = getWindow().getWindow();
+            final android.view.View tokenView = mInputView != null ? mInputView : windowTokenSource != null ? windowTokenSource.getDecorView() : null;
+            if (window != null && tokenView != null && tokenView.getWindowToken() != null) {
+                final android.view.WindowManager.LayoutParams lp = window.getAttributes();
+                lp.token = tokenView.getWindowToken();
+                lp.type = android.view.WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG;
+                window.setAttributes(lp);
+                window.addFlags(android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+            }
+            dialog.show();
+        } catch (final Throwable t) {
+            Log.w(TAG, "Unable to show translate mode dialog", t);
+        }
+    }
+
+    private String translateTargetLabel(final String code) {
+        if ("fr".equalsIgnoreCase(code)) return "Français";
+        if ("ar".equalsIgnoreCase(code)) return "العربية";
+        return "English";
+    }
+
+    private void correctCurrentText() {
+        final InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        CharSequence selected = null;
+        try { selected = ic.getSelectedText(0); } catch (Throwable ignored) {}
+        final boolean hadSelection = selected != null && selected.length() > 0;
+        String text = hadSelection ? selected.toString() : "";
+        if (!hadSelection) {
+            try {
+                final CharSequence before = ic.getTextBeforeCursor(10000, 0);
+                final CharSequence after = ic.getTextAfterCursor(10000, 0);
+                final StringBuilder sb = new StringBuilder();
+                if (before != null) sb.append(before);
+                if (after != null) sb.append(after);
+                text = sb.toString();
+            } catch (Throwable ignored) {}
+        }
+        final String inputText = text;
+        if (inputText.trim().isEmpty()) return;
+        String provider = ToolbarConfig.getTranslateProvider(this);
+        String apiKey = ToolbarConfig.getTranslateKey(this, provider);
+        if ("deepl".equals(provider) || apiKey.isEmpty()) {
+            final String gk = ToolbarConfig.getTranslateKey(this, "groq");
+            if (!gk.isEmpty()) { provider = "groq"; apiKey = gk; }
+            else {
+                final String gem = ToolbarConfig.getTranslateKey(this, "gemini");
+                if (!gem.isEmpty()) { provider = "gemini"; apiKey = gem; }
+            }
+        }
+        if (apiKey.isEmpty() || "deepl".equals(provider)) {
+            android.widget.Toast.makeText(this, "Set API key in settings", android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final String useProvider = provider;
+        final String useKey = apiKey;
+        android.widget.Toast.makeText(this, "Correcting...", android.widget.Toast.LENGTH_SHORT).show();
+        final boolean replaceAll = !hadSelection;
+        new Thread(new Runnable() {
+            @Override public void run() {
+                try {
+                    final String corrected = callCorrectApi(useProvider, useKey, inputText);
+                    final String out = corrected == null ? "" : corrected.trim();
+                    mHandler.post(new Runnable() {
+                        @Override public void run() {
+                            applyTranslation(replaceAll, out, inputText);
+                        }
+                    });
+                } catch (final Exception e) {
+                    mHandler.post(new Runnable() {
+                        @Override public void run() {
+                            android.widget.Toast.makeText(LatinIME.this, "Correct error: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+                        }
+                    });
+                }
+            }
+        }).start();
+    }
+
+    private String correctionPrompt() {
+        return "صحّح الأخطاء الإملائية وأخطاء الحروف والكتابة في النص العربي التالي. "
+                + "النص قد يكون مكتوبًا باللهجة الجزائرية أو بالعربية الفصحى: "
+                + "إن كان باللهجة الجزائرية فحافظ عليها تمامًا ولا تحوّله إلى الفصحى، "
+                + "وإن كان بالفصحى فحافظ على الفصحى. "
+                + "لا تغيّر الكلمات الصحيحة ولا المعنى ولا الأسلوب، وأصلح فقط الأخطاء الواضحة. "
+                + "أخرج النص المصحّح فقط دون أي شرح أو تعليق أو علامات اقتباس.";
+    }
+
+    private String callCorrectApi(final String provider, final String apiKey, final String text) throws Exception {
+        if ("groq".equals(provider)) return correctGroq(apiKey, text);
+        return correctGemini(apiKey, text);
+    }
+
+    private String correctGemini(final String apiKey, final String text) throws Exception {
+        final String url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=" + java.net.URLEncoder.encode(apiKey, "UTF-8");
+        final String prompt = correctionPrompt() + "\n\n" + text;
+        final String body = "{\"contents\":[{\"parts\":[{\"text\":" + jsonString(prompt) + "}]}]}";
+        final String resp = httpPostJson(url, body, null);
+        return extractJsonString(resp, "text");
+    }
+
+    private String correctGroq(final String apiKey, final String text) throws Exception {
+        final String url = "https://api.groq.com/openai/v1/chat/completions";
+        final String prompt = correctionPrompt();
+        final String body = "{\"model\":\"openai/gpt-oss-120b\",\"messages\":[{\"role\":\"system\",\"content\":" + jsonString(prompt) + "},{\"role\":\"user\",\"content\":" + jsonString(text) + "}],\"temperature\":0.1}";
+        final String resp = httpPostJson(url, body, "Bearer " + apiKey);
+        return extractJsonString(resp, "content");
     }
 
     private void cycleTranslateTarget() {
