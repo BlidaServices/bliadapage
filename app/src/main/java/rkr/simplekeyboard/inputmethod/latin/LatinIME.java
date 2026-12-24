@@ -1572,16 +1572,20 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             mInputLogic.mConnection.setSelection(start, end);
             hapticTickFeedback();
         } else {
-            for (; steps < 0; steps++)
+            for (; steps < 0; steps++) {
+                pushUndoForDelete();
                 mInputLogic.sendDownUpKeyEvent(KeyEvent.KEYCODE_DEL);
+            }
             hapticTickFeedback();
         }
     }
 
     @Override
     public void onUpWithDeletePointerActive() {
-        if (mInputLogic.mConnection.hasSelection())
+        if (mInputLogic.mConnection.hasSelection()) {
+            pushUndoForDelete();
             mInputLogic.mConnection.deleteSelectedText();
+        }
     }
 
     @Override
@@ -1876,12 +1880,15 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                         try {
                             final CharSequence selected = ic.getSelectedText(0);
                             if (selected != null && selected.length() > 0) {
+                                pushUndoText(selected.toString());
                                 ic.commitText("", 1);
                                 return;
                             }
                             final CharSequence before = ic.getTextBeforeCursor(64, 0);
                             if (before != null && before.length() > 0) {
-                                ic.deleteSurroundingText(Math.max(1, lastGraphemeLength(before)), 0);
+                                final int len = Math.max(1, lastGraphemeLength(before));
+                                pushUndoText(before.subSequence(before.length() - len, before.length()).toString());
+                                ic.deleteSurroundingText(len, 0);
                             } else {
                                 LatinIME.this.onPressKey(Constants.CODE_DELETE, 0, true);
                                 LatinIME.this.onCodeInput(Constants.CODE_DELETE, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false);
@@ -1975,10 +1982,12 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                         if (ic == null) return;
                         try {
                             final CharSequence selected = ic.getSelectedText(0);
-                            if (selected != null && selected.length() > 0) { ic.commitText("", 1); return; }
+                            if (selected != null && selected.length() > 0) { pushUndoText(selected.toString()); ic.commitText("", 1); return; }
                             final CharSequence before = ic.getTextBeforeCursor(64, 0);
                             if (before != null && before.length() > 0) {
-                                ic.deleteSurroundingText(Math.max(1, lastGraphemeLength(before)), 0);
+                                final int len = Math.max(1, lastGraphemeLength(before));
+                                pushUndoText(before.subSequence(before.length() - len, before.length()).toString());
+                                ic.deleteSurroundingText(len, 0);
                             } else {
                                 LatinIME.this.onPressKey(Constants.CODE_DELETE, 0, true);
                                 LatinIME.this.onCodeInput(Constants.CODE_DELETE, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false);
