@@ -2337,7 +2337,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             }
         };
 
-        aliasView.setOnClickListener(v -> {
+        final View.OnClickListener copyAlias = v -> {
             final String a = ToolbarConfig.getLastDdgAlias(LatinIME.this);
             final String c = GmailStore.getAlias(LatinIME.this);
             final String shown = (a != null && !a.isEmpty()) ? a : c;
@@ -2345,7 +2345,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 copyMailText(shown);
                 Toast.makeText(LatinIME.this, "Email copied", Toast.LENGTH_SHORT).show();
             }
-        });
+        };
+        aliasView.setOnClickListener(copyAlias);
+        headerCol.setOnClickListener(copyAlias);
+        headerCol.setClickable(true);
         refreshBtn.setOnClickListener(v -> load.run());
 
         final android.view.Window window = dialog.getWindow();
