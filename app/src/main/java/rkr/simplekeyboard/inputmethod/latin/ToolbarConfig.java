@@ -35,7 +35,7 @@ public final class ToolbarConfig {
     public static final String KEY_TRANSLATE_TARGET = "translate_target_lang";
 
     public static final List<String> DEFAULT_ORDER = Arrays.asList(
-            ID_SELECT_ALL, ID_COPY, ID_CUT, ID_UNDO, ID_PASTE, ID_CLIPBOARD, ID_EMAIL, ID_OTP, ID_GMAIL, ID_TRANSLATE
+            ID_SELECT_ALL, ID_COPY, ID_CUT, ID_TRANSLATE, ID_UNDO, ID_PASTE, ID_CLIPBOARD, ID_EMAIL, ID_OTP, ID_GMAIL
     );
 
     public static final class Item {
@@ -94,18 +94,15 @@ public final class ToolbarConfig {
                 }
             }
         }
-        // Ensure undo is placed after cut for existing saved configs.
-        int cutIdx = -1, undoIdx = -1;
+        // Ensure translate is after cut and undo after translate for existing saved configs.
+        int cutIdx = -1, trIdx = -1, undoIdx = -1;
         for (int i = 0; i < dedup.size(); i++) {
             if (ID_CUT.equals(dedup.get(i).id)) cutIdx = i;
+            if (ID_TRANSLATE.equals(dedup.get(i).id)) trIdx = i;
             if (ID_UNDO.equals(dedup.get(i).id)) undoIdx = i;
         }
-        if (undoIdx >= 0 && cutIdx >= 0 && undoIdx != cutIdx + 1) {
-            final Item undo = dedup.remove(undoIdx);
-            cutIdx = -1;
-            for (int i = 0; i < dedup.size(); i++) if (ID_CUT.equals(dedup.get(i).id)) { cutIdx = i; break; }
-            dedup.add(cutIdx + 1, undo);
-        }
+        if (trIdx >= 0) { final Item tr = dedup.remove(trIdx); cutIdx = -1; for (int i=0;i<dedup.size();i++) if (ID_CUT.equals(dedup.get(i).id)) {cutIdx=i; break;} dedup.add(cutIdx >= 0 ? cutIdx + 1 : 0, tr); }
+        if (undoIdx >= 0) { undoIdx = -1; for (int i=0;i<dedup.size();i++) if (ID_UNDO.equals(dedup.get(i).id)) {undoIdx=i; break;} final Item un = dedup.remove(undoIdx); int tIdx = -1; for (int i=0;i<dedup.size();i++) if (ID_TRANSLATE.equals(dedup.get(i).id)) {tIdx=i; break;} if (tIdx < 0) { for (int i=0;i<dedup.size();i++) if (ID_CUT.equals(dedup.get(i).id)) {tIdx=i; break;} } dedup.add(tIdx >= 0 ? tIdx + 1 : 0, un); }
         return dedup;
     }
 

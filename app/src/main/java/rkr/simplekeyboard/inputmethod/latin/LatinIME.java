@@ -131,10 +131,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             R.id.toolbar_email, R.id.toolbar_paste, R.id.toolbar_history, R.id.toolbar_otp, R.id.toolbar_gmail, R.id.toolbar_translate
     };
     private static final int[] TOOLBAR_PAGE1_IDS = {
-            R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut, R.id.toolbar_undo, R.id.toolbar_paste, R.id.toolbar_history
+            R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut, R.id.toolbar_translate, R.id.toolbar_undo, R.id.toolbar_paste, R.id.toolbar_history
     };
     private static final int[] TOOLBAR_PAGE2_IDS = {
-            R.id.toolbar_email, R.id.toolbar_otp, R.id.toolbar_gmail, R.id.toolbar_translate
+            R.id.toolbar_email, R.id.toolbar_otp, R.id.toolbar_gmail
     };
 
     public final UIHandler mHandler = new UIHandler(this);
@@ -440,6 +440,16 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     button.setOnTouchListener(swipeMaker.make());
                 }
             }
+            final View trBtn = view.findViewById(R.id.toolbar_translate);
+            if (trBtn != null) {
+                trBtn.setLongClickable(true);
+                trBtn.setOnLongClickListener(new android.view.View.OnLongClickListener() {
+                    @Override public boolean onLongClick(final View v) {
+                        cycleTranslateTarget();
+                        return true;
+                    }
+                });
+            }
 
             applyToolbarConfig();
             applyToolbarColors();
@@ -650,9 +660,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 } else if (ToolbarConfig.ID_GMAIL.equals(item.id)) {
                     final View v = mToolbar.findViewById(R.id.toolbar_gmail);
                     if (v != null && item.enabled) v.setVisibility(View.VISIBLE);
-                } else if (ToolbarConfig.ID_TRANSLATE.equals(item.id)) {
-                    final View v = mToolbar.findViewById(R.id.toolbar_translate);
-                    if (v != null && item.enabled) v.setVisibility(View.VISIBLE);
                 }
             }
         } else {
@@ -675,6 +682,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         // undo only on page 1
         final View undoAlways = mToolbar.findViewById(R.id.toolbar_undo);
         if (undoAlways != null) undoAlways.setVisibility(page2 ? View.GONE : View.VISIBLE);
+        final View trAlways = mToolbar.findViewById(R.id.toolbar_translate);
+        if (trAlways != null) trAlways.setVisibility(page2 ? View.GONE : View.VISIBLE);
 
     }
 
@@ -1076,6 +1085,17 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         updateToolbarState();
     }
 
+    private void cycleTranslateTarget() {
+        final String cur = ToolbarConfig.getTranslateTarget(this);
+        final String next;
+        if ("en".equalsIgnoreCase(cur)) next = "fr";
+        else if ("fr".equalsIgnoreCase(cur)) next = "ar";
+        else next = "en";
+        ToolbarConfig.setTranslateTarget(this, next);
+        final String label = "en".equals(next) ? "English" : ("fr".equals(next) ? "Français" : "العربية");
+        android.widget.Toast.makeText(this, label, android.widget.Toast.LENGTH_SHORT).show();
+    }
+
     private void translateCurrentText() {
         final InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
@@ -1151,9 +1171,18 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         return translateGemini(apiKey, target, text);
     }
 
+    private String translationPrompt(final String target) {
+        final String lang;
+        if ("ar".equalsIgnoreCase(target) || "arabic".equalsIgnoreCase(target)) lang = "Arabic";
+        else if ("fr".equalsIgnoreCase(target) || "french".equalsIgnoreCase(target)) lang = "French";
+        else if ("en".equalsIgnoreCase(target) || "english".equalsIgnoreCase(target)) lang = "English";
+        else lang = target;
+        return "Translate the following text to " + lang + ". Output only the translation. No introductions, no explanations, no notes, no quotes.";
+    }
+
     private String translateGemini(final String apiKey, final String target, final String text) throws Exception {
         final String url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=" + java.net.URLEncoder.encode(apiKey, "UTF-8");
-        final String prompt = "Translate the following text to " + target + ". Return only the translation, no explanations.\n\n" + text;
+        final String prompt = translationPrompt(target) + "\n\n" + text;
         final String body = "{\"contents\":[{\"parts\":[{\"text\":" + jsonString(prompt) + "}]}]}";
         final String resp = httpPostJson(url, body, null);
         return extractJsonString(resp, "text");
@@ -1161,8 +1190,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     private String translateGroq(final String apiKey, final String target, final String text) throws Exception {
         final String url = "https://api.groq.com/openai/v1/chat/completions";
-        final String prompt = "Translate the following text to " + target + ". Return only the translation, no explanations.";
-        final String body = "{\"model\":\"llama-3.1-8b-instant\",\"messages\":[{\"role\":\"system\",\"content\":" + jsonString(prompt) + "},{\"role\":\"user\",\"content\":" + jsonString(text) + "}],\"temperature\":0.2}";
+        final String prompt = translationPrompt(target);
+        final String body = "{\"model\":\"openai/gpt-oss-120b\",\"messages\":[{\"role\":\"system\",\"content\":" + jsonString(prompt) + "},{\"role\":\"user\",\"content\":" + jsonString(text) + "}],\"temperature\":0.2}";
         final String resp = httpPostJson(url, body, "Bearer " + apiKey);
         return extractJsonString(resp, "content");
     }
