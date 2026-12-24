@@ -1,16 +1,13 @@
 package rkr.simplekeyboard.inputmethod.latin;
 
-import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.graphics.Typeface;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -58,15 +55,6 @@ public final class ClipboardPanelHelper {
         title.setTypeface(Typeface.DEFAULT_BOLD);
         header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        final TextView clear = new TextView(mContext);
-        clear.setText(R.string.clipboard_history_clear);
-        clear.setPadding(dp(8), dp(6), dp(8), dp(6));
-        clear.setOnClickListener(v -> {
-            ClipboardHistory.clear(mContext);
-            refresh();
-        });
-        header.addView(clear);
-
         final TextView close = new TextView(mContext);
         close.setText("✕");
         close.setPadding(dp(10), dp(6), dp(10), dp(6));
@@ -82,6 +70,35 @@ public final class ClipboardPanelHelper {
         sv.addView(mList, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         mRoot.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        final LinearLayout bottom = new LinearLayout(mContext);
+        bottom.setOrientation(LinearLayout.HORIZONTAL);
+        bottom.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        bottom.setPadding(dp(6), dp(2), dp(6), dp(2));
+
+        final TextView abc = new TextView(mContext);
+        abc.setText("ABC");
+        abc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        abc.setTypeface(Typeface.DEFAULT_BOLD);
+        abc.setPadding(dp(10), dp(8), dp(10), dp(8));
+        abc.setOnClickListener(v -> mListener.onClose());
+        bottom.addView(abc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final View spacer = new View(mContext);
+        bottom.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
+
+        final TextView trash = new TextView(mContext);
+        trash.setText("🗑");
+        trash.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        trash.setPadding(dp(10), dp(8), dp(10), dp(8));
+        trash.setOnClickListener(v -> {
+            ClipboardHistory.clear(mContext);
+            refresh();
+        });
+        bottom.addView(trash, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        mRoot.addView(bottom, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         refresh();
         return mRoot;
     }
@@ -90,11 +107,16 @@ public final class ClipboardPanelHelper {
         mBg = bg; mFg = fg;
         if (mRoot != null) mRoot.setBackgroundColor(bg);
         if (mList != null) mList.setBackgroundColor(bg);
-        // update header
         try {
             final LinearLayout header = (LinearLayout) mRoot.getChildAt(0);
             for (int i = 0; i < header.getChildCount(); i++) {
                 final View c = header.getChildAt(i);
+                if (c instanceof TextView) ((TextView) c).setTextColor(fg);
+            }
+            final LinearLayout bottom = (LinearLayout) mRoot.getChildAt(2);
+            bottom.setBackgroundColor(bg);
+            for (int i = 0; i < bottom.getChildCount(); i++) {
+                final View c = bottom.getChildAt(i);
                 if (c instanceof TextView) ((TextView) c).setTextColor(fg);
             }
         } catch (Throwable ignored) {}
@@ -123,10 +145,10 @@ public final class ClipboardPanelHelper {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             final String left = items.get(i);
-            row.addView(makeItem(left, pinned.contains(left), true));
+            row.addView(makeItem(left, pinned.contains(left)));
             if (i + 1 < items.size()) {
                 final String right = items.get(i + 1);
-                row.addView(makeItem(right, pinned.contains(right), true));
+                row.addView(makeItem(right, pinned.contains(right)));
             } else {
                 final View spacer = new View(mContext);
                 row.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
@@ -135,7 +157,7 @@ public final class ClipboardPanelHelper {
         }
     }
 
-    private View makeItem(final String text, final boolean pinned, final boolean grid) {
+    private View makeItem(final String text, final boolean pinned) {
         final LinearLayout card = new LinearLayout(mContext);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(10), dp(8), dp(10), dp(8));
@@ -145,7 +167,7 @@ public final class ClipboardPanelHelper {
         tv.setTextColor(mFg);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         final String preview = preview(text);
-        final boolean longText = text.length() > 90 || text.split("\n").length > 2;
+        final boolean longText = text.length() > 90 || text.split("\\n").length > 2;
         tv.setText(pinned ? "📌 " + (longText ? preview : text) : (longText ? preview : text));
         tv.setMaxLines(longText ? 4 : 6);
         card.addView(tv);
@@ -167,11 +189,39 @@ public final class ClipboardPanelHelper {
             card.addView(more);
         }
 
-        card.setOnClickListener(v -> mListener.onPaste(text));
-        card.setOnLongClickListener(v -> {
-            showItemMenu(text, pinned);
-            return true;
+        final LinearLayout actions = new LinearLayout(mContext);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.END);
+        actions.setPadding(0, dp(6), 0, 0);
+
+        final TextView copyBtn = new TextView(mContext);
+        copyBtn.setText("⧉");
+        copyBtn.setTextColor(mFg);
+        copyBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        copyBtn.setPadding(dp(8), dp(4), dp(8), dp(4));
+        copyBtn.setOnClickListener(v -> {
+            try {
+                final ClipboardManager cm = (ClipboardManager) mContext.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("text", text));
+                Toast.makeText(mContext, R.string.toolbar_copy, Toast.LENGTH_SHORT).show();
+            } catch (Throwable ignored) {}
         });
+        actions.addView(copyBtn);
+
+        final TextView pinBtn = new TextView(mContext);
+        pinBtn.setText(pinned ? "📍" : "📌");
+        pinBtn.setTextColor(mFg);
+        pinBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        pinBtn.setPadding(dp(8), dp(4), dp(8), dp(4));
+        pinBtn.setOnClickListener(v -> {
+            ClipboardHistory.togglePin(mContext, text);
+            refresh();
+        });
+        actions.addView(pinBtn);
+
+        card.addView(actions);
+
+        card.setOnClickListener(v -> mListener.onPaste(text));
 
         final LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         lp.setMargins(dp(4), dp(4), dp(4), dp(4));
@@ -179,35 +229,10 @@ public final class ClipboardPanelHelper {
         return card;
     }
 
-    private void showItemMenu(final String text, final boolean pinned) {
-        final String[] options = new String[]{getStr(R.string.toolbar_copy), pinned ? "Unpin" : "Pin", "Delete"};
-        new AlertDialog.Builder(mContext)
-                .setItems(options, (DialogInterface d, int which) -> {
-                    if (which == 0) {
-                        try {
-                            final ClipboardManager cm = (ClipboardManager) mContext.getSystemService(Context.CLIPBOARD_SERVICE);
-                            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("text", text));
-                            Toast.makeText(mContext, R.string.toolbar_copy, Toast.LENGTH_SHORT).show();
-                        } catch (Throwable ignored) {}
-                    } else if (which == 1) {
-                        ClipboardHistory.togglePin(mContext, text);
-                        refresh();
-                    } else if (which == 2) {
-                        ClipboardHistory.remove(mContext, text);
-                        refresh();
-                    }
-                })
-                .show();
-    }
-
     private String preview(final String text) {
         String t = text.replace('\n', ' ').trim();
-        if (t.length() > 140) t = t.substring(0, 140) + "...";
+        if (t.length() > 120) t = t.substring(0, 120) + "...";
         return t;
-    }
-
-    private String getStr(final int res) {
-        try { return mContext.getString(res); } catch (Throwable t) { return ""; }
     }
 
     private int blend(final int bg, final int fg, final float a) {
