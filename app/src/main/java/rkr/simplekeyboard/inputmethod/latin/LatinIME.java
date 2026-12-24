@@ -3029,7 +3029,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     @Override
     public void onUpWithSpacePointerActive() {
-        mSpaceSwipeAnchor = -1;
+        // Keep mSpaceSwipeAnchor so the next space-swipe gesture can continue extending
+        // the same selection. It is invalidated automatically when selection edges change.
         mInputLogic.reloadTextCache();
     }
 
