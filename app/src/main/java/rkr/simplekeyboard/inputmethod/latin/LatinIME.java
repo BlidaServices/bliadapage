@@ -1692,6 +1692,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         sheetBg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         root.setBackground(sheetBg);
 
+        // Drag handle
         final android.view.View handle = new android.view.View(this);
         final android.graphics.drawable.GradientDrawable handleBg = new android.graphics.drawable.GradientDrawable();
         handleBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
@@ -1701,13 +1702,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         final android.widget.LinearLayout.LayoutParams hlp = new android.widget.LinearLayout.LayoutParams(dp(30), dp(4));
         hlp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
         hlp.topMargin = dp(10);
-        hlp.bottomMargin = dp(6);
+        hlp.bottomMargin = dp(8);
         root.addView(handle, hlp);
 
-        // ---------- INBOX LIST VIEW ----------
-        final android.widget.LinearLayout listView = new android.widget.LinearLayout(this);
-        listView.setOrientation(android.widget.LinearLayout.VERTICAL);
-
+        // Minimal toolbar: small status text + refresh icon only
         final android.widget.LinearLayout toolbar = new android.widget.LinearLayout(this);
         toolbar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
         toolbar.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -1726,124 +1724,95 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         refreshBtn.setBackground(rippleBg(colSurfaceVar, ripple, 16, density));
         refreshBtn.setClickable(true);
         toolbar.addView(refreshBtn, new android.widget.LinearLayout.LayoutParams(dp(32), dp(32)));
-        listView.addView(toolbar, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(toolbar, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        // Messages list
         final android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.setClipToPadding(false);
-        sv.setPadding(0, dp(4), 0, dp(2));
+        sv.setPadding(0, dp(6), 0, dp(2));
         final android.widget.LinearLayout list = new android.widget.LinearLayout(this);
         list.setOrientation(android.widget.LinearLayout.VERTICAL);
         sv.addView(list, new android.widget.ScrollView.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
         final android.widget.LinearLayout.LayoutParams svlp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(90));
-        listView.addView(sv, svlp);
-        root.addView(listView, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(sv, svlp);
 
-        // ---------- EMAIL READER VIEW ----------
-        final android.widget.LinearLayout readerView = new android.widget.LinearLayout(this);
-        readerView.setOrientation(android.widget.LinearLayout.VERTICAL);
-        readerView.setVisibility(android.view.View.GONE);
+        // Compact message detail panel at the bottom
+        final android.widget.LinearLayout detailPanel = new android.widget.LinearLayout(this);
+        detailPanel.setOrientation(android.widget.LinearLayout.VERTICAL);
+        detailPanel.setPadding(dp(12), dp(8), dp(12), dp(10));
+        detailPanel.setBackground(roundedBg(colCard, 14, density));
+        detailPanel.setVisibility(android.view.View.GONE);
+        final android.widget.LinearLayout.LayoutParams detLp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        detLp.topMargin = dp(8);
+        root.addView(detailPanel, detLp);
 
-        final android.widget.LinearLayout readerToolbar = new android.widget.LinearLayout(this);
-        readerToolbar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-        readerToolbar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        final android.widget.LinearLayout detailHeader = new android.widget.LinearLayout(this);
+        detailHeader.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        detailHeader.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        final android.widget.TextView detailLabel = new android.widget.TextView(this);
+        detailLabel.setText("Message");
+        detailLabel.setTextColor(colPrimary);
+        detailLabel.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
+        detailLabel.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        detailHeader.addView(detailLabel, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final android.widget.TextView collapseBtn = new android.widget.TextView(this);
+        collapseBtn.setText("\u2715");
+        collapseBtn.setTextColor(colOnSurfaceVar);
+        collapseBtn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+        collapseBtn.setGravity(android.view.Gravity.CENTER);
+        collapseBtn.setPadding(dp(6), 0, dp(6), 0);
+        collapseBtn.setBackground(rippleBg(0x00000000, ripple, 12, density));
+        collapseBtn.setClickable(true);
+        detailHeader.addView(collapseBtn, new android.widget.LinearLayout.LayoutParams(dp(24), dp(24)));
+        detailPanel.addView(detailHeader, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        final android.widget.ImageView backBtn = new android.widget.ImageView(this);
-        backBtn.setImageResource(R.drawable.ic_material_arrow_back);
-        backBtn.setColorFilter(colOnSurface);
-        backBtn.setPadding(dp(6), dp(6), dp(6), dp(6));
-        backBtn.setBackground(rippleBg(colSurfaceVar, ripple, 16, density));
-        backBtn.setClickable(true);
-        readerToolbar.addView(backBtn, new android.widget.LinearLayout.LayoutParams(dp(32), dp(32)));
+        final android.widget.TextView detailSubject = new android.widget.TextView(this);
+        detailSubject.setTextColor(colOnSurface);
+        detailSubject.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+        detailSubject.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        detailSubject.setPadding(0, dp(2), 0, 0);
+        detailPanel.addView(detailSubject);
 
-        final android.widget.TextView readerSubject = new android.widget.TextView(this);
-        readerSubject.setTextColor(colOnSurface);
-        readerSubject.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
-        readerSubject.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-        readerSubject.setSingleLine(true);
-        readerSubject.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        final android.widget.LinearLayout.LayoutParams rsLp = new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        rsLp.setMarginStart(dp(8));
-        rsLp.setMarginEnd(dp(6));
-        readerToolbar.addView(readerSubject, rsLp);
+        final android.widget.TextView detailFrom = new android.widget.TextView(this);
+        detailFrom.setTextColor(colOnSurfaceVar);
+        detailFrom.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
+        detailFrom.setPadding(0, dp(1), 0, dp(4));
+        detailPanel.addView(detailFrom);
 
-        final android.widget.TextView extractBtn = new android.widget.TextView(this);
-        extractBtn.setText("Extract");
-        extractBtn.setTextColor(colOnPrimaryContainer);
-        extractBtn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
-        extractBtn.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-        extractBtn.setPadding(dp(12), dp(5), dp(12), dp(5));
-        extractBtn.setBackground(rippleBg(colPrimaryContainer, ripple, 14, density));
-        extractBtn.setClickable(true);
-        readerToolbar.addView(extractBtn, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, dp(28)));
-        readerView.addView(readerToolbar, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        final android.widget.ScrollView detailBodyScroll = new android.widget.ScrollView(this);
+        final android.widget.LinearLayout.LayoutParams dbslp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(90));
+        detailPanel.addView(detailBodyScroll, dbslp);
+        final android.widget.TextView detailBody = new android.widget.TextView(this);
+        detailBody.setTextColor(colOnSurfaceVar);
+        detailBody.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+        detailBody.setLineSpacing(0, 1.15f);
+        detailBody.setTextIsSelectable(true);
+        detailBodyScroll.addView(detailBody, new android.widget.ScrollView.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        final android.widget.LinearLayout readerMeta = new android.widget.LinearLayout(this);
-        readerMeta.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-        readerMeta.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        final android.widget.LinearLayout.LayoutParams rmlp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-        rmlp.topMargin = dp(10);
-        final android.widget.TextView readerAvatar = new android.widget.TextView(this);
-        readerAvatar.setGravity(android.view.Gravity.CENTER);
-        readerAvatar.setTextColor(0xFFFFFFFF);
-        readerAvatar.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
-        readerAvatar.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-        readerMeta.addView(readerAvatar, new android.widget.LinearLayout.LayoutParams(dp(30), dp(30)));
-        final android.widget.TextView readerFrom = new android.widget.TextView(this);
-        readerFrom.setTextColor(colOnSurfaceVar);
-        readerFrom.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-        readerFrom.setSingleLine(true);
-        readerFrom.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        final android.widget.LinearLayout.LayoutParams rflp = new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        rflp.setMarginStart(dp(8));
-        readerMeta.addView(readerFrom, rflp);
-        final android.widget.TextView readerTime = new android.widget.TextView(this);
-        readerTime.setTextColor(0xFF938F99);
-        readerTime.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 10);
-        final android.widget.LinearLayout.LayoutParams rtlp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-        rtlp.setMarginStart(dp(8));
-        readerMeta.addView(readerTime, rtlp);
-        readerView.addView(readerMeta, rmlp);
-
-        final android.view.View readerDivider = new android.view.View(this);
-        readerDivider.setBackgroundColor(0x3349454F);
-        final android.widget.LinearLayout.LayoutParams rdlp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
-        rdlp.topMargin = dp(10);
-        readerView.addView(readerDivider, rdlp);
-
-        final android.widget.ScrollView readerScroll = new android.widget.ScrollView(this);
-        readerScroll.setClipToPadding(false);
-        readerScroll.setPadding(0, dp(10), 0, dp(4));
-        final android.widget.LinearLayout.LayoutParams rslp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(160));
-        readerView.addView(readerScroll, rslp);
-        final android.widget.TextView readerBody = new android.widget.TextView(this);
-        readerBody.setTextColor(colOnSurface);
-        readerBody.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
-        readerBody.setLineSpacing(0, 1.25f);
-        readerBody.setTextIsSelectable(true);
-        readerScroll.addView(readerBody, new android.widget.ScrollView.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(readerView, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        final int maxListH = Math.min((int) (getResources().getDisplayMetrics().heightPixels * 0.62f), dp(500));
-        final int maxBodyH = Math.min((int) (getResources().getDisplayMetrics().heightPixels * 0.55f), dp(430));
+        final int maxListH = Math.min((int) (getResources().getDisplayMetrics().heightPixels * 0.68f), dp(540));
         final int[] listFullHeight = {dp(90)};
-        final android.widget.LinearLayout[] selectedItem = {null};
+        final android.widget.LinearLayout[] selectedCard = {null};
+        final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
 
         final android.app.Dialog dialog = new android.app.Dialog(new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert));
         dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         dialog.setContentView(root);
         dialog.setCanceledOnTouchOutside(true);
 
-        final Runnable showList = new Runnable() {
+        final Runnable collapseDetail = new Runnable() {
             @Override public void run() {
-                readerView.setVisibility(android.view.View.GONE);
-                listView.setVisibility(android.view.View.VISIBLE);
+                detailPanel.setVisibility(android.view.View.GONE);
+                if (selectedCard[0] != null) {
+                    selectedCard[0].setBackground(roundedBg(colCard, 14, density));
+                    selectedCard[0] = null;
+                }
                 svlp.height = listFullHeight[0];
                 sv.requestLayout();
             }
         };
-        backBtn.setOnClickListener(v -> showList.run());
+        collapseBtn.setOnClickListener(v -> collapseDetail.run());
 
-        // Drag-to-dismiss from handle
+        // Drag-to-dismiss from handle (and toolbar area)
         final android.view.View.OnTouchListener dragListener = new android.view.View.OnTouchListener() {
             private float mStartY;
             private boolean mDragging;
@@ -1877,120 +1846,11 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             }
         };
         handle.setOnTouchListener(dragListener);
-
-        final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
-
-        final java.util.concurrent.atomic.AtomicReference<String> curSubject = new java.util.concurrent.atomic.AtomicReference<>("");
-        final java.util.concurrent.atomic.AtomicReference<String> curBody = new java.util.concurrent.atomic.AtomicReference<>("");
-        final java.util.concurrent.atomic.AtomicReference<android.widget.TextView> curResultChip = new java.util.concurrent.atomic.AtomicReference<>(null);
-
-        final Runnable doExtract = new Runnable() {
-            @Override public void run() {
-                final String groqKey = ToolbarConfig.getTranslateKey(LatinIME.this, "groq");
-                if (groqKey == null || groqKey.isEmpty()) {
-                    Toast.makeText(LatinIME.this, "Set Groq API key in settings", Toast.LENGTH_LONG).show();
-                    return;
-                }
-                if (curResultChip.get() != null) {
-                    readerToolbar.removeView(curResultChip.get());
-                    curResultChip.set(null);
-                }
-                extractBtn.setVisibility(android.view.View.VISIBLE);
-                extractBtn.setEnabled(false);
-                extractBtn.setAlpha(0.6f);
-                extractBtn.setText("...");
-                final String subj = curSubject.get();
-                final String body = curBody.get();
-                new Thread(new Runnable() {
-                    @Override public void run() {
-                        String type = "none";
-                        String value = "";
-                        String error = null;
-                        try {
-                            final String content = callGroqMailExtract(groqKey, subj, body);
-                            final org.json.JSONObject parsed = parseAiExtractJson(content);
-                            if (parsed != null) {
-                                type = parsed.optString("type", "none").trim().toLowerCase(java.util.Locale.ROOT);
-                                value = parsed.optString("value", "").trim();
-                            }
-                        } catch (final Exception e) {
-                            error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-                        }
-                        final String fType = type;
-                        final String fValue = value;
-                        final String fError = error;
-                        mainHandler.post(new Runnable() {
-                            @Override public void run() {
-                                if (!dialog.isShowing()) return;
-                                extractBtn.setEnabled(true);
-                                extractBtn.setAlpha(1f);
-                                extractBtn.setText("Extract");
-                                if (fError != null) {
-                                    Toast.makeText(LatinIME.this, "AI error: " + fError, Toast.LENGTH_LONG).show();
-                                    return;
-                                }
-                                if ("code".equals(fType) && !fValue.isEmpty()) {
-                                    extractBtn.setVisibility(android.view.View.GONE);
-                                    final android.widget.TextView chip = new android.widget.TextView(LatinIME.this);
-                                    chip.setText(fValue);
-                                    chip.setTextColor(colOnSecondaryContainer);
-                                    chip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
-                                    chip.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-                                    chip.setLetterSpacing(0.06f);
-                                    chip.setGravity(android.view.Gravity.CENTER);
-                                    chip.setPadding(dp(10), dp(4), dp(10), dp(4));
-                                    chip.setBackground(rippleBg(colSecondaryContainer, 0x66FFFFFF, 8, density));
-                                    chip.setClickable(true);
-                                    chip.setOnClickListener(v2 -> {
-                                        copyMailText(fValue);
-                                        Toast.makeText(LatinIME.this, "Code copied", Toast.LENGTH_SHORT).show();
-                                    });
-                                    readerToolbar.addView(chip, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, dp(28)));
-                                    curResultChip.set(chip);
-                                } else if ("link".equals(fType) && !fValue.isEmpty()) {
-                                    String url = fValue.trim();
-                                    if (!url.startsWith("http://") && !url.startsWith("https://")) url = "https://" + url;
-                                    final String allText = subj + "\n" + body;
-                                    if (!allText.contains(url) && !allText.contains(url.replaceFirst("^https?://", ""))) {
-                                        final String local = findConfirmUrl(allText);
-                                        if (local != null) url = local;
-                                    }
-                                    final String finalUrl = url;
-                                    extractBtn.setVisibility(android.view.View.GONE);
-                                    final android.widget.TextView linkBtn = new android.widget.TextView(LatinIME.this);
-                                    linkBtn.setText("Open link");
-                                    linkBtn.setTextColor(colPrimary);
-                                    linkBtn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
-                                    linkBtn.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-                                    linkBtn.setPadding(dp(10), dp(4), dp(10), dp(4));
-                                    linkBtn.setBackground(rippleBg(colSurfaceVar, ripple, 8, density));
-                                    linkBtn.setClickable(true);
-                                    linkBtn.setOnClickListener(v2 -> {
-                                        try {
-                                            final Intent bi = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(finalUrl));
-                                            bi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                                            startActivity(bi);
-                                            dialog.dismiss();
-                                        } catch (final Throwable t) {
-                                            Toast.makeText(LatinIME.this, "Cannot open link", Toast.LENGTH_SHORT).show();
-                                        }
-                                    });
-                                    readerToolbar.addView(linkBtn, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, dp(28)));
-                                    curResultChip.set(linkBtn);
-                                } else {
-                                    Toast.makeText(LatinIME.this, "No confirmation code found", Toast.LENGTH_SHORT).show();
-                                }
-                            }
-                        });
-                    }
-                }).start();
-            }
-        };
-        extractBtn.setOnClickListener(v -> doExtract.run());
+        status.setOnTouchListener(dragListener);
 
         final Runnable load = new Runnable() {
             @Override public void run() {
-                showList.run();
+                collapseDetail.run();
                 status.setText(R.string.gmail_loading);
                 list.removeAllViews();
                 svlp.height = dp(90);
@@ -2011,48 +1871,41 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                                 }
                                 status.setText(items.size() + (items.size() == 1 ? " message" : " messages"));
                                 final java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("MMM d, HH:mm", java.util.Locale.getDefault());
-                                final int[] avatarColors = {0xFF4F378B, 0xFF006A6A, 0xFF7D5260, 0xFF625B71, 0xFF386A20, 0xFF8B5000};
                                 int estimatedH = 0;
-                                for (int idx = 0; idx < items.size(); idx++) {
-                                    final MailItem item = items.get(idx);
+                                for (final MailItem item : items) {
+                                    final android.widget.LinearLayout card = new android.widget.LinearLayout(LatinIME.this);
+                                    card.setOrientation(android.widget.LinearLayout.VERTICAL);
+                                    card.setPadding(dp(12), dp(10), dp(12), dp(8));
+                                    card.setBackground(rippleBg(colCard, 0x22FFFFFF, 14, density));
+                                    card.setClickable(true);
+                                    estimatedH += dp(76);
+
                                     final String subjectStr = item.subject == null ? "" : item.subject;
                                     final String fromStr = item.from == null ? "" : item.from;
                                     final String bodyText = item.bodyPreview == null ? "" : item.bodyPreview;
                                     final String timeStr = item.receivedAt > 0 ? fmt.format(new java.util.Date(item.receivedAt)) : "";
 
-                                    final android.widget.LinearLayout row = new android.widget.LinearLayout(LatinIME.this);
-                                    row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-                                    row.setGravity(android.view.Gravity.TOP);
-                                    row.setPadding(dp(2), dp(10), dp(2), dp(10));
-                                    row.setBackground(rippleBg(colSurface, 0x22FFFFFF, 12, density));
-                                    row.setClickable(true);
-
-                                    final android.widget.TextView avatar = new android.widget.TextView(LatinIME.this);
-                                    final String initialSrc = fromStr.trim().isEmpty() ? subjectStr.trim() : fromStr.trim();
-                                    avatar.setText(initialSrc.isEmpty() ? "?" : initialSrc.substring(0, 1).toUpperCase(java.util.Locale.ROOT));
-                                    avatar.setGravity(android.view.Gravity.CENTER);
-                                    avatar.setTextColor(0xFFFFFFFF);
-                                    avatar.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
-                                    avatar.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-                                    avatar.setBackground(roundedBg(avatarColors[Math.abs((fromStr + idx).hashCode()) % avatarColors.length], 18, density));
-                                    row.addView(avatar, new android.widget.LinearLayout.LayoutParams(dp(36), dp(36)));
-
-                                    final android.widget.LinearLayout content = new android.widget.LinearLayout(LatinIME.this);
-                                    content.setOrientation(android.widget.LinearLayout.VERTICAL);
-                                    final android.widget.LinearLayout.LayoutParams clp = new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                                    clp.setMarginStart(dp(10));
-
-                                    final android.widget.LinearLayout topLine = new android.widget.LinearLayout(LatinIME.this);
-                                    topLine.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-                                    topLine.setGravity(android.view.Gravity.CENTER_VERTICAL);
                                     final android.widget.TextView subject = new android.widget.TextView(LatinIME.this);
                                     subject.setText(subjectStr.trim().isEmpty() ? "(No subject)" : subjectStr);
                                     subject.setTextColor(colOnSurface);
                                     subject.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
                                     subject.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-                                    subject.setSingleLine(true);
+                                    subject.setMaxLines(1);
                                     subject.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                                    topLine.addView(subject, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                                    card.addView(subject);
+
+                                    final android.widget.LinearLayout fromRow = new android.widget.LinearLayout(LatinIME.this);
+                                    fromRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+                                    fromRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                                    final android.widget.LinearLayout.LayoutParams flp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                                    flp.topMargin = dp(2);
+                                    final android.widget.TextView from = new android.widget.TextView(LatinIME.this);
+                                    from.setText(fromStr);
+                                    from.setTextColor(colOnSurfaceVar);
+                                    from.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
+                                    from.setSingleLine(true);
+                                    from.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                                    fromRow.addView(from, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                                     if (!timeStr.isEmpty()) {
                                         final android.widget.TextView meta = new android.widget.TextView(LatinIME.this);
                                         meta.setText(timeStr);
@@ -2060,73 +1913,156 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                                         meta.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 10);
                                         final android.widget.LinearLayout.LayoutParams mlp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
                                         mlp.setMarginStart(dp(6));
-                                        topLine.addView(meta, mlp);
+                                        fromRow.addView(meta, mlp);
                                     }
-                                    content.addView(topLine, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+                                    card.addView(fromRow, flp);
 
-                                    final android.widget.TextView from = new android.widget.TextView(LatinIME.this);
-                                    from.setText(fromStr);
-                                    from.setTextColor(colOnSurfaceVar);
-                                    from.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
-                                    from.setSingleLine(true);
-                                    from.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                                    final android.widget.LinearLayout.LayoutParams flp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-                                    flp.topMargin = dp(2);
-                                    content.addView(from, flp);
+                                    final android.widget.TextView body = new android.widget.TextView(LatinIME.this);
+                                    body.setText(bodyText);
+                                    body.setTextColor(colOnSurfaceVar);
+                                    body.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+                                    body.setMaxLines(2);
+                                    body.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                                    body.setLineSpacing(0, 1.12f);
+                                    final android.widget.LinearLayout.LayoutParams blp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                                    blp.topMargin = dp(5);
+                                    card.addView(body, blp);
+                                    estimatedH += Math.min(2, Math.max(1, bodyText.length() / 42 + 1)) * dp(16);
 
-                                    final android.widget.TextView preview = new android.widget.TextView(LatinIME.this);
-                                    preview.setText(bodyText);
-                                    preview.setTextColor(colOnSurfaceVar);
-                                    preview.setAlpha(0.85f);
-                                    preview.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-                                    preview.setMaxLines(2);
-                                    preview.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                                    preview.setLineSpacing(0, 1.12f);
-                                    final android.widget.LinearLayout.LayoutParams plp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-                                    plp.topMargin = dp(2);
-                                    content.addView(preview, plp);
-                                    row.addView(content, clp);
+                                    final android.widget.LinearLayout footerRow = new android.widget.LinearLayout(LatinIME.this);
+                                    footerRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+                                    footerRow.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+                                    final android.widget.LinearLayout.LayoutParams frlp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                                    frlp.topMargin = dp(5);
 
-                                    row.setOnClickListener(v -> {
-                                        if (selectedItem[0] != null) selectedItem[0].setBackground(rippleBg(colSurface, 0x22FFFFFF, 12, density));
-                                        selectedItem[0] = row;
-                                        row.setBackground(rippleBg(colSurfaceVar, ripple, 12, density));
-                                        // populate reader
-                                        if (curResultChip.get() != null) {
-                                            readerToolbar.removeView(curResultChip.get());
-                                            curResultChip.set(null);
+                                    final android.widget.TextView aiBtn = new android.widget.TextView(LatinIME.this);
+                                    aiBtn.setText("Extract");
+                                    aiBtn.setTextColor(colOnPrimaryContainer);
+                                    aiBtn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
+                                    aiBtn.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+                                    aiBtn.setPadding(dp(10), dp(4), dp(10), dp(4));
+                                    aiBtn.setBackground(rippleBg(colPrimaryContainer, ripple, 14, density));
+                                    aiBtn.setClickable(true);
+                                    footerRow.addView(aiBtn, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, dp(28)));
+                                    card.addView(footerRow, frlp);
+
+                                    card.setOnClickListener(v -> {
+                                        if (selectedCard[0] == card) {
+                                            collapseDetail.run();
+                                            return;
                                         }
-                                        extractBtn.setVisibility(android.view.View.VISIBLE);
-                                        extractBtn.setEnabled(true);
-                                        extractBtn.setAlpha(1f);
-                                        extractBtn.setText("Extract");
-                                        curSubject.set(subjectStr.trim().isEmpty() ? "(No subject)" : subjectStr);
-                                        curBody.set(bodyText);
-                                        readerSubject.setText(subjectStr.trim().isEmpty() ? "(No subject)" : subjectStr);
-                                        readerAvatar.setText(initialSrc.isEmpty() ? "?" : initialSrc.substring(0, 1).toUpperCase(java.util.Locale.ROOT));
-                                        readerAvatar.setBackground(roundedBg(avatarColors[Math.abs((fromStr + idx).hashCode()) % avatarColors.length], 15, density));
-                                        readerFrom.setText(fromStr);
-                                        readerTime.setText(timeStr);
-                                        readerBody.setText(bodyText);
-                                        final int lines = Math.max(1, bodyText.length() / 40 + bodyText.split("\n").length);
-                                        rslp.height = Math.max(dp(100), Math.min(maxBodyH, lines * dp(19) + dp(10)));
-                                        readerScroll.scrollTo(0, 0);
-                                        listView.setVisibility(android.view.View.GONE);
-                                        readerView.setVisibility(android.view.View.VISIBLE);
-                                        root.requestLayout();
+                                        if (selectedCard[0] != null) selectedCard[0].setBackground(roundedBg(colCard, 14, density));
+                                        selectedCard[0] = card;
+                                        card.setBackground(rippleBg(colSurfaceVar, ripple, 14, density));
+                                        detailSubject.setText(subjectStr.trim().isEmpty() ? "(No subject)" : subjectStr);
+                                        detailFrom.setText(fromStr + (timeStr.isEmpty() ? "" : "  \u00b7  " + timeStr));
+                                        detailBody.setText(bodyText);
+                                        final int lines = Math.max(1, bodyText.length() / 42 + bodyText.split("\n").length);
+                                        dbslp.height = Math.max(dp(48), Math.min(dp(140), lines * dp(16) + dp(6)));
+                                        detailBodyScroll.requestLayout();
+                                        detailPanel.setVisibility(android.view.View.VISIBLE);
+                                        svlp.height = Math.min(listFullHeight[0], dp(130));
+                                        sv.requestLayout();
                                     });
 
-                                    list.addView(row, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-                                    if (idx < items.size() - 1) {
-                                        final android.view.View divider = new android.view.View(LatinIME.this);
-                                        divider.setBackgroundColor(0x1F49454F);
-                                        final android.widget.LinearLayout.LayoutParams dlp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
-                                        dlp.setMarginStart(dp(48));
-                                        list.addView(divider, dlp);
-                                    }
-                                    estimatedH += dp(72) + Math.min(2, Math.max(1, bodyText.length() / 42 + 1)) * dp(14);
+                                    aiBtn.setOnClickListener(v -> {
+                                        final String groqKey = ToolbarConfig.getTranslateKey(LatinIME.this, "groq");
+                                        if (groqKey == null || groqKey.isEmpty()) {
+                                            Toast.makeText(LatinIME.this, "Set Groq API key in settings", Toast.LENGTH_LONG).show();
+                                            return;
+                                        }
+                                        aiBtn.setEnabled(false);
+                                        aiBtn.setAlpha(0.6f);
+                                        aiBtn.setText("...");
+                                        new Thread(new Runnable() {
+                                            @Override public void run() {
+                                                String type = "none";
+                                                String value = "";
+                                                String error = null;
+                                                try {
+                                                    final String content = callGroqMailExtract(groqKey, subjectStr, bodyText);
+                                                    final org.json.JSONObject parsed = parseAiExtractJson(content);
+                                                    if (parsed != null) {
+                                                        type = parsed.optString("type", "none").trim().toLowerCase(java.util.Locale.ROOT);
+                                                        value = parsed.optString("value", "").trim();
+                                                    }
+                                                } catch (final Exception e) {
+                                                    error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                                                }
+                                                final String fType = type;
+                                                final String fValue = value;
+                                                final String fError = error;
+                                                mainHandler.post(new Runnable() {
+                                                    @Override public void run() {
+                                                        if (!dialog.isShowing()) return;
+                                                        aiBtn.setEnabled(true);
+                                                        aiBtn.setAlpha(1f);
+                                                        aiBtn.setText("Extract");
+                                                        if (fError != null) {
+                                                            Toast.makeText(LatinIME.this, "AI error: " + fError, Toast.LENGTH_LONG).show();
+                                                            return;
+                                                        }
+                                                        if ("code".equals(fType) && !fValue.isEmpty()) {
+                                                            aiBtn.setVisibility(android.view.View.GONE);
+                                                            final android.widget.TextView chip = new android.widget.TextView(LatinIME.this);
+                                                            chip.setText(fValue);
+                                                            chip.setTextColor(colOnSecondaryContainer);
+                                                            chip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+                                                            chip.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+                                                            chip.setLetterSpacing(0.06f);
+                                                            chip.setGravity(android.view.Gravity.CENTER);
+                                                            chip.setPadding(dp(10), dp(4), dp(10), dp(4));
+                                                            chip.setBackground(rippleBg(colSecondaryContainer, 0x66FFFFFF, 8, density));
+                                                            chip.setClickable(true);
+                                                            chip.setOnClickListener(v2 -> {
+                                                                copyMailText(fValue);
+                                                                Toast.makeText(LatinIME.this, "Code copied", Toast.LENGTH_SHORT).show();
+                                                            });
+                                                            footerRow.addView(chip, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, dp(28)));
+                                                        } else if ("link".equals(fType) && !fValue.isEmpty()) {
+                                                            String url = fValue.trim();
+                                                            if (!url.startsWith("http://") && !url.startsWith("https://")) url = "https://" + url;
+                                                            final String allText = subjectStr + "\n" + bodyText;
+                                                            if (!allText.contains(url) && !allText.contains(url.replaceFirst("^https?://", ""))) {
+                                                                final String local = findConfirmUrl(allText);
+                                                                if (local != null) url = local;
+                                                            }
+                                                            final String finalUrl = url;
+                                                            aiBtn.setVisibility(android.view.View.GONE);
+                                                            final android.widget.TextView linkBtn = new android.widget.TextView(LatinIME.this);
+                                                            linkBtn.setText("Open link");
+                                                            linkBtn.setTextColor(colPrimary);
+                                                            linkBtn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
+                                                            linkBtn.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+                                                            linkBtn.setPadding(dp(10), dp(4), dp(10), dp(4));
+                                                            linkBtn.setBackground(rippleBg(colSurfaceVar, ripple, 8, density));
+                                                            linkBtn.setClickable(true);
+                                                            linkBtn.setOnClickListener(v2 -> {
+                                                                try {
+                                                                    final Intent bi = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(finalUrl));
+                                                                    bi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                                                    startActivity(bi);
+                                                                    dialog.dismiss();
+                                                                } catch (final Throwable t) {
+                                                                    Toast.makeText(LatinIME.this, "Cannot open link", Toast.LENGTH_SHORT).show();
+                                                                }
+                                                            });
+                                                            footerRow.addView(linkBtn, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, dp(28)));
+                                                        } else {
+                                                            Toast.makeText(LatinIME.this, "No confirmation code found", Toast.LENGTH_SHORT).show();
+                                                        }
+                                                    }
+                                                });
+                                            }
+                                        }).start();
+                                    });
+
+                                    final android.widget.LinearLayout.LayoutParams cardLp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                                    cardLp.bottomMargin = dp(8);
+                                    list.addView(card, cardLp);
+                                    estimatedH += dp(8);
                                 }
-                                listFullHeight[0] = Math.max(dp(60), Math.min(maxListH, estimatedH + dp(8)));
+                                listFullHeight[0] = Math.max(dp(60), Math.min(maxListH, estimatedH + dp(4)));
                                 svlp.height = listFullHeight[0];
                                 sv.requestLayout();
                             }
@@ -2149,7 +2085,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             final android.view.WindowManager.LayoutParams lp = window.getAttributes();
             lp.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
             lp.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
-            lp.y = -dp(48);
+            lp.y = -dp(54);
             lp.dimAmount = 0.32f;
             if (tokenView != null && tokenView.getWindowToken() != null) {
                 lp.token = tokenView.getWindowToken();

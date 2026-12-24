@@ -102,7 +102,7 @@ public final class ImapMailReader {
                 if (!matchesAliasFilter(from, m, aliasLower)) continue;
 
                 final String subject = m.getSubject() == null ? "(بدون موضوع)" : m.getSubject();
-                final String body = extractPreview(m, 20000);
+                final String body = extractPreview(m, 4000);
                 out.add(new MailItem(from, subject, body, receivedAt));
 
                 // update last seen uid if available
