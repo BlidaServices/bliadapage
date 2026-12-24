@@ -437,6 +437,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             for (final int id : TOOLBAR_BUTTON_IDS) {
                 final View button = view.findViewById(id);
                 if (button != null) {
+                    if (id == R.id.toolbar_translate) continue;
                     button.setOnTouchListener(swipeMaker.make());
                 }
             }
