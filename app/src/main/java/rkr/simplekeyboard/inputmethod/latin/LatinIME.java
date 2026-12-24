@@ -106,6 +106,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private View mSymbolsPanelView;
     private int mToolbarPage = 0;
     private final java.util.ArrayDeque<String> mUndoStack = new java.util.ArrayDeque<>();
+    private boolean mDeleteSwipeConsumed = false;
 
     private RichInputMethodManager mRichImm;
     final KeyboardSwitcher mKeyboardSwitcher;
@@ -452,6 +453,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         public void onClick(final View v) {
             final int id = v.getId();
             if (id == R.id.toolbar_copy) {
+                if (mInputLogic != null && mInputLogic.mConnection != null && mInputLogic.mConnection.hasSelection()) {
+                    mDeleteSwipeConsumed = true;
+                }
                 performContextAction(android.R.id.copy);
             } else if (id == R.id.toolbar_paste) {
                 if (!hasClipboardText()) {
@@ -459,6 +463,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 }
                 pasteFromClipboard();
             } else if (id == R.id.toolbar_cut) {
+                if (mInputLogic != null && mInputLogic.mConnection != null && mInputLogic.mConnection.hasSelection()) {
+                    mDeleteSwipeConsumed = true;
+                }
                 performContextAction(android.R.id.cut);
             } else if (id == R.id.toolbar_undo) {
                 performUndo();
@@ -1582,19 +1589,13 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     @Override
     public void onUpWithDeletePointerActive() {
+        if (mDeleteSwipeConsumed) {
+            mDeleteSwipeConsumed = false;
+            return;
+        }
         if (mInputLogic.mConnection.hasSelection()) {
-            final InputConnection ic = getCurrentInputConnection();
-            if (ic != null) {
-                final CharSequence sel = ic.getSelectedText(0);
-                if (sel != null && sel.length() > 0) {
-                    try {
-                        final android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(android.content.Context.CLIPBOARD_SERVICE);
-                        if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("text", sel));
-                        android.widget.Toast.makeText(this, R.string.toolbar_copy, android.widget.Toast.LENGTH_SHORT).show();
-                    } catch (Throwable ignored) {}
-                }
-            }
-            // keep selection, do not delete
+            pushUndoForDelete();
+            mInputLogic.mConnection.deleteSelectedText();
         }
     }
 
