@@ -2015,7 +2015,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                                 int estimatedH = 0;
                                 for (int idx = 0; idx < items.size(); idx++) {
                                     final MailItem item = items.get(idx);
-                                    final int itemIndex = idx;
                                     final String subjectStr = item.subject == null ? "" : item.subject;
                                     final String fromStr = item.from == null ? "" : item.from;
                                     final String bodyText = item.bodyPreview == null ? "" : item.bodyPreview;
@@ -2035,7 +2034,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                                     avatar.setTextColor(0xFFFFFFFF);
                                     avatar.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
                                     avatar.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-                                    avatar.setBackground(roundedBg(avatarColors[Math.abs((fromStr + itemIndex).hashCode()) % avatarColors.length], 18, density));
+                                    avatar.setBackground(roundedBg(avatarColors[Math.abs((fromStr + idx).hashCode()) % avatarColors.length], 18, density));
                                     row.addView(avatar, new android.widget.LinearLayout.LayoutParams(dp(36), dp(36)));
 
                                     final android.widget.LinearLayout content = new android.widget.LinearLayout(LatinIME.this);
@@ -2105,7 +2104,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                                         curBody.set(bodyText);
                                         readerSubject.setText(subjectStr.trim().isEmpty() ? "(No subject)" : subjectStr);
                                         readerAvatar.setText(initialSrc.isEmpty() ? "?" : initialSrc.substring(0, 1).toUpperCase(java.util.Locale.ROOT));
-                                        readerAvatar.setBackground(roundedBg(avatarColors[Math.abs((fromStr + itemIndex).hashCode()) % avatarColors.length], 15, density));
+                                        readerAvatar.setBackground(roundedBg(avatarColors[Math.abs((fromStr + idx).hashCode()) % avatarColors.length], 15, density));
                                         readerFrom.setText(fromStr);
                                         readerTime.setText(timeStr);
                                         readerBody.setText(bodyText);
