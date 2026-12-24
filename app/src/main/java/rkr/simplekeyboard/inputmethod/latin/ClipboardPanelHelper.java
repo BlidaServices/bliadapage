@@ -32,9 +32,11 @@ public final class ClipboardPanelHelper {
 
     private final Context mContext;
     private final Listener mListener;
+    private LinearLayout mRoot;
     private ClipPager mPager;
     private LinearLayout mCopiesList;
     private LinearLayout mPinnedList;
+    private TextView mAbcButton;
     private int mBg;
     private int mFg;
 
@@ -48,9 +50,13 @@ public final class ClipboardPanelHelper {
     }
 
     public View getView() {
-        if (mPager != null) return mPager;
+        if (mRoot != null) return mRoot;
+        mRoot = new LinearLayout(mContext);
+        mRoot.setOrientation(LinearLayout.VERTICAL);
+        mRoot.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(260)));
+        mRoot.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+
         mPager = new ClipPager(mContext);
-        mPager.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(260)));
         mPager.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
 
         mCopiesList = new LinearLayout(mContext);
@@ -69,16 +75,35 @@ public final class ClipboardPanelHelper {
 
         mPager.addPage(copiesScroll);
         mPager.addPage(pinnedScroll);
+        mRoot.addView(mPager, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        final LinearLayout bottom = new LinearLayout(mContext);
+        bottom.setOrientation(LinearLayout.HORIZONTAL);
+        bottom.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        bottom.setPadding(dp(8), dp(2), dp(8), dp(4));
+        mAbcButton = new TextView(mContext);
+        mAbcButton.setText("ABC");
+        mAbcButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        mAbcButton.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        mAbcButton.setPadding(dp(12), dp(8), dp(12), dp(8));
+        mAbcButton.setClickable(true);
+        mAbcButton.setOnClickListener(v -> mListener.onClose());
+        bottom.addView(mAbcButton, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        mRoot.addView(bottom, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         refresh();
-        return mPager;
+        return mRoot;
     }
 
     public void setColors(final int bg, final int fg) {
         mBg = bg;
         mFg = fg;
+        if (mRoot != null) mRoot.setBackgroundColor(bg);
         if (mPager != null) mPager.setBackgroundColor(bg);
         if (mCopiesList != null) mCopiesList.setBackgroundColor(bg);
         if (mPinnedList != null) mPinnedList.setBackgroundColor(bg);
+        if (mAbcButton != null) mAbcButton.setTextColor(fg);
         refresh();
     }
 

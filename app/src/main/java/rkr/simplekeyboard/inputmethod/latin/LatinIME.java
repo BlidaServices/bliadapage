@@ -1736,13 +1736,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
         Log.i(TAG, "Update Selection. Cursor position = " + newSelStart + "," + newSelEnd);
 
-        // Tapping in the text field / moving the cursor / sending closes the clipboard panel
-        // and returns to normal typing.
-        if (mClipboardPanelView != null && mClipboardPanelView.getVisibility() == View.VISIBLE
-                && (oldSelStart != newSelStart || oldSelEnd != newSelEnd)) {
-            hideClipboardPanel();
-        }
-
         mInputLogic.onUpdateSelection(newSelStart, newSelEnd);
         mHasSelection = (newSelStart != newSelEnd);
         if (isInputViewShown()) {
@@ -2463,11 +2456,11 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     private void toggleClipboardPanel() {
         try {
+            // Closing is done only through the ABC button inside the panel.
             if (mClipboardPanelView != null && mClipboardPanelView.getVisibility() == View.VISIBLE) {
-                hideClipboardPanel();
-            } else {
-                showClipboardPanel();
+                return;
             }
+            showClipboardPanel();
         } catch (final Throwable t) {
             writeCrashLog(this, "TOGGLE EX:\n" + android.util.Log.getStackTraceString(t));
         }
