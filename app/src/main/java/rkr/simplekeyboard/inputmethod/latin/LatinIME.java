@@ -1134,9 +1134,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             @Override public void run() {
                 try {
                     final String translated = callTranslateApi(provider, apiKey, target, inputText);
+                    final String out = translated == null ? "" : translated.trim();
                     mHandler.post(new Runnable() {
                         @Override public void run() {
-                            applyTranslation(replaceAll, translated);
+                            applyTranslation(replaceAll, out);
                         }
                     });
                 } catch (final Exception e) {
@@ -1261,6 +1262,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private String extractJsonString(final String json, final String key) throws Exception {
         if (json == null) throw new Exception("Empty response");
         final String needle = "\"" + key + "\"";
+        String last = null;
         int idx = 0;
         while (true) {
             idx = json.indexOf(needle, idx);
@@ -1272,6 +1274,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             if (i < json.length() && json.charAt(i) == '"') {
                 i++;
                 final StringBuilder sb = new StringBuilder();
+                boolean closed = false;
                 while (i < json.length()) {
                     char c = json.charAt(i);
                     if (c == '\\') {
@@ -1280,26 +1283,34 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                         if (n == 'n') sb.append('\n');
                         else if (n == 'r') sb.append('\r');
                         else if (n == 't') sb.append('\t');
-                        else if (n == '"' ) sb.append('"');
+                        else if (n == '"') sb.append('"');
                         else if (n == '\\') sb.append('\\');
-                        else sb.append(n);
+                        else if (n == 'u' && i + 5 < json.length()) {
+                            try {
+                                final int cp = Integer.parseInt(json.substring(i + 2, i + 6), 16);
+                                sb.append((char) cp);
+                                i += 6;
+                                continue;
+                            } catch (Exception ex) { sb.append('u'); i += 2; continue; }
+                        } else sb.append(n);
                         i += 2;
                         continue;
                     }
-                    if (c == '"') {
-                        final String val = sb.toString();
-                        // prefer the last meaningful "text"/"content" in nested responses by returning first non-empty found in common places; but simple: return val
-                        if (!val.isEmpty()) return val;
-                        break;
-                    }
+                    if (c == '"') { closed = true; i++; break; }
                     sb.append(c);
                     i++;
                 }
+                if (closed) {
+                    final String val = sb.toString();
+                    if (val != null && !val.trim().isEmpty()) last = val;
+                }
+                idx = i;
+                continue;
             }
             idx = colon + 1;
         }
-        // fallback: try to show raw
-        throw new Exception("Could not parse response");
+        if (last != null) return last;
+        throw new Exception("Could not parse response: " + (json.length() > 300 ? json.substring(0, 300) : json));
     }
 
     private void recordCurrentClip() {
