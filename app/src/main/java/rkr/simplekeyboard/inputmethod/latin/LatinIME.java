@@ -382,6 +382,15 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     @Override
     public void setInputView(final View view) {
+        // The input view can be recreated (new hierarchy). Panels from the old hierarchy
+        // must be dropped, otherwise they stay attached to a detached container and the
+        // keyboard area collapses to just the toolbar on the next open.
+        mEmojiPanelView = null;
+        mEmojiPanel = null;
+        mSymbolsPanelView = null;
+        mSymbolsPanel = null;
+        mClipboardPanelView = null;
+        mClipboardPanel = null;
         super.setInputView(view);
         mInputView = view;
         updateSoftInputWindowLayoutParameters();
@@ -2489,13 +2498,19 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             final View keyboardView = mKeyboardSwitcher.getMainKeyboardView();
             final android.view.ViewGroup container = keyboardView != null ? (android.view.ViewGroup) keyboardView.getParent() : null;
             if (container == null) return;
+            final int panelHeight = keyboardView.getHeight() > 0 ? keyboardView.getHeight() : dp(260);
             if (mClipboardPanelView == null) {
                 mClipboardPanelView = mClipboardPanel.getView();
-                mClipboardPanelView.setLayoutParams(new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, keyboardView.getHeight() > 0 ? keyboardView.getHeight() : dp(260)));
+                mClipboardPanelView.setLayoutParams(new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, panelHeight));
                 container.addView(mClipboardPanelView);
             } else {
-                final android.widget.LinearLayout.LayoutParams lp = (android.widget.LinearLayout.LayoutParams) mClipboardPanelView.getLayoutParams();
-                if (keyboardView.getHeight() > 0) { lp.height = keyboardView.getHeight(); mClipboardPanelView.setLayoutParams(lp); }
+                if (mClipboardPanelView.getParent() != container) {
+                    if (mClipboardPanelView.getParent() instanceof android.view.ViewGroup) {
+                        ((android.view.ViewGroup) mClipboardPanelView.getParent()).removeView(mClipboardPanelView);
+                    }
+                    container.addView(mClipboardPanelView);
+                }
+                mClipboardPanelView.setLayoutParams(new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, panelHeight));
             }
             clipboardDebug(this, "show: kbH=" + keyboardView.getHeight() + " panelLp=" + ((android.widget.LinearLayout.LayoutParams) mClipboardPanelView.getLayoutParams()).height
                     + " containerH=" + container.getHeight() + " inputH=" + mInputView.getHeight());
