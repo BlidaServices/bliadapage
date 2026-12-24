@@ -68,6 +68,11 @@
             android:exported="false"
             android:theme="@style/platformSettingsTheme" />
         <activity
+            android:name=".latin.settings.TranslationSettingsActivity"
+            android:label="@string/translation_settings_title"
+            android:exported="false"
+            android:theme="@style/platformSettingsTheme" />
+        <activity
             android:name=".latin.settings.MailListActivity"
             android:label="@string/gmail_inbox_title"
             android:exported="false"

@@ -9,4 +9,7 @@
     <string name="clipboard_history_title">الحافظة</string>
     <string name="clipboard_history_empty">لم يتم نسخ أي نص بعد</string>
     <string name="clipboard_history_clear">حذف الكل</string>
+    <string name="toolbar_translate">ترجمة</string>
+    <string name="translation_settings_title">الترجمة</string>
+    <string name="translation_settings_summary">مفتاح API لـ Gemini / DeepL / Groq</string>
 </resources>

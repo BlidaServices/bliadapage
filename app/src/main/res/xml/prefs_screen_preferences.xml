@@ -72,4 +72,8 @@
         android:key="pref_gmail_settings"
         android:title="@string/gmail_settings_title"
         android:summary="@string/gmail_settings_summary" />
+    <Preference
+        android:key="pref_translation_settings"
+        android:title="@string/translation_settings_title"
+        android:summary="@string/translation_settings_summary" />
 </PreferenceScreen>

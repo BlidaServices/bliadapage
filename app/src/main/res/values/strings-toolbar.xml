@@ -57,4 +57,7 @@
     <string name="gmail_loading">Loading...</string>
     <string name="gmail_empty">No recent messages</string>
     <string name="gmail_not_configured">Set Gmail in app settings first</string>
+    <string name="toolbar_translate">Translate</string>
+    <string name="translation_settings_title">Translation</string>
+    <string name="translation_settings_summary">Gemini / DeepL / Groq API key</string>
 </resources>

@@ -128,13 +128,13 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     private static final int[] TOOLBAR_BUTTON_IDS = {
             R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut, R.id.toolbar_undo,
-            R.id.toolbar_email, R.id.toolbar_paste, R.id.toolbar_history, R.id.toolbar_otp, R.id.toolbar_gmail
+            R.id.toolbar_email, R.id.toolbar_paste, R.id.toolbar_history, R.id.toolbar_otp, R.id.toolbar_gmail, R.id.toolbar_translate
     };
     private static final int[] TOOLBAR_PAGE1_IDS = {
             R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut, R.id.toolbar_undo, R.id.toolbar_paste, R.id.toolbar_history
     };
     private static final int[] TOOLBAR_PAGE2_IDS = {
-            R.id.toolbar_email, R.id.toolbar_otp, R.id.toolbar_gmail
+            R.id.toolbar_email, R.id.toolbar_otp, R.id.toolbar_gmail, R.id.toolbar_translate
     };
 
     public final UIHandler mHandler = new UIHandler(this);
@@ -504,6 +504,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         idMap.put(ToolbarConfig.ID_CLIPBOARD, R.id.toolbar_history);
         idMap.put(ToolbarConfig.ID_OTP, R.id.toolbar_otp);
         idMap.put(ToolbarConfig.ID_GMAIL, R.id.toolbar_gmail);
+        idMap.put(ToolbarConfig.ID_TRANSLATE, R.id.toolbar_translate);
         // hide all known
         for (final Integer vid : idMap.values()) {
             final View v = group.findViewById(vid);
@@ -614,6 +615,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         setToolbarButtonState(R.id.toolbar_history, true, foreground);
         setToolbarButtonState(R.id.toolbar_otp, true, foreground);
         setToolbarButtonState(R.id.toolbar_gmail, true, foreground);
+        setToolbarButtonState(R.id.toolbar_translate, hasText, foreground);
         final boolean hasDdgToken = !ToolbarConfig.getDdgToken(this).isEmpty();
         setToolbarButtonState(R.id.toolbar_email, hasDdgToken, foreground);
         // keep email clickable even without token to show message
@@ -647,6 +649,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     if (v != null && item.enabled) v.setVisibility(View.VISIBLE);
                 } else if (ToolbarConfig.ID_GMAIL.equals(item.id)) {
                     final View v = mToolbar.findViewById(R.id.toolbar_gmail);
+                    if (v != null && item.enabled) v.setVisibility(View.VISIBLE);
+                } else if (ToolbarConfig.ID_TRANSLATE.equals(item.id)) {
+                    final View v = mToolbar.findViewById(R.id.toolbar_translate);
                     if (v != null && item.enabled) v.setVisibility(View.VISIBLE);
                 }
             }
@@ -1069,6 +1074,197 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         if (ic == null) return;
         ic.commitText(text, 1);
         updateToolbarState();
+    }
+
+    private void translateCurrentText() {
+        final InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        CharSequence selected = null;
+        try { selected = ic.getSelectedText(0); } catch (Throwable ignored) {}
+        final boolean hadSelection = selected != null && selected.length() > 0;
+        String text = hadSelection ? selected.toString() : "";
+        if (!hadSelection) {
+            try {
+                final CharSequence before = ic.getTextBeforeCursor(10000, 0);
+                final CharSequence after = ic.getTextAfterCursor(10000, 0);
+                final StringBuilder sb = new StringBuilder();
+                if (before != null) sb.append(before);
+                if (after != null) sb.append(after);
+                text = sb.toString();
+            } catch (Throwable ignored) {}
+        }
+        final String inputText = text;
+        if (inputText.trim().isEmpty()) return;
+        final String provider = ToolbarConfig.getTranslateProvider(this);
+        final String apiKey = ToolbarConfig.getTranslateKey(this, provider);
+        final String target = ToolbarConfig.getTranslateTarget(this);
+        if (apiKey.isEmpty()) {
+            android.widget.Toast.makeText(this, "Set API key in settings", android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        android.widget.Toast.makeText(this, "Translating...", android.widget.Toast.LENGTH_SHORT).show();
+        final boolean replaceAll = !hadSelection;
+        new Thread(new Runnable() {
+            @Override public void run() {
+                try {
+                    final String translated = callTranslateApi(provider, apiKey, target, inputText);
+                    mHandler.post(new Runnable() {
+                        @Override public void run() {
+                            applyTranslation(replaceAll, translated);
+                        }
+                    });
+                } catch (final Exception e) {
+                    mHandler.post(new Runnable() {
+                        @Override public void run() {
+                            android.widget.Toast.makeText(LatinIME.this, "Translate error: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+                        }
+                    });
+                }
+            }
+        }).start();
+    }
+
+    private void applyTranslation(final boolean replaceAll, final String translated) {
+        final InputConnection ic = getCurrentInputConnection();
+        if (ic == null || translated == null) return;
+        if (replaceAll) {
+            ic.beginBatchEdit();
+            try {
+                final CharSequence before = ic.getTextBeforeCursor(10000, 0);
+                final CharSequence after = ic.getTextAfterCursor(10000, 0);
+                final int beforeLen = before == null ? 0 : before.length();
+                final int afterLen = after == null ? 0 : after.length();
+                ic.deleteSurroundingText(beforeLen, afterLen);
+                ic.commitText(translated, 1);
+            } finally {
+                ic.endBatchEdit();
+            }
+        } else {
+            ic.commitText(translated, 1);
+        }
+        updateToolbarState();
+    }
+
+    private String callTranslateApi(final String provider, final String apiKey, final String target, final String text) throws Exception {
+        if ("deepl".equals(provider)) return translateDeepL(apiKey, target, text);
+        if ("groq".equals(provider)) return translateGroq(apiKey, target, text);
+        return translateGemini(apiKey, target, text);
+    }
+
+    private String translateGemini(final String apiKey, final String target, final String text) throws Exception {
+        final String url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=" + java.net.URLEncoder.encode(apiKey, "UTF-8");
+        final String prompt = "Translate the following text to " + target + ". Return only the translation, no explanations.\n\n" + text;
+        final String body = "{\"contents\":[{\"parts\":[{\"text\":" + jsonString(prompt) + "}]}]}";
+        final String resp = httpPostJson(url, body, null);
+        return extractJsonString(resp, "text");
+    }
+
+    private String translateGroq(final String apiKey, final String target, final String text) throws Exception {
+        final String url = "https://api.groq.com/openai/v1/chat/completions";
+        final String prompt = "Translate the following text to " + target + ". Return only the translation, no explanations.";
+        final String body = "{\"model\":\"llama-3.1-8b-instant\",\"messages\":[{\"role\":\"system\",\"content\":" + jsonString(prompt) + "},{\"role\":\"user\",\"content\":" + jsonString(text) + "}],\"temperature\":0.2}";
+        final String resp = httpPostJson(url, body, "Bearer " + apiKey);
+        return extractJsonString(resp, "content");
+    }
+
+    private String translateDeepL(final String apiKey, final String target, final String text) throws Exception {
+        final String endpoint = apiKey.toLowerCase().endsWith(":fx") ? "https://api-free.deepl.com/v2/translate" : "https://api.deepl.com/v2/translate";
+        final String body = "text=" + java.net.URLEncoder.encode(text, "UTF-8") + "&target_lang=" + java.net.URLEncoder.encode(target.toUpperCase(java.util.Locale.ROOT), "UTF-8");
+        final java.net.URL u = new java.net.URL(endpoint);
+        final java.net.HttpURLConnection c = (java.net.HttpURLConnection) u.openConnection();
+        c.setRequestMethod("POST");
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(20000);
+        c.setDoOutput(true);
+        c.setRequestProperty("Authorization", "DeepL-Auth-Key " + apiKey);
+        c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+        final byte[] bytes = body.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        c.setFixedLengthStreamingMode(bytes.length);
+        c.getOutputStream().write(bytes);
+        final int code = c.getResponseCode();
+        final java.io.InputStream is = (code >= 200 && code < 300) ? c.getInputStream() : c.getErrorStream();
+        final String resp = readAll(is);
+        if (code < 200 || code >= 300) throw new Exception("DeepL " + code + ": " + resp);
+        return extractJsonString(resp, "text");
+    }
+
+    private String httpPostJson(final String url, final String body, final String auth) throws Exception {
+        final java.net.URL u = new java.net.URL(url);
+        final java.net.HttpURLConnection c = (java.net.HttpURLConnection) u.openConnection();
+        c.setRequestMethod("POST");
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(20000);
+        c.setDoOutput(true);
+        c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+        if (auth != null && !auth.isEmpty()) c.setRequestProperty("Authorization", auth);
+        final byte[] bytes = body.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        c.setFixedLengthStreamingMode(bytes.length);
+        c.getOutputStream().write(bytes);
+        final int code = c.getResponseCode();
+        final java.io.InputStream is = (code >= 200 && code < 300) ? c.getInputStream() : c.getErrorStream();
+        final String resp = readAll(is);
+        if (code < 200 || code >= 300) throw new Exception("HTTP " + code + ": " + resp);
+        return resp;
+    }
+
+    private String readAll(final java.io.InputStream is) throws Exception {
+        if (is == null) return "";
+        final java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(is, java.nio.charset.StandardCharsets.UTF_8));
+        final StringBuilder sb = new StringBuilder();
+        String line;
+        while ((line = br.readLine()) != null) { sb.append(line); }
+        br.close();
+        return sb.toString();
+    }
+
+    private String jsonString(final String s) {
+        if (s == null) return "\"\"";
+        String out = s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t");
+        return "\"" + out + "\"";
+    }
+
+    private String extractJsonString(final String json, final String key) throws Exception {
+        if (json == null) throw new Exception("Empty response");
+        final String needle = "\"" + key + "\"";
+        int idx = 0;
+        while (true) {
+            idx = json.indexOf(needle, idx);
+            if (idx < 0) break;
+            int colon = json.indexOf(':', idx + needle.length());
+            if (colon < 0) break;
+            int i = colon + 1;
+            while (i < json.length() && Character.isWhitespace(json.charAt(i))) i++;
+            if (i < json.length() && json.charAt(i) == '"') {
+                i++;
+                final StringBuilder sb = new StringBuilder();
+                while (i < json.length()) {
+                    char c = json.charAt(i);
+                    if (c == '\\') {
+                        if (i + 1 >= json.length()) break;
+                        char n = json.charAt(i + 1);
+                        if (n == 'n') sb.append('\n');
+                        else if (n == 'r') sb.append('\r');
+                        else if (n == 't') sb.append('\t');
+                        else if (n == '"' ) sb.append('"');
+                        else if (n == '\\') sb.append('\\');
+                        else sb.append(n);
+                        i += 2;
+                        continue;
+                    }
+                    if (c == '"') {
+                        final String val = sb.toString();
+                        // prefer the last meaningful "text"/"content" in nested responses by returning first non-empty found in common places; but simple: return val
+                        if (!val.isEmpty()) return val;
+                        break;
+                    }
+                    sb.append(c);
+                    i++;
+                }
+            }
+            idx = colon + 1;
+        }
+        // fallback: try to show raw
+        throw new Exception("Could not parse response");
     }
 
     private void recordCurrentClip() {

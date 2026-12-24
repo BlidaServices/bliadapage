@@ -81,5 +81,16 @@ public final class PreferencesSettingsFragment extends SubScreenFragment {
                 }
             });
         }
+        final Preference translatePref = findPreference("pref_translation_settings");
+        if (translatePref != null) {
+            translatePref.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+                @Override
+                public boolean onPreferenceClick(final Preference preference) {
+                    final Intent intent = new Intent(getActivity(), TranslationSettingsActivity.class);
+                    startActivity(intent);
+                    return true;
+                }
+            });
+        }
     }
 }

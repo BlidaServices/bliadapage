@@ -22,14 +22,20 @@ public final class ToolbarConfig {
     public static final String ID_CLIPBOARD = "clipboard";
     public static final String ID_OTP = "otp";
     public static final String ID_GMAIL = "gmail";
+    public static final String ID_TRANSLATE = "translate";
 
     public static final String PREFS = "toolbar_prefs";
     public static final String KEY_ITEMS = "toolbar_items_v1";
     public static final String KEY_DDG_TOKEN = "ddg_token";
     public static final String KEY_LAST_DDG_ALIAS = "last_ddg_alias";
+    public static final String KEY_TRANSLATE_PROVIDER = "translate_provider";
+    public static final String KEY_TRANSLATE_KEY_GEMINI = "translate_key_gemini";
+    public static final String KEY_TRANSLATE_KEY_DEEPL = "translate_key_deepl";
+    public static final String KEY_TRANSLATE_KEY_GROQ = "translate_key_groq";
+    public static final String KEY_TRANSLATE_TARGET = "translate_target_lang";
 
     public static final List<String> DEFAULT_ORDER = Arrays.asList(
-            ID_SELECT_ALL, ID_COPY, ID_CUT, ID_UNDO, ID_PASTE, ID_CLIPBOARD, ID_EMAIL, ID_OTP, ID_GMAIL
+            ID_SELECT_ALL, ID_COPY, ID_CUT, ID_UNDO, ID_PASTE, ID_CLIPBOARD, ID_EMAIL, ID_OTP, ID_GMAIL, ID_TRANSLATE
     );
 
     public static final class Item {
@@ -80,8 +86,8 @@ public final class ToolbarConfig {
             boolean seen = false;
             for (final Item d : dedup) if (d.id.equals(it.id)) { seen = true; break; }
             if (!seen && DEFAULT_ORDER.contains(it.id)) {
-                // Paste/Undo must always be available.
-                if ((ID_PASTE.equals(it.id) || ID_UNDO.equals(it.id)) && !it.enabled) {
+                // Paste/Undo/Translate must always be available.
+                if ((ID_PASTE.equals(it.id) || ID_UNDO.equals(it.id) || ID_TRANSLATE.equals(it.id)) && !it.enabled) {
                     dedup.add(new Item(it.id, true));
                 } else {
                     dedup.add(it);
@@ -133,6 +139,32 @@ public final class ToolbarConfig {
         prefs(context).edit().putString(KEY_LAST_DDG_ALIAS, alias == null ? "" : alias.trim()).apply();
     }
 
+    public static String getTranslateProvider(final Context context) {
+        return prefs(context).getString(KEY_TRANSLATE_PROVIDER, "gemini");
+    }
+    public static void setTranslateProvider(final Context context, final String v) {
+        prefs(context).edit().putString(KEY_TRANSLATE_PROVIDER, v).apply();
+    }
+    public static String getTranslateKey(final Context context, final String provider) {
+        if ("deepl".equals(provider)) return prefs(context).getString(KEY_TRANSLATE_KEY_DEEPL, "").trim();
+        if ("groq".equals(provider)) return prefs(context).getString(KEY_TRANSLATE_KEY_GROQ, "").trim();
+        return prefs(context).getString(KEY_TRANSLATE_KEY_GEMINI, "").trim();
+    }
+    public static void setTranslateKey(final Context context, final String provider, final String key) {
+        final String k = key == null ? "" : key.trim();
+        final SharedPreferences.Editor e = prefs(context).edit();
+        if ("deepl".equals(provider)) e.putString(KEY_TRANSLATE_KEY_DEEPL, k);
+        else if ("groq".equals(provider)) e.putString(KEY_TRANSLATE_KEY_GROQ, k);
+        else e.putString(KEY_TRANSLATE_KEY_GEMINI, k);
+        e.apply();
+    }
+    public static String getTranslateTarget(final Context context) {
+        return prefs(context).getString(KEY_TRANSLATE_TARGET, "en");
+    }
+    public static void setTranslateTarget(final Context context, final String lang) {
+        prefs(context).edit().putString(KEY_TRANSLATE_TARGET, lang == null ? "en" : lang.trim()).apply();
+    }
+
     public static String labelFor(final Context context, final String id) {
         switch (id) {
             case ID_SELECT_ALL: return context.getString(R.string.toolbar_select_all);
@@ -144,6 +176,7 @@ public final class ToolbarConfig {
             case ID_CLIPBOARD: return context.getString(R.string.toolbar_history);
             case ID_OTP: return context.getString(R.string.toolbar_otp);
             case ID_GMAIL: return context.getString(R.string.toolbar_gmail);
+            case ID_TRANSLATE: return context.getString(R.string.toolbar_translate);
             default: return id;
         }
     }
