@@ -17,8 +17,10 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 import rkr.simplekeyboard.inputmethod.R;
 
@@ -82,12 +84,12 @@ public final class ClipboardPanelHelper {
 
     public void refresh() {
         if (mPager == null) return;
-        LatinIME.clipboardDebug(mContext, "refresh page=" + mPager.getCurrentPage() + " rootH=" + mPager.getHeight());
-        fillList(mCopiesList, ClipboardHistory.load(mContext));
-        fillList(mPinnedList, ClipboardHistory.loadPinned(mContext));
+        final Set<String> pinnedSet = new HashSet<>(ClipboardHistory.loadPinned(mContext));
+        fillList(mCopiesList, ClipboardHistory.load(mContext), false, pinnedSet);
+        fillList(mPinnedList, new ArrayList<>(pinnedSet), true, pinnedSet);
     }
 
-    private void fillList(final LinearLayout list, final List<String> items) {
+    private void fillList(final LinearLayout list, final List<String> items, final boolean pinnedPage, final Set<String> pinnedSet) {
         if (list == null) return;
         list.removeAllViews();
         if (items.isEmpty()) {
@@ -103,15 +105,14 @@ public final class ClipboardPanelHelper {
             final LinearLayout row = new LinearLayout(mContext);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            row.addView(makeItem(unique.get(i)));
-            if (i + 1 < unique.size()) row.addView(makeItem(unique.get(i + 1)));
+            row.addView(makeItem(unique.get(i), pinnedPage, pinnedSet.contains(unique.get(i))));
+            if (i + 1 < unique.size()) row.addView(makeItem(unique.get(i + 1), pinnedPage, pinnedSet.contains(unique.get(i + 1))));
             else row.addView(new View(mContext), new LinearLayout.LayoutParams(0, 1, 1f));
             list.addView(row);
         }
     }
 
-    private View makeItem(final String text) {
-        final boolean pinned = ClipboardHistory.isPinned(mContext, text);
+    private View makeItem(final String text, final boolean pinnedPage, final boolean pinned) {
         final LinearLayout card = new LinearLayout(mContext);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(10), dp(8), dp(10), dp(8));
@@ -126,13 +127,19 @@ public final class ClipboardPanelHelper {
         tv.setMaxLines(longText ? 4 : 6);
         card.addView(tv);
 
+        final LinearLayout actions = new LinearLayout(mContext);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+        actions.setPadding(0, dp(4), 0, 0);
+
         if (longText) {
             final TextView more = new TextView(mContext);
             more.setText("Read more");
             more.setTextColor(mFg);
-            more.setAlpha(0.7f);
+            more.setAlpha(0.75f);
             more.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            more.setPadding(0, dp(4), 0, 0);
+            more.setPadding(0, dp(4), dp(6), dp(4));
+            more.setSingleLine(true);
             final boolean[] expanded = {false};
             more.setOnClickListener(v -> {
                 expanded[0] = !expanded[0];
@@ -140,13 +147,10 @@ public final class ClipboardPanelHelper {
                 tv.setText(expanded[0] ? text : preview);
                 more.setText(expanded[0] ? "Show less" : "Read more");
             });
-            card.addView(more);
+            actions.addView(more, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
 
-        final LinearLayout actions = new LinearLayout(mContext);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setGravity(Gravity.END);
-        actions.setPadding(0, dp(6), 0, 0);
+        actions.addView(new View(mContext), new LinearLayout.LayoutParams(0, 1, 1f));
 
         final android.widget.ImageView copyBtn = new android.widget.ImageView(mContext);
         copyBtn.setImageResource(R.drawable.ic_material_content_copy);
@@ -171,6 +175,17 @@ public final class ClipboardPanelHelper {
             refresh();
         });
         actions.addView(pinBtn, new LinearLayout.LayoutParams(dp(32), dp(32)));
+
+        final android.widget.ImageView delBtn = new android.widget.ImageView(mContext);
+        delBtn.setImageResource(R.drawable.ic_delete);
+        delBtn.setColorFilter(mFg);
+        delBtn.setPadding(dp(8), dp(6), dp(8), dp(6));
+        delBtn.setOnClickListener(v -> {
+            if (pinnedPage) ClipboardHistory.removePinned(mContext, text);
+            else ClipboardHistory.removeHistory(mContext, text);
+            refresh();
+        });
+        actions.addView(delBtn, new LinearLayout.LayoutParams(dp(32), dp(32)));
 
         card.addView(actions);
         card.setOnClickListener(v -> mListener.onPaste(text));

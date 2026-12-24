@@ -88,6 +88,18 @@ final class ClipboardHistory {
         savePinned(context, pinned);
     }
 
+    static void removeHistory(final Context context, final String text) {
+        if (text == null) return;
+        final List<String> items = load(context);
+        if (items.remove(text)) save(context, items);
+    }
+
+    static void removePinned(final Context context, final String text) {
+        if (text == null) return;
+        final List<String> pinned = loadPinned(context);
+        if (pinned.remove(text)) savePinned(context, pinned);
+    }
+
     static void remove(final Context context, final String text) {
         final List<String> items = load(context);
         items.remove(text);

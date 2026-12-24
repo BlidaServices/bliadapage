@@ -301,6 +301,16 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         KeyboardSwitcher.init(this);
         AudioAndHapticFeedbackManager.init(this);
         super.onCreate();
+        try {
+            final Context appCtx = getApplicationContext();
+            final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+            Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+                @Override public void uncaughtException(final Thread thread, final Throwable ex) {
+                    try { writeCrashLog(appCtx, "UNCAUGHT:\n" + android.util.Log.getStackTraceString(ex)); } catch (Throwable ignored) {}
+                    if (prev != null) prev.uncaughtException(thread, ex);
+                }
+            });
+        } catch (Throwable ignored) {}
 
         // TODO: Resolve mutual dependencies of {@link #loadSettings()} and
         // {@link #resetDictionaryFacilitatorIfNecessary()}.
@@ -411,24 +421,46 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     button.setOnClickListener(mToolbarClickListener);
                 }
             }
-            // quick swipe on toolbar icons strip to switch pages
+            // smooth drag/swipe on toolbar icons strip to switch pages
             final class SwipeMaker {
                 android.view.View.OnTouchListener make() {
                     return new android.view.View.OnTouchListener() {
                         private float downX;
                         private float downY;
                         private boolean handled;
+                        private float lastDx;
                         @Override public boolean onTouch(final View v, final android.view.MotionEvent e) {
                             final int a = e.getActionMasked();
+                            final View tb = mToolbar;
+                            final float width = tb != null ? Math.max(1, tb.getWidth()) : 1;
                             if (a == android.view.MotionEvent.ACTION_DOWN) {
-                                downX = e.getRawX(); downY = e.getRawY(); handled = false; return false;
-                            } else if (a == android.view.MotionEvent.ACTION_MOVE && !handled) {
+                                downX = e.getRawX(); downY = e.getRawY(); handled = false; lastDx = 0f;
+                                return false;
+                            } else if (a == android.view.MotionEvent.ACTION_MOVE) {
                                 final float dx = e.getRawX() - downX;
                                 final float dy = e.getRawY() - downY;
-                                if (Math.abs(dx) > LatinIME.this.dp(30) && Math.abs(dx) > Math.abs(dy) * 1.2f) {
+                                if (!handled && Math.abs(dx) > LatinIME.this.dp(12) && Math.abs(dx) > Math.abs(dy) * 1.2f) {
                                     handled = true;
-                                    if (dx < 0) mToolbarPage = 1; else mToolbarPage = 0;
-                                    updateToolbarState();
+                                    if (tb != null) tb.animate().cancel();
+                                }
+                                if (handled) {
+                                    lastDx = dx;
+                                    final boolean allowed = (mToolbarPage == 0 && dx < 0) || (mToolbarPage == 1 && dx > 0);
+                                    float shown = allowed ? dx : dx * 0.15f;
+                                    shown = Math.max(-width, Math.min(width, shown * 0.9f));
+                                    if (tb != null) tb.setTranslationX(shown);
+                                    return true;
+                                }
+                            } else if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) {
+                                if (handled) {
+                                    handled = false;
+                                    final boolean goNext = mToolbarPage == 0 && lastDx < -width * 0.18f;
+                                    final boolean goPrev = mToolbarPage == 1 && lastDx > width * 0.18f;
+                                    if (a == android.view.MotionEvent.ACTION_UP && (goNext || goPrev)) {
+                                        animateToolbarPage(goNext ? 1 : 0);
+                                    } else if (tb != null) {
+                                        tb.animate().translationX(0f).setDuration(180).start();
+                                    }
                                     return true;
                                 }
                             }
@@ -437,6 +469,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     };
                 }
             }
+            if (mToolbar != null) mToolbar.setTranslationX(0f);
             final SwipeMaker swipeMaker = new SwipeMaker();
             mToolbar.setOnTouchListener(swipeMaker.make());
             mToolbar.setClickable(true);
@@ -488,6 +521,22 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         } catch (final Throwable t) {
             Log.w(TAG, "Toolbar setup failed; keyboard will continue without toolbar actions", t);
         }
+    }
+
+    private void animateToolbarPage(final int newPage) {
+        if (mToolbar == null || mToolbarPage == newPage) return;
+        final View tb = mToolbar;
+        final int w = Math.max(1, tb.getWidth());
+        final boolean forward = newPage > mToolbarPage;
+        tb.animate().cancel();
+        tb.animate().translationX(forward ? -w : w).setDuration(110).withEndAction(new Runnable() {
+            @Override public void run() {
+                mToolbarPage = newPage;
+                updateToolbarState();
+                tb.setTranslationX(forward ? w : -w);
+                tb.animate().translationX(0f).setDuration(170).start();
+            }
+        }).start();
     }
 
     private final View.OnClickListener mToolbarClickListener = new View.OnClickListener() {
@@ -2443,41 +2492,46 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         showImeDialog(builder);
     }
 
-    private static final StringBuilder sClipboardDebugBuf = new StringBuilder();
-    private static android.net.Uri sClipboardDebugUri;
-
-    static void clipboardDebug(final Context ctx, final String msg) {
+    static void writeCrashLog(final Context ctx, final String msg) {
         try {
-            final String line = new java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.US).format(new java.util.Date()) + " " + msg + "\n";
-            if (sClipboardDebugBuf.length() > 20000) sClipboardDebugBuf.delete(0, 10000);
-            sClipboardDebugBuf.append(line);
+            if (android.os.Build.VERSION.SDK_INT < 29) return;
             final android.content.ContentResolver cr = ctx.getContentResolver();
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                if (sClipboardDebugUri == null) {
-                    final android.content.ContentValues cv = new android.content.ContentValues();
-                    cv.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "clipboard_debug.txt");
-                    cv.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain");
-                    cv.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/keyboard");
-                    sClipboardDebugUri = cr.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+            final android.net.Uri col = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+            android.net.Uri uri = null;
+            try (android.database.Cursor c = cr.query(col,
+                    new String[]{android.provider.MediaStore.MediaColumns._ID},
+                    android.provider.MediaStore.MediaColumns.DISPLAY_NAME + "=? AND " + android.provider.MediaStore.MediaColumns.RELATIVE_PATH + "=?",
+                    new String[]{"keyboard_crash.txt", android.os.Environment.DIRECTORY_DOWNLOADS + "/keyboard/"}, null)) {
+                if (c != null && c.moveToFirst()) {
+                    uri = android.content.ContentUris.withAppendedId(col, c.getLong(0));
                 }
-                if (sClipboardDebugUri != null) {
-                    final java.io.OutputStream os = cr.openOutputStream(sClipboardDebugUri, "wt");
-                    if (os != null) {
-                        os.write(sClipboardDebugBuf.toString().getBytes("UTF-8"));
-                        os.close();
-                    }
+            } catch (Throwable ignored) {}
+            if (uri == null) {
+                final android.content.ContentValues cv = new android.content.ContentValues();
+                cv.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "keyboard_crash.txt");
+                cv.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+                cv.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/keyboard");
+                uri = cr.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+            }
+            if (uri != null) {
+                final java.io.OutputStream os = cr.openOutputStream(uri, "wt");
+                if (os != null) {
+                    os.write(msg.getBytes("UTF-8"));
+                    os.close();
                 }
             }
         } catch (Throwable ignored) {}
     }
 
     private void toggleClipboardPanel() {
-        clipboardDebug(this, "toggle vis=" + (mClipboardPanelView != null ? mClipboardPanelView.getVisibility() : -1)
-                + " h=" + (mClipboardPanelView != null ? mClipboardPanelView.getHeight() : -1));
-        if (mClipboardPanelView != null && mClipboardPanelView.getVisibility() == View.VISIBLE) {
-            hideClipboardPanel();
-        } else {
-            showClipboardPanel();
+        try {
+            if (mClipboardPanelView != null && mClipboardPanelView.getVisibility() == View.VISIBLE) {
+                hideClipboardPanel();
+            } else {
+                showClipboardPanel();
+            }
+        } catch (final Throwable t) {
+            writeCrashLog(this, "TOGGLE EX:\n" + android.util.Log.getStackTraceString(t));
         }
     }
 
@@ -2512,8 +2566,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 }
                 mClipboardPanelView.setLayoutParams(new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, panelHeight));
             }
-            clipboardDebug(this, "show: kbH=" + keyboardView.getHeight() + " panelLp=" + ((android.widget.LinearLayout.LayoutParams) mClipboardPanelView.getLayoutParams()).height
-                    + " containerH=" + container.getHeight() + " inputH=" + mInputView.getHeight());
             if (keyboardView != null) keyboardView.setVisibility(View.GONE);
             mClipboardPanelView.setVisibility(View.VISIBLE);
             mClipboardPanelView.requestLayout();
@@ -2526,8 +2578,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     mInputView.requestLayout();
                 }
             });
-            mClipboardPanelView.post(() -> clipboardDebug(this, "show-post: panelW=" + mClipboardPanelView.getWidth() + " panelH=" + mClipboardPanelView.getHeight()
-                    + " containerH=" + container.getHeight() + " kbVis=" + keyboardView.getVisibility() + " panelVis=" + mClipboardPanelView.getVisibility()));
             final int themeId = KeyboardTheme.getKeyboardTheme(this).mThemeId;
             final int panelBg; final int fg;
             if (themeId == KeyboardTheme.THEME_ID_LIGHT || themeId == KeyboardTheme.THEME_ID_LIGHT_BORDER) {
@@ -2541,14 +2591,11 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             mClipboardPanel.setColors(panelBg, fg);
         } catch (final Throwable t) {
             Log.w(TAG, "Unable to show clipboard panel", t);
-            final java.io.StringWriter sw = new java.io.StringWriter();
-            t.printStackTrace(new java.io.PrintWriter(sw));
-            clipboardDebug(this, "show EX: " + sw.toString());
+            writeCrashLog(this, "SHOW EX:\n" + android.util.Log.getStackTraceString(t));
         }
     }
 
     public void hideClipboardPanel() {
-        clipboardDebug(this, "hide called from:\n" + android.util.Log.getStackTraceString(new Throwable()).substring(0, Math.min(1200, android.util.Log.getStackTraceString(new Throwable()).length())));
         try {
             if (mClipboardPanelView != null) mClipboardPanelView.setVisibility(View.GONE);
             final View keyboardView = mKeyboardSwitcher == null ? null : mKeyboardSwitcher.getMainKeyboardView();
@@ -2559,6 +2606,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             }
         } catch (final Throwable t) {
             Log.w(TAG, "Unable to hide clipboard panel", t);
+            writeCrashLog(this, "HIDE EX:\n" + android.util.Log.getStackTraceString(t));
         }
     }
 
