@@ -2434,15 +2434,31 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         showImeDialog(builder);
     }
 
+    private static final StringBuilder sClipboardDebugBuf = new StringBuilder();
+    private static android.net.Uri sClipboardDebugUri;
+
     static void clipboardDebug(final Context ctx, final String msg) {
         try {
-            final java.io.File dir = ctx.getExternalFilesDir(null);
-            if (dir == null) return;
-            if (!dir.exists()) dir.mkdirs();
-            final java.io.File f = new java.io.File(dir, "clipboard_debug.log");
-            final java.io.FileWriter fw = new java.io.FileWriter(f, true);
-            fw.write(new java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.US).format(new java.util.Date()) + " " + msg + "\n");
-            fw.close();
+            final String line = new java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.US).format(new java.util.Date()) + " " + msg + "\n";
+            if (sClipboardDebugBuf.length() > 20000) sClipboardDebugBuf.delete(0, 10000);
+            sClipboardDebugBuf.append(line);
+            final android.content.ContentResolver cr = ctx.getContentResolver();
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                if (sClipboardDebugUri == null) {
+                    final android.content.ContentValues cv = new android.content.ContentValues();
+                    cv.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "clipboard_debug.txt");
+                    cv.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+                    cv.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/keyboard");
+                    sClipboardDebugUri = cr.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                }
+                if (sClipboardDebugUri != null) {
+                    final java.io.OutputStream os = cr.openOutputStream(sClipboardDebugUri, "wt");
+                    if (os != null) {
+                        os.write(sClipboardDebugBuf.toString().getBytes("UTF-8"));
+                        os.close();
+                    }
+                }
+            }
         } catch (Throwable ignored) {}
     }
 
@@ -2487,8 +2503,12 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             mClipboardPanelView.setVisibility(View.VISIBLE);
             container.requestLayout();
             mInputView.requestLayout();
-            mClipboardPanelView.post(() -> clipboardDebug(this, "show-post: panelW=" + mClipboardPanelView.getWidth() + " panelH=" + mClipboardPanelView.getHeight()
-                    + " containerH=" + container.getHeight() + " kbVis=" + keyboardView.getVisibility() + " panelVis=" + mClipboardPanelView.getVisibility()));
+            mClipboardPanelView.post(() -> {
+                final String info = "show-post: panelW=" + mClipboardPanelView.getWidth() + " panelH=" + mClipboardPanelView.getHeight()
+                        + " containerH=" + container.getHeight() + " kbVis=" + keyboardView.getVisibility() + " panelVis=" + mClipboardPanelView.getVisibility();
+                clipboardDebug(this, info);
+                android.widget.Toast.makeText(this, "CLIP " + info, android.widget.Toast.LENGTH_LONG).show();
+            });
             final int themeId = KeyboardTheme.getKeyboardTheme(this).mThemeId;
             final int panelBg; final int fg;
             if (themeId == KeyboardTheme.THEME_ID_LIGHT || themeId == KeyboardTheme.THEME_ID_LIGHT_BORDER) {
@@ -2505,6 +2525,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             final java.io.StringWriter sw = new java.io.StringWriter();
             t.printStackTrace(new java.io.PrintWriter(sw));
             clipboardDebug(this, "show EX: " + sw.toString());
+            android.widget.Toast.makeText(this, "CLIP EX: " + t, android.widget.Toast.LENGTH_LONG).show();
         }
     }
 
