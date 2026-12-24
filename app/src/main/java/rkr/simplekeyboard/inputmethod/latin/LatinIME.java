@@ -130,10 +130,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     private static final int[] TOOLBAR_BUTTON_IDS = {
             R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut, R.id.toolbar_undo,
-            R.id.toolbar_email, R.id.toolbar_paste, R.id.toolbar_history, R.id.toolbar_otp, R.id.toolbar_gmail, R.id.toolbar_translate
+            R.id.toolbar_email, R.id.toolbar_paste, R.id.toolbar_history, R.id.toolbar_copies, R.id.toolbar_otp, R.id.toolbar_gmail, R.id.toolbar_translate
     };
     private static final int[] TOOLBAR_PAGE1_IDS = {
-            R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut, R.id.toolbar_translate, R.id.toolbar_undo, R.id.toolbar_paste, R.id.toolbar_history
+            R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut, R.id.toolbar_translate, R.id.toolbar_undo, R.id.toolbar_paste, R.id.toolbar_history, R.id.toolbar_copies
     };
     private static final int[] TOOLBAR_PAGE2_IDS = {
             R.id.toolbar_email, R.id.toolbar_otp, R.id.toolbar_gmail
@@ -463,6 +463,16 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     }
                 });
             }
+            final View pinnedBtn = view.findViewById(R.id.toolbar_history);
+            if (pinnedBtn != null) {
+                pinnedBtn.setLongClickable(true);
+                pinnedBtn.setOnLongClickListener(new android.view.View.OnLongClickListener() {
+                    @Override public boolean onLongClick(final View v) {
+                        confirmClearPinnedClipboard();
+                        return true;
+                    }
+                });
+            }
 
             applyToolbarConfig();
             applyToolbarColors();
@@ -498,6 +508,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 performContextAction(android.R.id.selectAll);
             } else if (id == R.id.toolbar_history) {
                 toggleClipboardPanel();
+            } else if (id == R.id.toolbar_copies) {
+                showClipboardHistory();
             } else if (id == R.id.toolbar_email) {
                 generateDdgEmail();
             } else if (id == R.id.toolbar_otp) {
@@ -636,6 +648,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             pasteBtn.setAlpha(hasClipboard ? 1.0f : 0.35f);
         }
         setToolbarButtonState(R.id.toolbar_history, true, foreground);
+        final View copiesBtn = mToolbar.findViewById(R.id.toolbar_copies);
+        if (copiesBtn instanceof android.widget.ImageButton) {
+            setToolbarButtonState(R.id.toolbar_copies, true, foreground);
+        }
         setToolbarButtonState(R.id.toolbar_otp, true, foreground);
         setToolbarButtonState(R.id.toolbar_gmail, true, foreground);
         setToolbarButtonState(R.id.toolbar_translate, hasText, foreground);
@@ -1424,22 +1440,93 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     }
 
     private void showClipboardHistory() {
-        final List<String> items = ClipboardHistory.load(this);
+        final java.util.List<String> items = ClipboardHistory.load(this);
         if (items.isEmpty()) {
             Toast.makeText(this, R.string.clipboard_history_empty, Toast.LENGTH_SHORT).show();
             return;
         }
-        final String[] labels = new String[items.size()];
-        for (int i = 0; i < items.size(); i++) {
-            labels[i] = items.get(i).replace('\n', ' ');
+        final android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        final android.widget.LinearLayout list = new android.widget.LinearLayout(this);
+        list.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = dp(8);
+        list.setPadding(pad, pad, pad, pad);
+        sv.addView(list);
+
+        final AlertDialog[] dlgRef = new AlertDialog[1];
+        for (final String text : items) {
+            final android.widget.LinearLayout card = new android.widget.LinearLayout(this);
+            card.setOrientation(android.widget.LinearLayout.VERTICAL);
+            card.setPadding(dp(10), dp(8), dp(10), dp(8));
+
+            final android.widget.TextView tv = new android.widget.TextView(this);
+            final String preview = text.length() > 140 ? text.substring(0, 140) + "..." : text;
+            final boolean longText = text.length() > 140 || text.split("\n").length > 3;
+            tv.setText(longText ? preview : text);
+            tv.setMaxLines(longText ? 4 : 10);
+            tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
+            card.addView(tv);
+
+            if (longText) {
+                final android.widget.TextView more = new android.widget.TextView(this);
+                more.setText("Read more");
+                more.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+                more.setPadding(0, dp(4), 0, 0);
+                final boolean[] expanded = {false};
+                more.setOnClickListener(v -> {
+                    expanded[0] = !expanded[0];
+                    tv.setText(expanded[0] ? text : preview);
+                    tv.setMaxLines(expanded[0] ? 1000 : 4);
+                    more.setText(expanded[0] ? "Show less" : "Read more");
+                });
+                card.addView(more);
+            }
+
+            final android.widget.LinearLayout actions = new android.widget.LinearLayout(this);
+            actions.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            actions.setGravity(android.view.Gravity.END);
+            actions.setPadding(0, dp(6), 0, 0);
+
+            final android.widget.ImageButton copyBtn = new android.widget.ImageButton(this);
+            copyBtn.setImageResource(R.drawable.ic_material_content_copy);
+            copyBtn.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+            copyBtn.setOnClickListener(v -> {
+                try {
+                    final android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("text", text));
+                    Toast.makeText(this, R.string.toolbar_copy, Toast.LENGTH_SHORT).show();
+                } catch (Throwable ignored) {}
+            });
+            actions.addView(copyBtn, new android.widget.LinearLayout.LayoutParams(dp(40), dp(40)));
+
+            final android.widget.ImageButton pinBtn = new android.widget.ImageButton(this);
+            pinBtn.setImageResource(R.drawable.ic_material_push_pin);
+            pinBtn.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+            pinBtn.setOnClickListener(v -> {
+                ClipboardHistory.togglePin(this, text);
+                Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show();
+                if (mClipboardPanel != null) mClipboardPanel.refresh();
+            });
+            actions.addView(pinBtn, new android.widget.LinearLayout.LayoutParams(dp(40), dp(40)));
+
+            card.addView(actions);
+
+            card.setOnClickListener(v -> {
+                onTextInput(text);
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+            });
+
+            final android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, 0, 0, dp(8));
+            card.setLayoutParams(lp);
+            list.addView(card);
         }
-        final AlertDialog dialog = new AlertDialog.Builder(new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert))
+
+        final AlertDialog.Builder builder = new AlertDialog.Builder(this)
                 .setTitle(R.string.clipboard_history_title)
-                .setItems(labels, (d, which) -> onTextInput(items.get(which)))
-                .setNeutralButton(R.string.clipboard_history_clear,
-                        (d, which) -> ClipboardHistory.clear(this))
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
+                .setView(sv)
+                .setNegativeButton(android.R.string.cancel, null);
+        final AlertDialog dialog = builder.create();
+        dlgRef[0] = dialog;
         final android.view.Window window = dialog.getWindow();
         final android.view.Window windowTokenSource = getWindow().getWindow();
         final android.view.View tokenView = mInputView != null ? mInputView : windowTokenSource != null ? windowTokenSource.getDecorView() : null;
@@ -2336,6 +2423,18 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         } catch (final Throwable t) {
             Log.w(TAG, "Unable to hide symbols panel", t);
         }
+    }
+
+    private void confirmClearPinnedClipboard() {
+        final AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle(R.string.clipboard_history_clear)
+                .setMessage(R.string.clipboard_history_clear)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    ClipboardHistory.clearPinned(LatinIME.this);
+                    if (mClipboardPanel != null) mClipboardPanel.refresh();
+                })
+                .setNegativeButton(android.R.string.cancel, null);
+        showImeDialog(builder);
     }
 
     private void toggleClipboardPanel() {

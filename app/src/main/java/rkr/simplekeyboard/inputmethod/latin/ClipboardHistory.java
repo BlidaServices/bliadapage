@@ -57,6 +57,10 @@ final class ClipboardHistory {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY).apply();
     }
 
+    static void clearPinned(final Context context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_PINNED).apply();
+    }
+
     static List<String> loadPinned(final Context context) {
         final List<String> result = new ArrayList<>();
         final SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);

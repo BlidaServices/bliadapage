@@ -76,6 +76,11 @@
             <ImageButton
                 android:id="@+id/toolbar_history"
                 style="@style/KeyboardToolbarButton"
+                android:src="@drawable/ic_material_push_pin"
+                android:contentDescription="@string/toolbar_history" />
+            <ImageButton
+                android:id="@+id/toolbar_copies"
+                style="@style/KeyboardToolbarButton"
                 android:src="@drawable/ic_material_history"
                 android:contentDescription="@string/toolbar_history" />
             <ImageButton
