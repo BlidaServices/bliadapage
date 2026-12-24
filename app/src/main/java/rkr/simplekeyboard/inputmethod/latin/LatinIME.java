@@ -2106,8 +2106,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             final android.view.WindowManager.LayoutParams lp = window.getAttributes();
             final android.view.View kv = (mKeyboardSwitcher != null) ? mKeyboardSwitcher.getMainKeyboardView() : null;
             final int kbHeight = (kv != null && kv.getHeight() > 0) ? kv.getHeight() : dp(260);
+            final int toolbarHeight = (mToolbar != null && mToolbar.getVisibility() == View.VISIBLE && mToolbar.getHeight() > 0) ? mToolbar.getHeight() : 0;
             lp.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
-            lp.height = kbHeight;
+            lp.height = kbHeight + toolbarHeight;
             lp.y = 0;
             lp.dimAmount = 0.32f;
             if (tokenView != null && tokenView.getWindowToken() != null) {
