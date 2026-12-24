@@ -429,6 +429,13 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     button.setOnClickListener(mToolbarClickListener);
                 }
             }
+            final View selectBtn = view.findViewById(R.id.toolbar_select_all);
+            if (selectBtn != null) {
+                selectBtn.setClickable(true);
+                selectBtn.setLongClickable(true);
+                selectBtn.setOnClickListener(null);
+                selectBtn.setOnTouchListener(mSelectAllTouchListener);
+            }
             final View trBtn = view.findViewById(R.id.toolbar_translate);
             if (trBtn != null) {
                 trBtn.setClickable(true);
@@ -469,6 +476,247 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         } catch (final Throwable t) {
             Log.w(TAG, "Toolbar setup failed; keyboard will continue without toolbar actions", t);
         }
+    }
+
+    private int mSelectTapCount = 0;
+    private boolean mSelectLongFired = false;
+    private float mSelectDownX = 0f;
+    private float mSelectDownY = 0f;
+
+    private final Runnable mSelectTapRunnable = new Runnable() {
+        @Override public void run() {
+            final int count = mSelectTapCount;
+            mSelectTapCount = 0;
+            if (count == 1) {
+                performContextAction(android.R.id.selectAll);
+            } else if (count == 2) {
+                copyLineAtCursor();
+            }
+        }
+    };
+
+    private final Runnable mSelectLongPressRunnable = new Runnable() {
+        @Override public void run() {
+            mSelectLongFired = true;
+            mSelectTapCount = 0;
+            mHandler.removeCallbacks(mSelectTapRunnable);
+            selectWordBeforeCursor();
+        }
+    };
+
+    private final View.OnTouchListener mSelectAllTouchListener = new View.OnTouchListener() {
+        @Override public boolean onTouch(final View v, final android.view.MotionEvent ev) {
+            final int action = ev.getActionMasked();
+            if (action == android.view.MotionEvent.ACTION_DOWN) {
+                mSelectLongFired = false;
+                mSelectDownX = ev.getX();
+                mSelectDownY = ev.getY();
+                if (mSelectTapCount == 0) {
+                    mHandler.postDelayed(mSelectLongPressRunnable, android.view.ViewConfiguration.getLongPressTimeout());
+                }
+                v.setPressed(true);
+                return true;
+            }
+            if (action == android.view.MotionEvent.ACTION_MOVE) {
+                final int slop = android.view.ViewConfiguration.get(LatinIME.this).getScaledTouchSlop();
+                if (Math.abs(ev.getX() - mSelectDownX) > slop || Math.abs(ev.getY() - mSelectDownY) > slop) {
+                    mHandler.removeCallbacks(mSelectLongPressRunnable);
+                    v.setPressed(false);
+                }
+                return true;
+            }
+            if (action == android.view.MotionEvent.ACTION_CANCEL) {
+                mHandler.removeCallbacks(mSelectLongPressRunnable);
+                mHandler.removeCallbacks(mSelectTapRunnable);
+                mSelectTapCount = 0;
+                mSelectLongFired = false;
+                v.setPressed(false);
+                return true;
+            }
+            if (action == android.view.MotionEvent.ACTION_UP) {
+                v.setPressed(false);
+                mHandler.removeCallbacks(mSelectLongPressRunnable);
+                if (mSelectLongFired) {
+                    mSelectLongFired = false;
+                    return true;
+                }
+                mSelectTapCount++;
+                mHandler.removeCallbacks(mSelectTapRunnable);
+                if (mSelectTapCount >= 3) {
+                    mSelectTapCount = 0;
+                    copyParagraphAtCursor();
+                } else {
+                    mHandler.postDelayed(mSelectTapRunnable, 400L);
+                }
+                return true;
+            }
+            return false;
+        }
+    };
+
+    private android.view.inputmethod.ExtractedText getFullExtractedText(final InputConnection ic) {
+        if (ic == null) return null;
+        try {
+            final android.view.inputmethod.ExtractedTextRequest req = new android.view.inputmethod.ExtractedTextRequest();
+            req.hintMaxChars = 200000;
+            req.hintMaxLines = 10000;
+            return ic.getExtractedText(req, 0);
+        } catch (final Throwable ignored) {
+            return null;
+        }
+    }
+
+    private void selectWordBeforeCursor() {
+        final InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        CharSequence text = null;
+        int cursor = -1;
+        final android.view.inputmethod.ExtractedText et = getFullExtractedText(ic);
+        if (et != null && et.text != null) {
+            text = et.text;
+            cursor = Math.min(et.selectionStart, et.selectionEnd);
+        }
+        if (text == null) {
+            try {
+                final CharSequence before = ic.getTextBeforeCursor(1000, 0);
+                if (before != null) {
+                    text = before;
+                    cursor = before.length();
+                }
+            } catch (final Throwable ignored) {
+            }
+        }
+        if (text == null || text.length() == 0) return;
+        final int len = text.length();
+        if (cursor < 0) cursor = len;
+        if (cursor > len) cursor = len;
+        int i = cursor;
+        while (i > 0 && Character.isWhitespace(text.charAt(i - 1))) i--;
+        final int end = i;
+        while (i > 0 && isGestureWordChar(text.charAt(i - 1))) i--;
+        final int start = i;
+        if (start < end) {
+            try {
+                ic.finishComposingText();
+                ic.setSelection(start, end);
+                mHasSelection = true;
+                updateToolbarState();
+            } catch (final Throwable ignored) {
+            }
+        }
+    }
+
+    private static boolean isGestureWordChar(final char c) {
+        if (Character.isLetterOrDigit(c)) return true;
+        if (c == '_' || c == '\'' || c == '\u2019' || c == '-') return true;
+        final int type = Character.getType(c);
+        return type == Character.NON_SPACING_MARK || type == Character.COMBINING_SPACING_MARK;
+    }
+
+    private void copyGestureText(final String label, final String text) {
+        if (text == null || text.length() == 0) {
+            Toast.makeText(this, "Nothing to copy", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            if (mClipboardManager != null) {
+                mClipboardManager.setPrimaryClip(ClipData.newPlainText("text", text));
+            }
+            recordCurrentClip();
+            Toast.makeText(this, label + " copied", Toast.LENGTH_SHORT).show();
+            updateToolbarState();
+        } catch (final Throwable ignored) {
+        }
+    }
+
+    private void copyLineAtCursor() {
+        final InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        final android.view.inputmethod.ExtractedText et = getFullExtractedText(ic);
+        if (et == null || et.text == null || et.text.length() == 0) {
+            Toast.makeText(this, "Nothing to copy", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final CharSequence t = et.text;
+        final int len = t.length();
+        int cursor = Math.min(et.selectionStart, et.selectionEnd);
+        if (cursor < 0) cursor = 0;
+        if (cursor > len) cursor = len;
+        int lineStart = cursor;
+        while (lineStart > 0 && t.charAt(lineStart - 1) != '\n') lineStart--;
+        int lineEnd = cursor;
+        while (lineEnd < len && t.charAt(lineEnd) != '\n') lineEnd++;
+        if (lineStart == lineEnd && cursor > 0 && t.charAt(cursor - 1) == '\n') {
+            lineEnd = cursor - 1;
+            lineStart = lineEnd;
+            while (lineStart > 0 && t.charAt(lineStart - 1) != '\n') lineStart--;
+        }
+        String line = t.subSequence(lineStart, lineEnd).toString();
+        if (line.endsWith("\r")) line = line.substring(0, line.length() - 1);
+        copyGestureText("Line", line);
+    }
+
+    private static boolean isBlankTextRange(final CharSequence t, final int start, final int end) {
+        for (int i = start; i < end; i++) {
+            if (!Character.isWhitespace(t.charAt(i))) return false;
+        }
+        return true;
+    }
+
+    private void copyParagraphAtCursor() {
+        final InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        final android.view.inputmethod.ExtractedText et = getFullExtractedText(ic);
+        if (et == null || et.text == null || et.text.length() == 0) {
+            Toast.makeText(this, "Nothing to copy", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final CharSequence t = et.text;
+        final int len = t.length();
+        int cursor = Math.min(et.selectionStart, et.selectionEnd);
+        if (cursor < 0) cursor = 0;
+        if (cursor > len) cursor = len;
+        final java.util.ArrayList<int[]> lines = new java.util.ArrayList<>();
+        int s = 0;
+        for (int i = 0; i < len; i++) {
+            if (t.charAt(i) == '\n') {
+                lines.add(new int[]{s, i});
+                s = i + 1;
+            }
+        }
+        lines.add(new int[]{s, len});
+        int cur = 0;
+        for (int i = 0; i < lines.size(); i++) {
+            final int[] l = lines.get(i);
+            if (cursor <= l[1]) { cur = i; break; }
+            if (i == lines.size() - 1) cur = i;
+        }
+        int base = cur;
+        if (isBlankTextRange(t, lines.get(base)[0], lines.get(base)[1])) {
+            int found = -1;
+            for (int i = base - 1; i >= 0; i--) {
+                if (!isBlankTextRange(t, lines.get(i)[0], lines.get(i)[1])) { found = i; break; }
+            }
+            if (found < 0) {
+                for (int i = base + 1; i < lines.size(); i++) {
+                    if (!isBlankTextRange(t, lines.get(i)[0], lines.get(i)[1])) { found = i; break; }
+                }
+            }
+            if (found < 0) {
+                Toast.makeText(this, "Nothing to copy", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            base = found;
+        }
+        int first = base;
+        while (first > 0 && !isBlankTextRange(t, lines.get(first - 1)[0], lines.get(first - 1)[1])) first--;
+        int last = base;
+        while (last < lines.size() - 1 && !isBlankTextRange(t, lines.get(last + 1)[0], lines.get(last + 1)[1])) last++;
+        int start = lines.get(first)[0];
+        int end = lines.get(last)[1];
+        while (start < end && (t.charAt(start) == '\n' || t.charAt(start) == '\r')) start++;
+        while (end > start && (t.charAt(end - 1) == '\n' || t.charAt(end - 1) == '\r')) end--;
+        copyGestureText("Paragraph", t.subSequence(start, end).toString());
     }
 
     private final View.OnClickListener mToolbarClickListener = new View.OnClickListener() {
