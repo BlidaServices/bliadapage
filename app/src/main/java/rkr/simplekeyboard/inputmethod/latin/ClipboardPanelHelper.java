@@ -143,7 +143,7 @@ public final class ClipboardPanelHelper {
         final android.widget.ImageView pinBtn = new android.widget.ImageView(mContext);
         pinBtn.setImageResource(R.drawable.ic_material_push_pin);
         pinBtn.setColorFilter(mFg);
-        pinBtn.setAlpha(pinned ? 1.0f : 0.7f);
+        pinBtn.setAlpha(1.0f);
         pinBtn.setPadding(dp(8), dp(4), dp(8), dp(4));
         pinBtn.setOnClickListener(v -> {
             ClipboardHistory.togglePin(mContext, text);
