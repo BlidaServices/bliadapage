@@ -441,6 +441,13 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                                 if (!handled && Math.abs(dx) > LatinIME.this.dp(10) && Math.abs(dx) > Math.abs(dy) * 1.1f) {
                                     handled = true;
                                     cancelToolbarIconAnimations();
+                                    if (mToolbar instanceof android.view.ViewGroup) {
+                                        final android.view.ViewGroup tb = (android.view.ViewGroup) mToolbar;
+                                        for (int i = 0; i < tb.getChildCount(); i++) {
+                                            final View c = tb.getChildAt(i);
+                                            if (c != null) { c.setPressed(false); c.jumpDrawablesToCurrentState(); }
+                                        }
+                                    }
                                 }
                                 if (handled) {
                                     lastDx = dx;
@@ -560,8 +567,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             final View c = tb.getChildAt(i);
             if (c != null && c.getVisibility() == View.VISIBLE) {
                 c.setAlpha(1f);
-                c.animate().translationX(0f).alpha(1f)
-                        .setDuration(150)
+                c.animate().translationX(0f)
+                        .setDuration(140)
                         .setInterpolator(new android.view.animation.PathInterpolator(0.1f, 0.9f, 0.2f, 1f))
                         .start();
             }
@@ -579,7 +586,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             final View c = tb.getChildAt(i);
             if (c != null && c.getVisibility() == View.VISIBLE) {
                 c.animate().cancel();
-                c.animate().translationX(forward ? -w : w).alpha(0f)
+                c.setAlpha(1f);
+                c.animate().translationX(forward ? -w : w)
                         .setDuration(70).setInterpolator(outInterp).start();
             }
         }
@@ -592,6 +600,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                         c.animate().cancel();
                         c.setTranslationX(0f);
                         c.setAlpha(1f);
+                        c.setPressed(false);
                     }
                 }
                 mToolbarPage = newPage;
@@ -600,9 +609,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     final View c = tb.getChildAt(i);
                     if (c != null && c.getVisibility() == View.VISIBLE) {
                         c.setTranslationX(forward ? w : -w);
-                        c.setAlpha(0f);
-                        c.animate().translationX(0f).alpha(1f)
-                                .setDuration(125).setInterpolator(inInterp).start();
+                        c.setAlpha(1f);
+                        c.animate().translationX(0f)
+                                .setDuration(120).setInterpolator(inInterp).start();
                     }
                 }
             }
