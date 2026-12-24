@@ -656,6 +656,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 }
             }
         }
+        // always show undo
+        final View undoAlways = mToolbar.findViewById(R.id.toolbar_undo);
+        if (undoAlways != null) undoAlways.setVisibility(View.VISIBLE);
         if (mToolbarPageSwitch instanceof android.widget.ImageButton) {
             ((android.widget.ImageButton) mToolbarPageSwitch).setImageResource(page2 ? R.drawable.ic_toolbar_page_prev : R.drawable.ic_toolbar_page_next);
             ((android.widget.ImageButton) mToolbarPageSwitch).setColorFilter(foreground);
