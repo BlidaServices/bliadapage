@@ -443,7 +443,19 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             }
             final View trBtn = view.findViewById(R.id.toolbar_translate);
             if (trBtn != null) {
+                trBtn.setClickable(true);
                 trBtn.setLongClickable(true);
+                trBtn.setOnClickListener(new android.view.View.OnClickListener() {
+                    @Override public void onClick(final View v) {
+                        final InputConnection icTr = getCurrentInputConnection();
+                        final CharSequence selTr = icTr == null ? null : icTr.getSelectedText(0);
+                        if (selTr == null || selTr.length() == 0) {
+                            android.widget.Toast.makeText(LatinIME.this, "حدد نصًا أولاً", android.widget.Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        translateCurrentText();
+                    }
+                });
                 trBtn.setOnLongClickListener(new android.view.View.OnLongClickListener() {
                     @Override public boolean onLongClick(final View v) {
                         cycleTranslateTarget();
