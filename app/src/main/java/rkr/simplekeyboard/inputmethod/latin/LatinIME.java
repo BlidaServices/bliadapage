@@ -1061,12 +1061,42 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
     }
 
+    private static final String UNDO_FULL_MARK = "\u0000FULL\u0000";
+    private static final String UNDO_SEL_MARK = "\u0000SEL\u0000";
+
     private void performUndo() {
         if (mUndoStack.isEmpty()) return;
-        final String text = mUndoStack.pop();
         final InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
-        ic.commitText(text, 1);
+        final String text = mUndoStack.pop();
+        try {
+            if (text.startsWith(UNDO_FULL_MARK)) {
+                // Undo a whole-field replacement (translation): restore the previous text.
+                final String old = text.substring(UNDO_FULL_MARK.length());
+                ic.beginBatchEdit();
+                try {
+                    final CharSequence before = ic.getTextBeforeCursor(100000, 0);
+                    final CharSequence after = ic.getTextAfterCursor(100000, 0);
+                    ic.deleteSurroundingText(before == null ? 0 : before.length(), after == null ? 0 : after.length());
+                    if (!old.isEmpty()) ic.commitText(old, 1);
+                } finally {
+                    ic.endBatchEdit();
+                }
+            } else if (text.startsWith(UNDO_SEL_MARK)) {
+                // Undo a selection translation: remove the translated text and restore original.
+                final int sep = text.indexOf('\u0000', UNDO_SEL_MARK.length());
+                if (sep > 0) {
+                    final int transLen = Integer.parseInt(text.substring(UNDO_SEL_MARK.length(), sep));
+                    final String old = text.substring(sep + 1);
+                    final CharSequence before = ic.getTextBeforeCursor(transLen + 64, 0);
+                    final int del = before == null ? 0 : Math.min(transLen, before.length());
+                    if (del > 0) ic.deleteSurroundingText(del, 0);
+                    if (!old.isEmpty()) ic.commitText(old, 1);
+                }
+            } else {
+                ic.commitText(text, 1);
+            }
+        } catch (final Throwable ignored) {}
         updateToolbarState();
     }
 
@@ -1116,7 +1146,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     final String out = translated == null ? "" : translated.trim();
                     mHandler.post(new Runnable() {
                         @Override public void run() {
-                            applyTranslation(replaceAll, out);
+                            applyTranslation(replaceAll, out, inputText);
                         }
                     });
                 } catch (final Exception e) {
@@ -1130,22 +1160,25 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }).start();
     }
 
-    private void applyTranslation(final boolean replaceAll, final String translated) {
+    private void applyTranslation(final boolean replaceAll, final String translated, final String original) {
         final InputConnection ic = getCurrentInputConnection();
         if (ic == null || translated == null) return;
         if (replaceAll) {
             ic.beginBatchEdit();
             try {
-                final CharSequence before = ic.getTextBeforeCursor(10000, 0);
-                final CharSequence after = ic.getTextAfterCursor(10000, 0);
+                final CharSequence before = ic.getTextBeforeCursor(100000, 0);
+                final CharSequence after = ic.getTextAfterCursor(100000, 0);
                 final int beforeLen = before == null ? 0 : before.length();
                 final int afterLen = after == null ? 0 : after.length();
+                final String oldText = (before == null ? "" : before.toString()) + (after == null ? "" : after.toString());
+                pushUndoText(UNDO_FULL_MARK + oldText);
                 ic.deleteSurroundingText(beforeLen, afterLen);
                 ic.commitText(translated, 1);
             } finally {
                 ic.endBatchEdit();
             }
         } else {
+            pushUndoText(UNDO_SEL_MARK + translated.length() + "\u0000" + (original == null ? "" : original));
             ic.commitText(translated, 1);
         }
         updateToolbarState();
