@@ -117,23 +117,37 @@ public final class ClipboardPanelHelper {
             mList.addView(empty);
             return;
         }
-        for (final String text : all) {
-            mList.addView(makeItem(text, pinned.contains(text)));
+        final List<String> items = new ArrayList<>(all);
+        for (int i = 0; i < items.size(); i += 2) {
+            final LinearLayout row = new LinearLayout(mContext);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            final String left = items.get(i);
+            row.addView(makeItem(left, pinned.contains(left), true));
+            if (i + 1 < items.size()) {
+                final String right = items.get(i + 1);
+                row.addView(makeItem(right, pinned.contains(right), true));
+            } else {
+                final View spacer = new View(mContext);
+                row.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
+            }
+            mList.addView(row);
         }
     }
 
-    private View makeItem(final String text, final boolean pinned) {
+    private View makeItem(final String text, final boolean pinned, final boolean grid) {
         final LinearLayout card = new LinearLayout(mContext);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(10), dp(8), dp(10), dp(8));
-        card.setBackgroundColor(mBg);
+        card.setBackgroundColor(blend(mBg, mFg, 0.08f));
 
         final TextView tv = new TextView(mContext);
         tv.setTextColor(mFg);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         final String preview = preview(text);
-        final boolean longText = text.length() > 140 || text.split("\n").length > 3;
+        final boolean longText = text.length() > 90 || text.split("\n").length > 2;
         tv.setText(pinned ? "📌 " + (longText ? preview : text) : (longText ? preview : text));
+        tv.setMaxLines(longText ? 4 : 6);
         card.addView(tv);
 
         if (longText) {
@@ -141,10 +155,12 @@ public final class ClipboardPanelHelper {
             more.setText("Read more");
             more.setTextColor(mFg);
             more.setAlpha(0.7f);
+            more.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             more.setPadding(0, dp(4), 0, 0);
             final boolean[] expanded = {false};
             more.setOnClickListener(v -> {
                 expanded[0] = !expanded[0];
+                tv.setMaxLines(expanded[0] ? 1000 : 4);
                 tv.setText(pinned ? "📌 " + (expanded[0] ? text : preview) : (expanded[0] ? text : preview));
                 more.setText(expanded[0] ? "Show less" : "Read more");
             });
@@ -157,8 +173,8 @@ public final class ClipboardPanelHelper {
             return true;
         });
 
-        final LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 0, 0, dp(6));
+        final LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMargins(dp(4), dp(4), dp(4), dp(4));
         card.setLayoutParams(lp);
         return card;
     }
@@ -192,6 +208,13 @@ public final class ClipboardPanelHelper {
 
     private String getStr(final int res) {
         try { return mContext.getString(res); } catch (Throwable t) { return ""; }
+    }
+
+    private int blend(final int bg, final int fg, final float a) {
+        final int r = Math.round(((bg >> 16) & 0xff) * (1 - a) + ((fg >> 16) & 0xff) * a);
+        final int g = Math.round(((bg >> 8) & 0xff) * (1 - a) + ((fg >> 8) & 0xff) * a);
+        final int b = Math.round((bg & 0xff) * (1 - a) + (fg & 0xff) * a);
+        return (0xFF << 24) | (r << 16) | (g << 8) | b;
     }
 
     private int dp(final int v) {
