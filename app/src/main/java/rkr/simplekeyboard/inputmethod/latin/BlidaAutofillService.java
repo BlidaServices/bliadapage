@@ -312,12 +312,15 @@ public class BlidaAutofillService extends AutofillService {
         String nid = f.nodeId == null ? "" : f.nodeId;
         int cls = f.inputType & InputType.TYPE_MASK_CLASS;
         String all = hint + " " + label + " " + nh + " " + nid;
-        if (hint.contains("otp") || hint.contains("one_time_code") || hint.contains("onetimecode") || hint.contains("sms_otp") || hint.contains("2fa")) return true;
-        if (all.contains("otp") || all.contains("one_time") || all.contains("onetime") || all.contains("2fa") || all.contains("verification") || all.contains("verif") || all.contains("authenticator")
-                || all.contains("رمز") || all.contains("كود") || all.contains("التحقق") || all.contains("توثيق")) {
-            return cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_TEXT || cls == 0;
+        if (hint.contains("otp") || hint.contains("one_time_code") || hint.contains("onetimecode") || hint.contains("sms_otp") || hint.contains("2fa") || hint.contains("totp")) return true;
+        if (all.contains("otp") || all.contains("totp") || all.contains("one_time") || all.contains("onetime") || all.contains("2fa")
+                || all.contains("verification") || all.contains("verif") || all.contains("authenticator")
+                || all.contains("رمز") || all.contains("كود") || all.contains("التحقق") || all.contains("توثيق")
+                || all.contains("code") || all.contains("pin")) {
+            // avoid normal password/username fields
+            boolean looksPassword = all.contains("password") || all.contains("passcode_field");
+            if (!looksPassword) return true;
         }
-        if ((nh.contains("code") || nid.contains("code")) && (cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_TEXT)) return true;
         return false;
     }
 
