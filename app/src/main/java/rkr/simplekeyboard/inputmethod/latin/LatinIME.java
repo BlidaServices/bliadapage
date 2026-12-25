@@ -2786,28 +2786,28 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 row.addView(icon, new android.widget.LinearLayout.LayoutParams(dp(42), dp(42)));
 
                 final android.widget.TextView name = new android.widget.TextView(themed);
-                String n = (l.name == null || "null".equalsIgnoreCase(l.name.trim())) ? "" : l.name.trim();
-                String u = (l.username == null || "null".equalsIgnoreCase(l.username.trim())) ? "" : l.username.trim();
-                String ur = (l.uri == null || "null".equalsIgnoreCase(l.uri.trim())) ? "" : l.uri.trim();
-                String label = !n.isEmpty() ? n : (!u.isEmpty() ? u : (!ur.isEmpty() ? ur : ""));
-                if (!n.isEmpty() && !u.isEmpty()) label = n + " (" + u + ")";
-                if (label.isEmpty()) label = ur; // fallback
-                if (label.isEmpty()) label = "Account";
-                // always show raw name for now if present in any form
-                if (l.name != null && !l.name.trim().isEmpty() && !"null".equalsIgnoreCase(l.name.trim())) {
-                    label = l.name.trim();
-                    if (u != null && !u.isEmpty()) label = label + " (" + u + ")";
+                final String itemName = (l.name == null || "null".equalsIgnoreCase(l.name.trim())) ? "" : l.name.trim();
+                final String itemUser = (l.username == null || "null".equalsIgnoreCase(l.username.trim())) ? "" : l.username.trim();
+                final String itemUri = (l.uri == null || "null".equalsIgnoreCase(l.uri.trim())) ? "" : l.uri.trim();
+                String label = itemName;
+                if (label.isEmpty()) label = itemUser;
+                if (label.isEmpty()) {
+                    String dom = itemUri.replace("https://","").replace("http://","").replace("www.","");
+                    if (dom.contains("/")) dom = dom.substring(0, dom.indexOf('/'));
+                    label = dom;
                 }
+                if (label.isEmpty()) label = "Account";
+                if (!itemName.isEmpty() && !itemUser.isEmpty()) label = itemName + " (" + itemUser + ")";
                 String codePreview = "";
                 try {
-                    String t = l.totp == null ? "" : l.totp.trim();
+                    final String t = l.totp == null ? "" : l.totp.trim();
                     if (t.toLowerCase(java.util.Locale.ROOT).startsWith("otpauth://")) {
-                        android.net.Uri uri = android.net.Uri.parse(t);
-                        String secret = uri.getQueryParameter("secret");
-                        String digitsStr = uri.getQueryParameter("digits");
-                        String periodStr = uri.getQueryParameter("period");
-                        int digits = digitsStr == null ? 6 : Integer.parseInt(digitsStr);
-                        int period = periodStr == null ? 30 : Integer.parseInt(periodStr);
+                        final android.net.Uri uri = android.net.Uri.parse(t);
+                        final String secret = uri.getQueryParameter("secret");
+                        final String digitsStr = uri.getQueryParameter("digits");
+                        final String periodStr = uri.getQueryParameter("period");
+                        final int digits = digitsStr == null ? 6 : Integer.parseInt(digitsStr);
+                        final int period = periodStr == null ? 30 : Integer.parseInt(periodStr);
                         if (secret != null) codePreview = OtpUtils.generateTotp(secret, System.currentTimeMillis(), period, digits);
                     } else if (!t.isEmpty()) {
                         codePreview = OtpUtils.generateTotp(t, System.currentTimeMillis());
