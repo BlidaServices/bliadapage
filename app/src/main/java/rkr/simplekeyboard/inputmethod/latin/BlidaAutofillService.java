@@ -284,9 +284,11 @@ public class BlidaAutofillService extends AutofillService {
     private boolean fillField(Dataset.Builder dataset, Field f, String value, String displayLabel) {
         if (value == null) return false;
         String display;
+        boolean codeLike = isOtpField(f) || looksLikeSingleCodeField(f) || isOtpCandidateField(f)
+                || (value.matches("\\d{4,8}"));
         if (isPasswordField(f)) {
             display = (displayLabel == null || displayLabel.isEmpty() ? "Account" : displayLabel) + "  ••••••";
-        } else if (isOtpField(f)) {
+        } else if (codeLike) {
             String label = (displayLabel == null || displayLabel.isEmpty()) ? "Account" : displayLabel;
             display = label + " : " + preview(value);
         } else {
