@@ -84,37 +84,61 @@ public final class BitwardenVaultStore {
     public static List<BitwardenImport.Login> findMatches(Context context, String hint, String packageName) {
         List<BitwardenImport.Login> all = getLogins(context);
         if (all.isEmpty()) return all;
-        String h = hint == null ? "" : hint.toLowerCase(Locale.ROOT);
-        String pkg = packageName == null ? "" : packageName.toLowerCase(Locale.ROOT);
-        String pkgShort = pkg;
-        int lastDot = pkg.lastIndexOf('.');
-        if (lastDot >= 0 && lastDot < pkg.length() - 1) pkgShort = pkg.substring(lastDot + 1);
+        String domain = normalizeDomain(hint);
+        String pkg = packageName == null ? "" : packageName.toLowerCase(Locale.ROOT).trim();
 
         List<BitwardenImport.Login> out = new ArrayList<>();
-        // exact/host match
         for (BitwardenImport.Login l : all) {
-            String uri = l.uri == null ? "" : l.uri.toLowerCase(Locale.ROOT);
-            String name = l.name == null ? "" : l.name.toLowerCase(Locale.ROOT);
-            if (matches(uri, name, h, pkg, pkgShort)) out.add(l);
+            String uri = l.uri == null ? "" : l.uri.toLowerCase(Locale.ROOT).trim();
+            if (matchesUri(uri, domain, pkg)) out.add(l);
         }
-        if (!out.isEmpty()) return out;
-        // if no match, return nothing (don't leak all passwords)
-        return out;
+        return out; // empty when no match (don't show unrelated accounts)
     }
 
-    private static boolean matches(String uri, String name, String hint, String pkg, String pkgShort) {
-        if (uri.isEmpty() && name.isEmpty()) return false;
-        // hint can be a domain/web domain
-        if (hint != null && !hint.isEmpty()) {
-            String hh = hint.toLowerCase(Locale.ROOT).replace("https://","").replace("http://","").replace("www.","");
-            if (hh.contains("/")) hh = hh.substring(0, hh.indexOf('/'));
-            if (!hh.isEmpty()) {
-                if (uri.contains(hh) || name.contains(hh)) return true;
-            }
+    private static boolean matchesUri(String uri, String domain, String pkg) {
+        if (uri.isEmpty()) return false;
+        String u = uri;
+        // android app URI
+        if (!pkg.isEmpty() && (u.contains("androidapp://" + pkg) || u.equals(pkg) || u.contains(pkg))) {
+            return true;
         }
-        if (!pkg.isEmpty() && (uri.contains(pkg) || name.contains(pkg))) return true;
-        if (!pkgShort.isEmpty() && pkgShort.length() >= 3 && (uri.contains(pkgShort) || name.contains(pkgShort))) return true;
+        if (domain.isEmpty()) return false;
+        String ud = normalizeDomain(u);
+        if (ud.isEmpty()) {
+            // maybe raw domain stored
+            ud = u.replace("https://","").replace("http://","").replace("www.","");
+            if (ud.contains("/")) ud = ud.substring(0, ud.indexOf('/'));
+        }
+        if (ud.isEmpty()) return false;
+        // exact host or subdomain match
+        if (ud.equals(domain)) return true;
+        if (ud.endsWith("." + domain)) return true;
+        if (domain.endsWith("." + ud)) return true;
         return false;
+    }
+
+    private static String normalizeDomain(String value) {
+        if (value == null) return "";
+        String v = value.trim().toLowerCase(Locale.ROOT);
+        if (v.isEmpty()) return "";
+        // strip scheme
+        int scheme = v.indexOf("://");
+        if (scheme >= 0) v = v.substring(scheme + 3);
+        // strip www
+        if (v.startsWith("www.")) v = v.substring(4);
+        // strip path/query/fragment
+        int slash = v.indexOf('/');
+        if (slash >= 0) v = v.substring(0, slash);
+        int q = v.indexOf('?');
+        if (q >= 0) v = v.substring(0, q);
+        int hash = v.indexOf('#');
+        if (hash >= 0) v = v.substring(0, hash);
+        // strip port
+        int colon = v.indexOf(':');
+        if (colon >= 0) v = v.substring(0, colon);
+        // if it's not domain-like, ignore
+        if (!v.contains(".") && !v.equals("localhost")) return "";
+        return v;
     }
 
     // --- encryption (same pattern as Gmail/Otp stores) ---
