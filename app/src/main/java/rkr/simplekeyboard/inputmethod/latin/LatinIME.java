@@ -4239,36 +4239,48 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             mAutofillInlineStrip.removeAllViews();
             if (isOtpField(ei)) {
                 final java.util.List<OtpStore.Account> accounts = OtpStore.getAccounts(this);
-                if (!accounts.isEmpty()) {
-                    setAutofillInlineStripVisible(true);
-                    final android.widget.TextView title = new android.widget.TextView(this);
-                    title.setText("OTP: ");
-                    title.setTextColor(isDarkThemeActive() ? 0xFFE3E8DE : 0xFF182018);
-                    title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-                    mAutofillInlineStrip.addView(title);
-                    for (final OtpStore.Account a : accounts) {
-                        final android.widget.TextView chip = new android.widget.TextView(this);
-                        chip.setText(OtpUtils.displayName(a.name));
-                        chip.setTextColor(isDarkThemeActive() ? 0xFFE3E8DE : 0xFF182018);
-                        chip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-                        chip.setPadding(dp(10), dp(6), dp(10), dp(6));
-                        chip.setBackground(roundedBg(isDarkThemeActive() ? 0xFF3A4337 : 0xFFDDE7D8, 16, getResources().getDisplayMetrics().density));
-                        final android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-                        lp.setMarginEnd(dp(6));
-                        chip.setLayoutParams(lp);
-                        chip.setClickable(true);
-                        chip.setOnClickListener(v -> {
-                            final String code = OtpUtils.generateTotp(a.secret, System.currentTimeMillis());
-                            if (code == null) { Toast.makeText(LatinIME.this, R.string.toolbar_otp_invalid, Toast.LENGTH_SHORT).show(); return; }
-                            final android.view.inputmethod.InputConnection ic = getCurrentInputConnection();
-                            if (ic != null) ic.commitText(code, 1);
-                            Toast.makeText(LatinIME.this, "Code pasted", Toast.LENGTH_SHORT).show();
-                            if (mToolbar instanceof ToolbarPager) ((ToolbarPager) mToolbar).setPage(0, true);
-                        });
-                        mAutofillInlineStrip.addView(chip);
-                    }
+                setAutofillInlineStripVisible(true);
+                final android.widget.TextView title = new android.widget.TextView(this);
+                title.setText("OTP: ");
+                title.setTextColor(isDarkThemeActive() ? 0xFFE3E8DE : 0xFF182018);
+                title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+                mAutofillInlineStrip.addView(title);
+
+                if (accounts.isEmpty()) {
+                    final android.widget.TextView add = new android.widget.TextView(this);
+                    add.setText("لا توجد حسابات — اضغط للإضافة");
+                    add.setTextColor(isDarkThemeActive() ? 0xFFE3E8DE : 0xFF182018);
+                    add.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+                    add.setPadding(dp(10), dp(6), dp(10), dp(6));
+                    add.setBackground(roundedBg(isDarkThemeActive() ? 0xFF3A4337 : 0xFFDDE7D8, 16, getResources().getDisplayMetrics().density));
+                    add.setClickable(true);
+                    add.setOnClickListener(v -> showOtpDialog());
+                    mAutofillInlineStrip.addView(add);
                     return;
                 }
+
+                for (final OtpStore.Account a : accounts) {
+                    final android.widget.TextView chip = new android.widget.TextView(this);
+                    chip.setText(OtpUtils.displayName(a.name));
+                    chip.setTextColor(isDarkThemeActive() ? 0xFFE3E8DE : 0xFF182018);
+                    chip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+                    chip.setPadding(dp(10), dp(6), dp(10), dp(6));
+                    chip.setBackground(roundedBg(isDarkThemeActive() ? 0xFF3A4337 : 0xFFDDE7D8, 16, getResources().getDisplayMetrics().density));
+                    final android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                    lp.setMarginEnd(dp(6));
+                    chip.setLayoutParams(lp);
+                    chip.setClickable(true);
+                    chip.setOnClickListener(v -> {
+                        final String code = OtpUtils.generateTotp(a.secret, System.currentTimeMillis());
+                        if (code == null) { Toast.makeText(LatinIME.this, R.string.toolbar_otp_invalid, Toast.LENGTH_SHORT).show(); return; }
+                        final android.view.inputmethod.InputConnection ic = getCurrentInputConnection();
+                        if (ic != null) ic.commitText(code, 1);
+                        Toast.makeText(LatinIME.this, "Code pasted", Toast.LENGTH_SHORT).show();
+                        if (mToolbar instanceof ToolbarPager) ((ToolbarPager) mToolbar).setPage(0, true);
+                    });
+                    mAutofillInlineStrip.addView(chip);
+                }
+                return;
             }
             setAutofillInlineStripVisible(false);
         } catch (Throwable t) {
