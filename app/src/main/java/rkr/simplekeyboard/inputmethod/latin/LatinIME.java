@@ -2791,6 +2791,22 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 if (l.username != null && !l.username.isEmpty() && l.name != null && !l.name.isEmpty()) {
                     display = l.name + " (" + l.username + ")";
                 }
+                String codePreview = "";
+                try {
+                    String t = l.totp == null ? "" : l.totp.trim();
+                    if (t.toLowerCase(java.util.Locale.ROOT).startsWith("otpauth://")) {
+                        android.net.Uri uri = android.net.Uri.parse(t);
+                        String secret = uri.getQueryParameter("secret");
+                        String digitsStr = uri.getQueryParameter("digits");
+                        String periodStr = uri.getQueryParameter("period");
+                        int digits = digitsStr == null ? 6 : Integer.parseInt(digitsStr);
+                        int period = periodStr == null ? 30 : Integer.parseInt(periodStr);
+                        if (secret != null) codePreview = OtpUtils.generateTotp(secret, System.currentTimeMillis(), period, digits);
+                    } else if (!t.isEmpty()) {
+                        codePreview = OtpUtils.generateTotp(t, System.currentTimeMillis());
+                    }
+                } catch (Throwable ignored) {}
+                if (codePreview != null && !codePreview.isEmpty()) display = display + " : " + codePreview;
                 name.setText(display);
                 name.setTextColor(fg);
                 name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
