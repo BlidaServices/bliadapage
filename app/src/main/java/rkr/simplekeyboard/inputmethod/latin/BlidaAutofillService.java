@@ -442,8 +442,19 @@ public class BlidaAutofillService extends AutofillService {
     }
 
     private static String labelForLogin(BitwardenImport.Login login) {
-        if (login.name != null && !login.name.isEmpty()) return login.name;
-        if (login.username != null && !login.username.isEmpty()) return login.username;
+        String n = login.name == null ? "" : login.name.trim();
+        if ("null".equalsIgnoreCase(n)) n = "";
+        String u = login.username == null ? "" : login.username.trim();
+        if ("null".equalsIgnoreCase(u)) u = "";
+        if (!n.isEmpty()) return n;
+        if (!u.isEmpty()) return u;
+        String uri = login.uri == null ? "" : login.uri.trim();
+        if ("null".equalsIgnoreCase(uri)) uri = "";
+        if (!uri.isEmpty()) {
+            String dom = uri.replace("https://","").replace("http://","").replace("www.","");
+            if (dom.contains("/")) dom = dom.substring(0, dom.indexOf('/'));
+            if (!dom.isEmpty()) return dom;
+        }
         return "Account";
     }
 
