@@ -2788,7 +2788,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 final android.widget.TextView name = new android.widget.TextView(themed);
                 String display = (l.name == null || l.name.isEmpty()) ? l.username : l.name;
                 if (display == null || display.isEmpty()) display = l.uri;
-                name.setText(OtpUtils.displayName(display));
+                if (l.username != null && !l.username.isEmpty() && l.name != null && !l.name.isEmpty()) {
+                    display = l.name + " (" + l.username + ")";
+                }
+                name.setText(display);
                 name.setTextColor(fg);
                 name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
                 name.setSingleLine(true);
