@@ -44,7 +44,7 @@ import android.util.Printer;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
-import android.view.ViewGroup.LayoutParams;
+import android.view.android.view.ViewGroup.LayoutParams;
 import android.view.Window;
 import android.view.WindowInsetsController;
 import android.view.inputmethod.EditorInfo;
@@ -1402,13 +1402,13 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             translateRowText.setTextColor(fg);
             translateRowText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
             translateRowText.setPadding(dp(14), 0, 0, 0);
-            translateRow.addView(translateRowText, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            translateRow.addView(translateRowText, new android.widget.LinearLayout.LayoutParams(0, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             translateRow.setOnClickListener(v -> {
                 ToolbarConfig.setTranslateMode(this, "translate");
                 updateToolbarState();
                 if (dlgRef[0] != null) dlgRef[0].dismiss();
             });
-            root.addView(translateRow, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+            root.addView(translateRow, new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
 
             final android.widget.LinearLayout correctRow = new android.widget.LinearLayout(this);
             correctRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
@@ -1424,13 +1424,13 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             corText.setTextColor(fg);
             corText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
             corText.setPadding(dp(14), 0, 0, 0);
-            correctRow.addView(corText, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            correctRow.addView(corText, new android.widget.LinearLayout.LayoutParams(0, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             correctRow.setOnClickListener(v -> {
                 ToolbarConfig.setTranslateMode(this, "correct");
                 updateToolbarState();
                 if (dlgRef[0] != null) dlgRef[0].dismiss();
             });
-            root.addView(correctRow, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+            root.addView(correctRow, new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
 
             targetRowText.setText("Target language: " + targetLabel + "  (tap to change)");
             targetRowText.setTextColor(fg);
@@ -1444,7 +1444,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 targetRowText.setText("Target language: " + nl + "  (tap to change)");
                 translateRowText.setText("Translate  →  " + nl);
             });
-            root.addView(targetRowText, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+            root.addView(targetRowText, new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
 
             final AlertDialog dialog = new AlertDialog.Builder(this)
                     .setTitle("Translation / Correction")
@@ -1913,21 +1913,21 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             mQuranInput.setTextColor(fg);
             mQuranInput.setSingleLine(true);
             mQuranInput.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-            root.addView(mQuranInput, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            root.addView(mQuranInput, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
 
             mQuranCountView = new android.widget.TextView(themed);
             mQuranCountView.setTextColor(fg);
             mQuranCountView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
             mQuranCountView.setPadding(dp(2), dp(4), dp(2), dp(6));
-            root.addView(mQuranCountView, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            root.addView(mQuranCountView, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
 
             final android.widget.ScrollView sv = new android.widget.ScrollView(themed);
             sv.setFillViewport(false);
             mQuranResultsList = new android.widget.LinearLayout(themed);
             mQuranResultsList.setOrientation(android.widget.LinearLayout.VERTICAL);
             mQuranResultsList.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-            sv.addView(mQuranResultsList, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            final android.widget.LinearLayout.LayoutParams svlp = new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(320));
+            sv.addView(mQuranResultsList, new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+            final android.widget.LinearLayout.LayoutParams svlp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(320));
             root.addView(sv, svlp);
 
             mQuranInput.addTextChangedListener(new android.text.TextWatcher() {
@@ -2042,19 +2042,19 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                             meta.setTextColor(fg);
                             meta.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
                             meta.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-                            row.addView(meta, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                            row.addView(meta, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
                             final android.widget.TextView body = new android.widget.TextView(themed);
                             body.setText(rowData[1]);
                             body.setTextColor(fg);
                             body.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
                             body.setLineSpacing(0, 1.25f);
                             body.setPadding(0, dp(4), 0, 0);
-                            row.addView(body, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                            row.addView(body, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
                             row.setOnClickListener(v -> showQuranAyahActions(rowData[0], rowData[1]));
-                            mQuranResultsList.addView(row, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                            mQuranResultsList.addView(row, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
                             final View sep = new View(themed);
                             sep.setBackgroundColor(0x33888888);
-                            mQuranResultsList.addView(sep, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+                            mQuranResultsList.addView(sep, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
                         }
                     }
                 });
@@ -2190,15 +2190,15 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         aliasView.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         aliasView.setPadding(dp(2), 0, dp(6), 0);
         aliasView.setClickable(true);
-        headerCol.addView(aliasView, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        headerCol.addView(aliasView, new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
         final android.widget.TextView status = new android.widget.TextView(this);
         status.setTextColor(colOnSurfaceVar);
         status.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
         status.setSingleLine(true);
         status.setEllipsize(android.text.TextUtils.TruncateAt.END);
         status.setPadding(dp(2), 0, dp(6), 0);
-        headerCol.addView(status, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-        toolbar.addView(headerCol, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        headerCol.addView(status, new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        toolbar.addView(headerCol, new android.widget.LinearLayout.LayoutParams(0, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         final android.widget.ImageView refreshBtn = new android.widget.ImageView(this);
         refreshBtn.setImageResource(R.drawable.ic_material_refresh);
@@ -2207,7 +2207,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         refreshBtn.setBackground(rippleBg(colSurfaceVar, ripple, 16, density));
         refreshBtn.setClickable(true);
         toolbar.addView(refreshBtn, new android.widget.LinearLayout.LayoutParams(dp(32), dp(32)));
-        root.addView(toolbar, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(toolbar, new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // Messages list
         final android.widget.ScrollView sv = new android.widget.ScrollView(this);
@@ -2215,8 +2215,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         sv.setPadding(0, dp(6), 0, dp(2));
         final android.widget.LinearLayout list = new android.widget.LinearLayout(this);
         list.setOrientation(android.widget.LinearLayout.VERTICAL);
-        sv.addView(list, new android.widget.ScrollView.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-        final android.widget.LinearLayout.LayoutParams svlp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        sv.addView(list, new android.widget.ScrollView.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        final android.widget.LinearLayout.LayoutParams svlp = new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
         root.addView(sv, svlp);
 
         // Compact message detail panel at the bottom
@@ -2225,7 +2225,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         detailPanel.setPadding(dp(14), dp(10), dp(14), dp(12));
         detailPanel.setBackground(roundedBg(colCard, 14, density));
         detailPanel.setVisibility(android.view.View.GONE);
-        final android.widget.LinearLayout.LayoutParams detLp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        final android.widget.LinearLayout.LayoutParams detLp = new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
         detLp.topMargin = dp(8);
         root.addView(detailPanel, detLp);
 
@@ -2237,7 +2237,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         detailLabel.setTextColor(colPrimary);
         detailLabel.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
         detailLabel.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-        detailHeader.addView(detailLabel, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        detailHeader.addView(detailLabel, new android.widget.LinearLayout.LayoutParams(0, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         final android.widget.TextView collapseBtn = new android.widget.TextView(this);
         collapseBtn.setText("\u2715");
         collapseBtn.setTextColor(colOnSurfaceVar);
@@ -2247,7 +2247,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         collapseBtn.setBackground(rippleBg(0x00000000, ripple, 12, density));
         collapseBtn.setClickable(true);
         detailHeader.addView(collapseBtn, new android.widget.LinearLayout.LayoutParams(dp(24), dp(24)));
-        detailPanel.addView(detailHeader, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        detailPanel.addView(detailHeader, new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
 
         final android.widget.TextView detailSubject = new android.widget.TextView(this);
         detailSubject.setTextColor(colOnSurface);
@@ -2263,19 +2263,19 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         detailPanel.addView(detailFrom);
 
         final android.widget.ScrollView detailBodyScroll = new android.widget.ScrollView(this);
-        final android.widget.LinearLayout.LayoutParams dbslp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(90));
+        final android.widget.LinearLayout.LayoutParams dbslp = new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(90));
         detailPanel.addView(detailBodyScroll, dbslp);
         final android.widget.TextView detailBody = new android.widget.TextView(this);
         detailBody.setTextColor(colOnSurface);
         detailBody.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
         detailBody.setLineSpacing(0, 1.15f);
         detailBody.setTextIsSelectable(true);
-        detailBodyScroll.addView(detailBody, new android.widget.ScrollView.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        detailBodyScroll.addView(detailBody, new android.widget.ScrollView.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
 
         final android.widget.LinearLayout[] selectedCard = {null};
         final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
 
-        root.setLayoutParams(new android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+        root.setLayoutParams(new android.view.android.view.ViewGroup.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT));
         final android.app.Dialog dialog = new android.app.Dialog(new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert));
         dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         dialog.setContentView(root);
@@ -2381,7 +2381,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                                     final android.widget.LinearLayout fromRow = new android.widget.LinearLayout(LatinIME.this);
                                     fromRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
                                     fromRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-                                    final android.widget.LinearLayout.LayoutParams flp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                                    final android.widget.LinearLayout.LayoutParams flp = new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
                                     flp.topMargin = dp(2);
                                     final android.widget.TextView from = new android.widget.TextView(LatinIME.this);
                                     from.setText(fromStr);
@@ -2389,13 +2389,13 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                                     from.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
                                     from.setSingleLine(true);
                                     from.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                                    fromRow.addView(from, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                                    fromRow.addView(from, new android.widget.LinearLayout.LayoutParams(0, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                                     if (!timeStr.isEmpty()) {
                                         final android.widget.TextView meta = new android.widget.TextView(LatinIME.this);
                                         meta.setText(timeStr);
                                         meta.setTextColor(0xFF938F99);
                                         meta.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 10);
-                                        final android.widget.LinearLayout.LayoutParams mlp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                                        final android.widget.LinearLayout.LayoutParams mlp = new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
                                         mlp.setMarginStart(dp(6));
                                         fromRow.addView(meta, mlp);
                                     }
@@ -2408,7 +2408,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                                     body.setMaxLines(2);
                                     body.setEllipsize(android.text.TextUtils.TruncateAt.END);
                                     body.setLineSpacing(0, 1.12f);
-                                    final android.widget.LinearLayout.LayoutParams blp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                                    final android.widget.LinearLayout.LayoutParams blp = new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
                                     blp.topMargin = dp(5);
                                     card.addView(body, blp);
                                     estimatedH += Math.min(2, Math.max(1, bodyText.length() / 42 + 1)) * dp(16);
@@ -2416,7 +2416,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                                     final android.widget.LinearLayout footerRow = new android.widget.LinearLayout(LatinIME.this);
                                     footerRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
                                     footerRow.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-                                    final android.widget.LinearLayout.LayoutParams frlp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                                    final android.widget.LinearLayout.LayoutParams frlp = new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
                                     frlp.topMargin = dp(5);
 
                                     final android.widget.TextView aiBtn = new android.widget.TextView(LatinIME.this);
@@ -2427,7 +2427,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                                     aiBtn.setPadding(dp(10), dp(4), dp(10), dp(4));
                                     aiBtn.setBackground(rippleBg(colPrimaryContainer, ripple, 14, density));
                                     aiBtn.setClickable(true);
-                                    footerRow.addView(aiBtn, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, dp(28)));
+                                    footerRow.addView(aiBtn, new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT, dp(28)));
                                     card.addView(footerRow, frlp);
 
                                     card.setOnClickListener(v -> {
@@ -2503,7 +2503,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                                                                 copyMailText(fValue);
                                                                 Toast.makeText(LatinIME.this, "Code copied", Toast.LENGTH_SHORT).show();
                                                             });
-                                                            footerRow.addView(chip, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, dp(28)));
+                                                            footerRow.addView(chip, new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT, dp(28)));
                                                         } else if ("link".equals(fType) && !fValue.isEmpty()) {
                                                             String url = fValue.trim();
                                                             if (!url.startsWith("http://") && !url.startsWith("https://")) url = "https://" + url;
@@ -2532,7 +2532,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                                                                     Toast.makeText(LatinIME.this, "Cannot open link", Toast.LENGTH_SHORT).show();
                                                                 }
                                                             });
-                                                            footerRow.addView(linkBtn, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, dp(28)));
+                                                            footerRow.addView(linkBtn, new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT, dp(28)));
                                                         } else {
                                                             Toast.makeText(LatinIME.this, "No confirmation code found", Toast.LENGTH_SHORT).show();
                                                         }
@@ -2542,7 +2542,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                                         }).start();
                                     });
 
-                                    final android.widget.LinearLayout.LayoutParams cardLp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                                    final android.widget.LinearLayout.LayoutParams cardLp = new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
                                     cardLp.bottomMargin = dp(8);
                                     list.addView(card, cardLp);
                                     estimatedH += dp(8);
@@ -2581,7 +2581,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             final android.view.View kv = (mKeyboardSwitcher != null) ? mKeyboardSwitcher.getMainKeyboardView() : null;
             final int kbHeight = (kv != null && kv.getHeight() > 0) ? kv.getHeight() : dp(260);
             final int toolbarHeight = (mToolbar != null && mToolbar.getVisibility() == View.VISIBLE && mToolbar.getHeight() > 0) ? mToolbar.getHeight() : 0;
-            lp.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
+            lp.width = android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT;
             lp.height = kbHeight + toolbarHeight;
             lp.y = 0;
             lp.dimAmount = 0.32f;
@@ -2655,7 +2655,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             empty.setTextColor(fg);
             empty.setGravity(android.view.Gravity.CENTER);
             empty.setPadding(dp(16), dp(20), dp(16), dp(20));
-            root.addView(empty, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+            root.addView(empty, new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
         } else {
             for (final OtpStore.Account a : accounts) {
                 final android.widget.LinearLayout row = new android.widget.LinearLayout(themed);
@@ -2678,7 +2678,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
                 name.setSingleLine(true);
                 name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                final android.widget.LinearLayout.LayoutParams nlp = new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                final android.widget.LinearLayout.LayoutParams nlp = new android.widget.LinearLayout.LayoutParams(0, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                 nlp.setMarginStart(dp(14));
                 row.addView(name, nlp);
 
@@ -2695,14 +2695,14 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     Toast.makeText(LatinIME.this, "Code copied", Toast.LENGTH_SHORT).show();
                     if (dlgRef[0] != null) dlgRef[0].dismiss();
                 });
-                root.addView(row, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+                root.addView(row, new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
             }
         }
 
         final AlertDialog.Builder builder = new AlertDialog.Builder(themed);
         final android.widget.ScrollView sv = new android.widget.ScrollView(themed);
         sv.setFillViewport(false);
-        sv.addView(root, new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        sv.addView(root, new android.widget.FrameLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
         builder.setTitle(R.string.toolbar_otp_title);
         builder.setView(sv);
         builder.setNegativeButton(android.R.string.cancel, null);
@@ -2785,7 +2785,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 if (dlgRef[0] != null) dlgRef[0].dismiss();
             });
 
-            final android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+            final android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.setMargins(0, 0, 0, dp(8));
             card.setLayoutParams(lp);
             list.addView(card);
@@ -3588,7 +3588,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             if (container == null) return;
             if (mEmojiPanelView == null) {
                 mEmojiPanelView = mEmojiPanel.getView();
-                mEmojiPanelView.setLayoutParams(new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, keyboardView.getHeight() > 0 ? keyboardView.getHeight() : dp(260)));
+                mEmojiPanelView.setLayoutParams(new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, keyboardView.getHeight() > 0 ? keyboardView.getHeight() : dp(260)));
                 container.addView(mEmojiPanelView);
             } else {
                 final android.widget.LinearLayout.LayoutParams lp = (android.widget.LinearLayout.LayoutParams) mEmojiPanelView.getLayoutParams();
@@ -3672,7 +3672,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             if (container == null) return;
             if (mSymbolsPanelView == null) {
                 mSymbolsPanelView = mSymbolsPanel.getView();
-                mSymbolsPanelView.setLayoutParams(new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, keyboardView.getHeight() > 0 ? keyboardView.getHeight() : dp(260)));
+                mSymbolsPanelView.setLayoutParams(new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, keyboardView.getHeight() > 0 ? keyboardView.getHeight() : dp(260)));
                 container.addView(mSymbolsPanelView);
             } else {
                 final android.widget.LinearLayout.LayoutParams lp = (android.widget.LinearLayout.LayoutParams) mSymbolsPanelView.getLayoutParams();
@@ -3794,7 +3794,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             final int panelHeight = keyboardView.getHeight() > 0 ? keyboardView.getHeight() : dp(260);
             if (mClipboardPanelView == null) {
                 mClipboardPanelView = mClipboardPanel.getView();
-                mClipboardPanelView.setLayoutParams(new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, panelHeight));
+                mClipboardPanelView.setLayoutParams(new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, panelHeight));
                 container.addView(mClipboardPanelView);
             } else {
                 if (mClipboardPanelView.getParent() != container) {
@@ -3803,7 +3803,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     }
                     container.addView(mClipboardPanelView);
                 }
-                mClipboardPanelView.setLayoutParams(new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, panelHeight));
+                mClipboardPanelView.setLayoutParams(new android.widget.LinearLayout.LayoutParams(android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, panelHeight));
             }
             if (keyboardView != null) keyboardView.setVisibility(View.GONE);
             mClipboardPanelView.setVisibility(View.VISIBLE);
@@ -3892,7 +3892,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     refreshEmojiToolbarIcons();
                 }
             });
-            final android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+            final android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(0, android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, 1f);
             tb.addView(iv, lp);
         }
     }
@@ -3937,7 +3937,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     refreshSymbolsToolbarIcons();
                 }
             });
-            final android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+            final android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(0, android.view.android.view.ViewGroup.LayoutParams.MATCH_PARENT, 1f);
             tb.addView(iv, lp);
         }
     }
