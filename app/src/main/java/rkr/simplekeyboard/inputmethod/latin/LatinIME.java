@@ -2786,11 +2786,11 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 row.addView(icon, new android.widget.LinearLayout.LayoutParams(dp(42), dp(42)));
 
                 final android.widget.TextView name = new android.widget.TextView(themed);
-                String display = (l.name == null || l.name.isEmpty()) ? l.username : l.name;
-                if (display == null || display.isEmpty()) display = l.uri;
-                if (l.username != null && !l.username.isEmpty() && l.name != null && !l.name.isEmpty()) {
-                    display = l.name + " (" + l.username + ")";
-                }
+                String n = l.name == null ? "" : l.name.trim();
+                String u = l.username == null ? "" : l.username.trim();
+                String ur = l.uri == null ? "" : l.uri.trim();
+                String display = !n.isEmpty() ? n : (!u.isEmpty() ? u : (!ur.isEmpty() ? ur : "TOTP"));
+                if (!n.isEmpty() && !u.isEmpty()) display = n + " (" + u + ")";
                 String codePreview = "";
                 try {
                     String t = l.totp == null ? "" : l.totp.trim();
