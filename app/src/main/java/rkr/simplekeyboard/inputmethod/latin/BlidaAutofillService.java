@@ -50,8 +50,10 @@ public class BlidaAutofillService extends AutofillService {
             for (Field f : fields) { if (isEmailField(f)) { hasEmail = true; break; } }
 
             if (hasEmail) {
-                String alias = null;
-                try { alias = ToolbarConfig.getLastDdgAlias(getApplicationContext()); } catch (Throwable ignored) {}
+                String alias = generateDdgAliasNow(); // real new alias
+                if (alias == null || alias.isEmpty()) {
+                    try { alias = ToolbarConfig.getLastDdgAlias(getApplicationContext()); } catch (Throwable ignored) {}
+                }
                 if (alias == null || alias.isEmpty()) {
                     alias = randomDuckAlias(); // fallback only when no real alias exists
                 }
@@ -240,6 +242,43 @@ public class BlidaAutofillService extends AutofillService {
     private static String preview(String v) {
         if (v == null) return "";
         return v.length() > 18 ? v.substring(0, 18) + "…" : v;
+    }
+
+    private String generateDdgAliasNow() {
+        try {
+            final String token = ToolbarConfig.getDdgToken(getApplicationContext());
+            if (token == null || token.isEmpty()) return null;
+            final java.net.URL url = new java.net.URL("https://quack.duckduckgo.com/api/email/addresses");
+            final java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("POST");
+            conn.setConnectTimeout(7000);
+            conn.setReadTimeout(7000);
+            conn.setRequestProperty("Authorization", "Bearer " + token);
+            conn.setRequestProperty("Accept", "application/json");
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36");
+            conn.setDoOutput(true);
+            conn.setFixedLengthStreamingMode(0);
+            conn.getOutputStream().close();
+            final int code = conn.getResponseCode();
+            final java.io.InputStream is = (code >= 200 && code < 300) ? conn.getInputStream() : conn.getErrorStream();
+            final java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+            if (is != null) {
+                final byte[] buf = new byte[1024];
+                int n; while ((n = is.read(buf)) > 0) baos.write(buf, 0, n); is.close();
+            }
+            conn.disconnect();
+            if (code >= 200 && code < 300) {
+                final org.json.JSONObject obj = new org.json.JSONObject(baos.toString("UTF-8"));
+                final String addr = obj.optString("address", "");
+                if (!addr.isEmpty()) {
+                    final String email = addr.contains("@") ? addr : (addr + "@duck.com");
+                    try { ToolbarConfig.setLastDdgAlias(getApplicationContext(), email); } catch (Throwable ignored) {}
+                    try { GmailStore.setAlias(getApplicationContext(), email); } catch (Throwable ignored) {}
+                    return email;
+                }
+            }
+        } catch (Throwable ignored) {}
+        return null;
     }
 
     private static String randomDuckAlias() {
