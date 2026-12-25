@@ -162,11 +162,9 @@ public class BlidaAutofillService extends AutofillService {
         try { CharSequence idEntry = node.getIdEntry(); if (idEntry != null) nodeId = idEntry.toString().toLowerCase(Locale.ROOT); } catch (Throwable ignored) {}
         if (hint != null) {
             if (hint.contains("email")) return "Email";
-            if (hint.contains("username")) {
-                if (nodeHintStr.contains("email") || nodeHintStr.contains("e-mail") || nodeId.contains("email")) return "Email";
-                int v = inputType & InputType.TYPE_MASK_VARIATION;
-                if (v == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS || v == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS) return "Email";
-                return "Username";
+            if (hint.contains("username") || hint.contains("identifier") || hint.contains("login") || hint.contains("account")) {
+                if (nodeHintStr.contains("phone") || nodeId.contains("phone")) return "Phone";
+                return "Email";
             }
             if (hint.contains("password")) return "Password";
             if (hint.contains("phone")) return "Phone";
@@ -193,15 +191,17 @@ public class BlidaAutofillService extends AutofillService {
         int variation = inputType & InputType.TYPE_MASK_VARIATION;
         int cls = inputType & InputType.TYPE_MASK_CLASS;
 
-        boolean emailLike = hint.contains("email") || variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS;
+        boolean emailLike = hint.contains("email") || variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS
+                || hint.contains("identifier") || hint.contains("login") || hint.contains("account")
+                || hint.contains("email_or_phone") || hint.contains("emailorphone");
         if (emailLike) return randomEmail();
         if (hint.contains("password") || variation == InputType.TYPE_TEXT_VARIATION_PASSWORD || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD || variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD)
             return randomPassword();
         if (hint.contains("phone") || cls == InputType.TYPE_CLASS_PHONE)
             return randomPhone();
         if (hint.contains("username")) {
-            // many login forms label email as username
-            return (variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS) ? randomEmail() : randomUsername();
+            // many login forms label email as username (Google/Facebook/Quora etc.)
+            return randomEmail();
         }
         if (hint.contains("name") || variation == InputType.TYPE_TEXT_VARIATION_PERSON_NAME)
             return randomName();
@@ -230,6 +230,8 @@ public class BlidaAutofillService extends AutofillService {
         String hint = f.hint == null ? "" : f.hint;
         int variation = f.inputType & InputType.TYPE_MASK_VARIATION;
         return hint.contains("email")
+                || hint.contains("identifier") || hint.contains("login") || hint.contains("account")
+                || hint.contains("username")
                 || variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
                 || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS;
     }
