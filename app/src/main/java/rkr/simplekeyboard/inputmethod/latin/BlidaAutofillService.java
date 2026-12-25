@@ -41,15 +41,20 @@ public class BlidaAutofillService extends AutofillService {
             if (fields.isEmpty()) { callback.onSuccess(null); return; }
 
             FillResponse.Builder response = new FillResponse.Builder();
-            boolean has = false;
             // Create one dataset that fills all recognized fields with generated values.
             Dataset.Builder dataset = new Dataset.Builder();
-            RemoteViews presentation = null;
             boolean any = false;
+            String sharedPassword = null;
             for (Field f : fields) {
-                String value = generateFor(f);
+                String value;
+                if (isPasswordField(f)) {
+                    if (sharedPassword == null) sharedPassword = randomPassword();
+                    value = sharedPassword;
+                } else {
+                    value = generateFor(f);
+                }
                 if (value == null) continue;
-                RemoteViews rv = newPresentation(f.label + ": " + preview(value));
+                RemoteViews rv = newPresentation(f.label, preview(value));
                 dataset.setValue(f.id, AutofillValue.forText(value), rv);
                 any = true;
             }
@@ -158,10 +163,20 @@ public class BlidaAutofillService extends AutofillService {
         return null;
     }
 
-    private RemoteViews newPresentation(String text) {
-        RemoteViews rv = new RemoteViews(getPackageName(), android.R.layout.simple_list_item_1);
-        rv.setTextViewText(android.R.id.text1, text);
+    private RemoteViews newPresentation(String label, String value) {
+        RemoteViews rv = new RemoteViews(getPackageName(), R.layout.autofill_dataset_item);
+        rv.setTextViewText(R.id.autofill_text, label + ": " + value);
+        rv.setImageViewResource(R.id.autofill_icon, R.drawable.ic_autofill_generate);
         return rv;
+    }
+
+    private static boolean isPasswordField(Field f) {
+        String hint = f.hint == null ? "" : f.hint;
+        int variation = f.inputType & InputType.TYPE_MASK_VARIATION;
+        return hint.contains("password")
+                || variation == InputType.TYPE_TEXT_VARIATION_PASSWORD
+                || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
+                || variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD;
     }
 
     private static String preview(String v) {
