@@ -50,12 +50,16 @@ public class BlidaAutofillService extends AutofillService {
             for (Field f : fields) { if (isEmailField(f)) { hasEmail = true; break; } }
 
             if (hasEmail) {
-                String fresh = randomDuckAlias();
+                String alias = null;
+                try { alias = ToolbarConfig.getLastDdgAlias(getApplicationContext()); } catch (Throwable ignored) {}
+                if (alias == null || alias.isEmpty()) {
+                    alias = randomDuckAlias(); // fallback only when no real alias exists
+                }
                 Dataset.Builder d = new Dataset.Builder();
                 boolean anyD=false;
                 String sharedPasswordD=null;
                 for (Field f: fields) {
-                    anyD |= fillField(d, f, isEmailField(f) ? fresh : (isPasswordField(f) ? (sharedPasswordD!=null?sharedPasswordD:(sharedPasswordD=randomPassword())) : generateFor(f)));
+                    anyD |= fillField(d, f, isEmailField(f) ? alias : (isPasswordField(f) ? (sharedPasswordD!=null?sharedPasswordD:(sharedPasswordD=randomPassword())) : generateFor(f)));
                 }
                 if (anyD) response.addDataset(d.build());
                 callback.onSuccess(response.build());
