@@ -101,7 +101,7 @@ public final class BitwardenVaultStore {
 
     private static boolean matchesUri(String uri, String domain, String pkg) {
         if (uri.isEmpty()) return false;
-        String u = uri;
+        String u = uri.toLowerCase(Locale.ROOT);
         // android app URI
         if (!pkg.isEmpty() && (u.contains("androidapp://" + pkg) || u.equals(pkg) || u.contains(pkg))) {
             return true;
@@ -118,7 +118,28 @@ public final class BitwardenVaultStore {
         if (ud.equals(domain)) return true;
         if (ud.endsWith("." + domain)) return true;
         if (domain.endsWith("." + ud)) return true;
+        // same base domain (accounts.google.com <-> mail.google.com)
+        String bd1 = baseDomain(domain);
+        String bd2 = baseDomain(ud);
+        if (!bd1.isEmpty() && bd1.equals(bd2)) return true;
         return false;
+    }
+
+    private static String baseDomain(String domain) {
+        if (domain == null) return "";
+        String d = domain.toLowerCase(Locale.ROOT).trim();
+        if (d.isEmpty()) return "";
+        String[] parts = d.split("\\.");
+        if (parts.length < 2) return d;
+        // simple heuristic: handle common 2-part public suffixes like co.uk, com.br
+        if (parts.length >= 3) {
+            String last2 = parts[parts.length - 2] + "." + parts[parts.length - 1];
+            String last1 = parts[parts.length - 2];
+            if ((last1.equals("co") || last1.equals("com") || last1.equals("org") || last1.equals("net") || last1.equals("gov") || last1.equals("ac") || last1.equals("edu")) && parts[parts.length - 1].length() == 2) {
+                return parts[parts.length - 3] + "." + last2;
+            }
+        }
+        return parts[parts.length - 2] + "." + parts[parts.length - 1];
     }
 
     private static String normalizeDomain(String value) {
