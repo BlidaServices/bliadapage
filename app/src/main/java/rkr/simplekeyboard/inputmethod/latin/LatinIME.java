@@ -1983,7 +1983,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             return false; // allow these
         }
         // For normal characters coming as code input
-        if (event.mCodePoint > 0 && !event.isKeyCodeKey()) {
+        if (event.mCodePoint > 0 && !event.isFunctionalKeyEvent()) {
             mQuranQuery += new String(Character.toChars(event.mCodePoint));
             updateQuranQueryUi();
             scheduleQuranSearch();
