@@ -114,9 +114,7 @@ public class BlidaAutofillService extends AutofillService {
                     value = generateFor(f);
                 }
                 if (value == null) continue;
-                RemoteViews rv = newPresentation(f.label, preview(value));
-                dataset.setValue(f.id, AutofillValue.forText(value), rv);
-                any = true;
+                any |= fillField(dataset, f, value);
             }
             if (!any) { callback.onSuccess(null); return; }
             response.addDataset(dataset.build());
