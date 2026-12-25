@@ -2912,6 +2912,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     }
 
     void onStartInputViewInternal(final EditorInfo editorInfo, final boolean restarting) {
+        updateSmartFieldActions(editorInfo);
         super.onStartInputView(editorInfo, restarting);
         TextStyle.sCurrentStyle = rkr.simplekeyboard.inputmethod.latin.settings.Settings.readTextStyle(
                 rkr.simplekeyboard.inputmethod.compat.PreferenceManagerCompat.getDeviceSharedPreferences(this));
@@ -4176,6 +4177,117 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         startActivity(intent);
     }
 
+    private boolean isEmailField(final android.view.inputmethod.EditorInfo ei) {
+        if (ei == null) return false;
+        final int cls = ei.inputType & android.text.InputType.TYPE_MASK_CLASS;
+        final int var = ei.inputType & android.text.InputType.TYPE_MASK_VARIATION;
+        if (cls == android.text.InputType.TYPE_CLASS_TEXT) {
+            if (var == android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                    || var == android.text.InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS) return true;
+        }
+        final String hint = (ei.hintText == null ? "" : ei.hintText.toString().toLowerCase(java.util.Locale.ROOT));
+        final String label = (ei.label == null ? "" : ei.label.toString().toLowerCase(java.util.Locale.ROOT));
+        if (hint.contains("email") || hint.contains("e-mail") || label.contains("email") || label.contains("e-mail") || hint.contains("بريد")) return true;
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            final String[] hints = ei.getAutofillHints();
+            if (hints != null) for (String h : hints) if (h != null && h.toLowerCase(java.util.Locale.ROOT).contains("email")) return true;
+        }
+        return false;
+    }
+
+    private boolean isOtpField(final android.view.inputmethod.EditorInfo ei) {
+        if (ei == null) return false;
+        final int var = ei.inputType & android.text.InputType.TYPE_MASK_VARIATION;
+        final int cls = ei.inputType & android.text.InputType.TYPE_MASK_CLASS;
+        final String hint = (ei.hintText == null ? "" : ei.hintText.toString().toLowerCase(java.util.Locale.ROOT));
+        final String label = (ei.label == null ? "" : ei.label.toString().toLowerCase(java.util.Locale.ROOT));
+        if (hint.contains("otp") || hint.contains("code") || hint.contains("رمز") || hint.contains("التحقق") || label.contains("otp") || label.contains("code")) {
+            if (cls == android.text.InputType.TYPE_CLASS_NUMBER || cls == android.text.InputType.TYPE_CLASS_TEXT) return true;
+        }
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            final String[] hints = ei.getAutofillHints();
+            if (hints != null) for (String h : hints) {
+                if (h == null) continue;
+                String hl = h.toLowerCase(java.util.Locale.ROOT);
+                if (hl.contains("otp") || hl.contains("2fa") || hl.contains("one_time") || hl.contains("sms")) return true;
+            }
+        }
+        return false;
+    }
+
+    private void updateSmartFieldActions(final android.view.inputmethod.EditorInfo ei) {
+        if (mAutofillInlineStrip == null) return;
+        try {
+            mAutofillInlineStrip.removeAllViews();
+            if (isEmailField(ei)) {
+                mAutofillInlineStrip.setVisibility(View.VISIBLE);
+                mAutofillInlineStrip.addView(makeSmartCircleButton("email", v -> {
+                    generateDdgEmail();
+                    if (mToolbar instanceof ToolbarPager) ((ToolbarPager) mToolbar).setPage(0, true);
+                }));
+                final android.widget.TextView label = new android.widget.TextView(this);
+                label.setText("  توليد بريد");
+                label.setTextColor(isDarkThemeActive() ? 0xFFE3E8DE : 0xFF182018);
+                label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+                label.setOnClickListener(v -> { generateDdgEmail(); if (mToolbar instanceof ToolbarPager) ((ToolbarPager) mToolbar).setPage(0, true); });
+                mAutofillInlineStrip.addView(label);
+                return;
+            }
+            if (isOtpField(ei)) {
+                final java.util.List<OtpStore.Account> accounts = OtpStore.getAccounts(this);
+                if (!accounts.isEmpty()) {
+                    mAutofillInlineStrip.setVisibility(View.VISIBLE);
+                    final android.widget.TextView title = new android.widget.TextView(this);
+                    title.setText("OTP: ");
+                    title.setTextColor(isDarkThemeActive() ? 0xFFE3E8DE : 0xFF182018);
+                    title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+                    mAutofillInlineStrip.addView(title);
+                    int shown = 0;
+                    for (final OtpStore.Account a : accounts) {
+                        if (shown >= 4) break;
+                        final android.widget.TextView chip = new android.widget.TextView(this);
+                        chip.setText(OtpUtils.displayName(a.name));
+                        chip.setTextColor(isDarkThemeActive() ? 0xFFE3E8DE : 0xFF182018);
+                        chip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+                        chip.setPadding(dp(10), dp(6), dp(10), dp(6));
+                        chip.setBackground(roundedBg(isDarkThemeActive() ? 0xFF3A4337 : 0xFFDDE7D8, 16, getResources().getDisplayMetrics().density));
+                        final android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                        lp.setMarginEnd(dp(6));
+                        chip.setLayoutParams(lp);
+                        chip.setClickable(true);
+                        chip.setOnClickListener(v -> {
+                            final String code = OtpUtils.generateTotp(a.secret, System.currentTimeMillis());
+                            if (code == null) { Toast.makeText(LatinIME.this, R.string.toolbar_otp_invalid, Toast.LENGTH_SHORT).show(); return; }
+                            final android.view.inputmethod.InputConnection ic = getCurrentInputConnection();
+                            if (ic != null) ic.commitText(code, 1);
+                            Toast.makeText(LatinIME.this, "Code pasted", Toast.LENGTH_SHORT).show();
+                            if (mToolbar instanceof ToolbarPager) ((ToolbarPager) mToolbar).setPage(0, true);
+                        });
+                        mAutofillInlineStrip.addView(chip);
+                        shown++;
+                    }
+                    return;
+                }
+            }
+            mAutofillInlineStrip.setVisibility(View.GONE);
+        } catch (Throwable t) {
+            Log.w(TAG, "smart field actions failed", t);
+        }
+    }
+
+    private View makeSmartCircleButton(final String type, final View.OnClickListener onClick) {
+        final android.widget.ImageView iv = new android.widget.ImageView(this);
+        iv.setImageResource(R.drawable.ic_autofill_generate);
+        iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        iv.setPadding(dp(5), dp(5), dp(5), dp(5));
+        iv.setClickable(true);
+        iv.setOnClickListener(onClick);
+        final android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(dp(32), dp(32));
+        lp.gravity = android.view.Gravity.CENTER_VERTICAL;
+        iv.setLayoutParams(lp);
+        return iv;
+    }
+
     @SuppressWarnings("NewApi")
     @Override
     public android.view.inputmethod.InlineSuggestionsRequest onCreateInlineSuggestionsRequest(android.os.Bundle uiExtras) {
@@ -4203,6 +4315,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return false;
         if (mAutofillInlineStrip == null) return false;
         try {
+            final android.view.inputmethod.EditorInfo ei = getCurrentInputEditorInfo();
+            if (isEmailField(ei) || isOtpField(ei)) {
+                return true; // keep smart field actions
+            }
             mAutofillInlineStrip.removeAllViews();
             final java.util.List<android.view.inputmethod.InlineSuggestion> list = response == null ? null : response.getInlineSuggestions();
             if (list == null || list.isEmpty()) {
