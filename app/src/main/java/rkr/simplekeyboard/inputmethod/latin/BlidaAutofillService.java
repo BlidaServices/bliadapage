@@ -27,9 +27,11 @@ import java.util.Locale;
 public class BlidaAutofillService extends AutofillService {
 
     private static final SecureRandom RNG = new SecureRandom();
+    private static android.content.Context sContext;
 
     @Override
     public void onFillRequest(FillRequest request, CancellationSignal cancellationSignal, FillCallback callback) {
+        sContext = getApplicationContext();
         try {
             List<FillContext> contexts = request.getFillContexts();
             if (contexts == null || contexts.isEmpty()) { callback.onSuccess(null); return; }
@@ -187,7 +189,11 @@ public class BlidaAutofillService extends AutofillService {
     }
 
     private static String randomEmail() {
-        return randomUsername() + "@example.com";
+        try {
+            String alias = ToolbarConfig.getLastDdgAlias(sContext);
+            if (alias != null && !alias.isEmpty()) return alias;
+        } catch (Throwable ignored) {}
+        return randomUsername() + "@duck.com";
     }
     private static String randomUsername() {
         String[] a = {"user","nova","pixel","swift","cloud","delta","echo","fox"};
