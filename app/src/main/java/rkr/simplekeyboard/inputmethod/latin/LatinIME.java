@@ -2097,6 +2097,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             hideQuranSuggestions();
             mQuranModeEnabled = false;
             updateToolbarState();
+            if (mToolbar instanceof ToolbarPager) {
+                ((ToolbarPager) mToolbar).setPage(0, true);
+            }
             Toast.makeText(this, "تم إدراج الآية", Toast.LENGTH_SHORT).show();
         } catch (Throwable t) {
             hideQuranSuggestions();
