@@ -62,14 +62,13 @@ public final class BitwardenVaultStore {
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.optJSONObject(i);
                 if (o == null) continue;
-                String totp = o.optString("totp", "");
-                if (totp == null || "null".equalsIgnoreCase(totp.trim())) totp = "";
+                String totp = safe(o, "totp");
                 out.add(new BitwardenImport.Login(
-                        o.optString("name", ""),
-                        o.optString("username", ""),
-                        o.optString("password", ""),
-                        o.optString("uri", ""),
-                        totp.trim()));
+                        safe(o, "name"),
+                        safe(o, "username"),
+                        safe(o, "password"),
+                        safe(o, "uri"),
+                        totp));
             }
             return out;
         } catch (Throwable t) {
@@ -79,6 +78,15 @@ public final class BitwardenVaultStore {
 
     public static int getCount(Context context) {
         return prefs(context).getInt(KEY_COUNT, 0);
+    }
+
+    private static String safe(JSONObject o, String key) {
+        if (o == null || !o.has(key) || o.isNull(key)) return "";
+        String v = o.optString(key, "");
+        if (v == null) return "";
+        v = v.trim();
+        if ("null".equalsIgnoreCase(v)) return "";
+        return v;
     }
 
     public static void clear(Context context) {

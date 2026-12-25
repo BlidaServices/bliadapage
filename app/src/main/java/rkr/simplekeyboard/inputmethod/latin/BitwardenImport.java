@@ -72,6 +72,13 @@ public final class BitwardenImport {
         return parseVault(vaultJson);
     }
 
+    private static String safeStr(JSONObject obj, String key) {
+        if (obj == null || !obj.has(key) || obj.isNull(key)) return "";
+        String v = obj.optString(key, "").trim();
+        if ("null".equalsIgnoreCase(v)) return "";
+        return v;
+    }
+
     static List<Login> parseVault(String vaultJson) throws Exception {
         JSONObject root = new JSONObject(vaultJson);
         JSONArray items = root.optJSONArray("items");
@@ -84,14 +91,10 @@ public final class BitwardenImport {
             if (item.optInt("type", -1) != 1) continue;
             JSONObject login = item.optJSONObject("login");
             if (login == null) continue;
-            String name = item.optString("name", "");
-            String username = login.optString("username", "");
-            String password = login.optString("password", "");
-            String totp = "";
-            if (login.has("totp") && !login.isNull("totp")) {
-                totp = login.optString("totp", "").trim();
-                if ("null".equalsIgnoreCase(totp)) totp = "";
-            }
+            String name = safeStr(item, "name");
+            String username = safeStr(login, "username");
+            String password = safeStr(login, "password");
+            String totp = safeStr(login, "totp");
             if ((username == null || username.isEmpty()) && (password == null || password.isEmpty()) && (totp == null || totp.isEmpty())) continue;
             String uri = "";
             JSONArray uris = login.optJSONArray("uris");
