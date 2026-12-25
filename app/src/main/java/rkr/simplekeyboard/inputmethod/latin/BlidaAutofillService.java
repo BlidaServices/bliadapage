@@ -196,7 +196,7 @@ public class BlidaAutofillService extends AutofillService {
 
     private RemoteViews newPresentation(String label, String value) {
         RemoteViews rv = new RemoteViews(getPackageName(), R.layout.autofill_dataset_item);
-        rv.setTextViewText(R.id.autofill_text, label + ": " + value);
+        rv.setTextViewText(R.id.autofill_text, value);
         return rv;
     }
 
