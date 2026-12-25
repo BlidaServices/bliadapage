@@ -1,0 +1,184 @@
+package rkr.simplekeyboard.inputmethod.latin;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Build;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.util.Base64;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.security.KeyStore;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
+
+public final class BitwardenVaultStore {
+    private static final String PREFS = "bitwarden_vault_prefs";
+    private static final String KEY_VAULT = "vault_enc_v1";
+    private static final String KEY_FALLBACK_AES = "vault_fallback_key_v1";
+    private static final String KEY_COUNT = "vault_count";
+    private static final String KEYSTORE_ALIAS = "blida_bw_aes_v1";
+
+    private BitwardenVaultStore() {}
+
+    private static SharedPreferences prefs(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    public static void saveLogins(Context context, List<BitwardenImport.Login> logins) throws Exception {
+        JSONArray arr = new JSONArray();
+        for (BitwardenImport.Login l : logins) {
+            JSONObject o = new JSONObject();
+            o.put("name", l.name);
+            o.put("username", l.username);
+            o.put("password", l.password);
+            o.put("uri", l.uri);
+            arr.put(o);
+        }
+        String enc = encrypt(context, arr.toString());
+        prefs(context).edit().putString(KEY_VAULT, enc).putInt(KEY_COUNT, logins.size()).apply();
+    }
+
+    public static List<BitwardenImport.Login> getLogins(Context context) {
+        String enc = prefs(context).getString(KEY_VAULT, null);
+        if (enc == null || enc.isEmpty()) return Collections.emptyList();
+        try {
+            String json = decrypt(context, enc);
+            if (json == null || json.isEmpty()) return Collections.emptyList();
+            JSONArray arr = new JSONArray(json);
+            List<BitwardenImport.Login> out = new ArrayList<>(arr.length());
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o == null) continue;
+                out.add(new BitwardenImport.Login(
+                        o.optString("name", ""),
+                        o.optString("username", ""),
+                        o.optString("password", ""),
+                        o.optString("uri", "")));
+            }
+            return out;
+        } catch (Throwable t) {
+            return Collections.emptyList();
+        }
+    }
+
+    public static int getCount(Context context) {
+        return prefs(context).getInt(KEY_COUNT, 0);
+    }
+
+    public static void clear(Context context) {
+        prefs(context).edit().remove(KEY_VAULT).putInt(KEY_COUNT, 0).apply();
+    }
+
+    public static List<BitwardenImport.Login> findMatches(Context context, String hint, String packageName) {
+        List<BitwardenImport.Login> all = getLogins(context);
+        if (all.isEmpty()) return all;
+        String h = hint == null ? "" : hint.toLowerCase(Locale.ROOT);
+        String pkg = packageName == null ? "" : packageName.toLowerCase(Locale.ROOT);
+        String pkgShort = pkg;
+        int lastDot = pkg.lastIndexOf('.');
+        if (lastDot >= 0 && lastDot < pkg.length() - 1) pkgShort = pkg.substring(lastDot + 1);
+
+        List<BitwardenImport.Login> out = new ArrayList<>();
+        // exact/host match
+        for (BitwardenImport.Login l : all) {
+            String uri = l.uri == null ? "" : l.uri.toLowerCase(Locale.ROOT);
+            String name = l.name == null ? "" : l.name.toLowerCase(Locale.ROOT);
+            if (matches(uri, name, h, pkg, pkgShort)) out.add(l);
+        }
+        if (!out.isEmpty()) return out;
+        // if no match, return nothing (don't leak all passwords)
+        return out;
+    }
+
+    private static boolean matches(String uri, String name, String hint, String pkg, String pkgShort) {
+        if (uri.isEmpty() && name.isEmpty()) return false;
+        // hint can be a domain/web domain
+        if (!h.isEmpty()) {
+            String hh = h.replace("https://","").replace("http://","").replace("www.","");
+            if (hh.contains("/")) hh = hh.substring(0, hh.indexOf('/'));
+            if (!hh.isEmpty()) {
+                if (uri.contains(hh) || name.contains(hh)) return true;
+            }
+        }
+        if (!pkg.isEmpty() && (uri.contains(pkg) || name.contains(pkg))) return true;
+        if (!pkgShort.isEmpty() && pkgShort.length() >= 3 && (uri.contains(pkgShort) || name.contains(pkgShort))) return true;
+        return false;
+    }
+
+    // --- encryption (same pattern as Gmail/Otp stores) ---
+    private static SecretKey getOrCreateKeystoreKey() throws Exception {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return null;
+        KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
+        ks.load(null);
+        if (ks.containsAlias(KEYSTORE_ALIAS)) {
+            KeyStore.Entry e = ks.getEntry(KEYSTORE_ALIAS, null);
+            if (e instanceof KeyStore.SecretKeyEntry) return ((KeyStore.SecretKeyEntry) e).getSecretKey();
+        }
+        KeyGenerator kg = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        KeyGenParameterSpec spec = new KeyGenParameterSpec.Builder(KEYSTORE_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .build();
+        kg.init(spec);
+        return kg.generateKey();
+    }
+
+    private static SecretKey getFallbackKey(Context context) throws Exception {
+        SharedPreferences p = prefs(context);
+        String b64 = p.getString(KEY_FALLBACK_AES, null);
+        byte[] raw;
+        if (b64 == null) {
+            raw = new byte[32];
+            new java.security.SecureRandom().nextBytes(raw);
+            p.edit().putString(KEY_FALLBACK_AES, Base64.encodeToString(raw, Base64.NO_WRAP)).apply();
+        } else {
+            raw = Base64.decode(b64, Base64.DEFAULT);
+        }
+        return new SecretKeySpec(raw, "AES");
+    }
+
+    private static String encrypt(Context context, String plain) throws Exception {
+        SecretKey key = getOrCreateKeystoreKey();
+        boolean ks = key != null;
+        if (!ks) key = getFallbackKey(context);
+        Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+        c.init(Cipher.ENCRYPT_MODE, key);
+        byte[] iv = c.getIV();
+        byte[] ct = c.doFinal(plain.getBytes("UTF-8"));
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        baos.write(iv.length);
+        baos.write(iv);
+        baos.write(ct);
+        return (ks ? "K:" : "F:") + Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
+    }
+
+    private static String decrypt(Context context, String enc) throws Exception {
+        boolean ks = enc.startsWith("K:");
+        String b64 = enc.substring(2);
+        byte[] all = Base64.decode(b64, Base64.DEFAULT);
+        int ivLen = all[0] & 0xff;
+        byte[] iv = new byte[ivLen];
+        byte[] ct = new byte[all.length - 1 - ivLen];
+        System.arraycopy(all, 1, iv, 0, ivLen);
+        System.arraycopy(all, 1 + ivLen, ct, 0, ct.length);
+        SecretKey key = ks ? getOrCreateKeystoreKey() : getFallbackKey(context);
+        if (key == null) key = getFallbackKey(context);
+        Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+        c.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, iv));
+        return new String(c.doFinal(ct), "UTF-8");
+    }
+}

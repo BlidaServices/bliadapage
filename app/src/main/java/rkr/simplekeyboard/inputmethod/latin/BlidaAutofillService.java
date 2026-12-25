@@ -45,6 +45,40 @@ public class BlidaAutofillService extends AutofillService {
             if (fields.isEmpty()) { callback.onSuccess(null); return; }
 
             FillResponse.Builder response = new FillResponse.Builder();
+
+            // Try Bitwarden vault matches for login/password contexts.
+            String webDomain = extractWebDomain(structure);
+            String pkg = getPackageNameSafe(structure);
+            boolean hasPassword = false;
+            boolean hasUser = false;
+            for (Field f : fields) {
+                if (isPasswordField(f)) hasPassword = true;
+                if (isEmailField(f) || isUsernameField(f)) hasUser = true;
+            }
+            if (hasPassword || hasUser) {
+                java.util.List<BitwardenImport.Login> matches = BitwardenVaultStore.findMatches(getApplicationContext(), webDomain, pkg);
+                if (matches != null && !matches.isEmpty()) {
+                    int added = 0;
+                    for (BitwardenImport.Login login : matches) {
+                        if (added >= 8) break;
+                        Dataset.Builder d = new Dataset.Builder();
+                        boolean anyD = false;
+                        for (Field f : fields) {
+                            if (isPasswordField(f) && login.password != null && !login.password.isEmpty()) {
+                                anyD |= fillField(d, f, login.password, labelForLogin(login));
+                            } else if ((isEmailField(f) || isUsernameField(f)) && login.username != null && !login.username.isEmpty()) {
+                                anyD |= fillField(d, f, login.username, labelForLogin(login));
+                            }
+                        }
+                        if (anyD) { response.addDataset(d.build()); added++; }
+                    }
+                    if (added > 0) {
+                        callback.onSuccess(response.build());
+                        return;
+                    }
+                }
+            }
+
             // For email fields, offer one fresh email.
             boolean hasEmail = false;
             for (Field f : fields) { if (isEmailField(f)) { hasEmail = true; break; } }
@@ -279,6 +313,56 @@ public class BlidaAutofillService extends AutofillService {
             }
         } catch (Throwable ignored) {}
         return null;
+    }
+
+    private static String labelForLogin(BitwardenImport.Login login) {
+        if (login.name != null && !login.name.isEmpty()) return login.name;
+        if (login.username != null && !login.username.isEmpty()) return login.username;
+        return "Account";
+    }
+
+    private static boolean isUsernameField(Field f) {
+        String hint = f.hint == null ? "" : f.hint;
+        String nh = f.nodeHint == null ? "" : f.nodeHint;
+        String nid = f.nodeId == null ? "" : f.nodeId;
+        int variation = f.inputType & InputType.TYPE_MASK_VARIATION;
+        return hint.contains("username") || nh.contains("username") || nid.contains("username")
+                || nh.contains("login") || nid.contains("login")
+                || variation == InputType.TYPE_TEXT_VARIATION_PERSON_NAME
+                || variation == InputType.TYPE_TEXT_VARIATION_NORMAL && (nh.contains("user") || nid.contains("user"));
+    }
+
+    private static String extractWebDomain(AssistStructure structure) {
+        try {
+            for (int i = 0; i < structure.getWindowNodeCount(); i++) {
+                String d = extractWebDomain(structure.getWindowNodeAt(i).getRootViewNode());
+                if (d != null && !d.isEmpty()) return d;
+            }
+        } catch (Throwable ignored) {}
+        return "";
+    }
+
+    private static String extractWebDomain(AssistStructure.ViewNode node) {
+        if (node == null) return "";
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                String d = node.getWebDomain();
+                if (d != null && !d.isEmpty()) return d;
+            }
+        } catch (Throwable ignored) {}
+        for (int i = 0; i < node.getChildCount(); i++) {
+            String d = extractWebDomain(node.getChildAt(i));
+            if (d != null && !d.isEmpty()) return d;
+        }
+        return "";
+    }
+
+    private static String getPackageNameSafe(AssistStructure structure) {
+        try {
+            android.content.ComponentName cn = structure.getActivityComponent();
+            if (cn != null && cn.getPackageName() != null) return cn.getPackageName();
+        } catch (Throwable ignored) {}
+        return "";
     }
 
     private static String randomDuckAlias() {

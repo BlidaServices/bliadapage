@@ -83,6 +83,11 @@
             android:exported="false"
             android:theme="@style/platformSettingsTheme" />
         <activity
+            android:name=".latin.settings.BitwardenImportActivity"
+            android:label="Bitwarden Vault"
+            android:exported="false"
+            android:theme="@style/platformSettingsTheme" />
+        <activity
             android:name=".latin.settings.MailListActivity"
             android:label="@string/gmail_inbox_title"
             android:exported="false"

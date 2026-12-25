@@ -28,5 +28,12 @@
         android:fragment="rkr.simplekeyboard.inputmethod.latin.settings.AppearanceSettingsFragment"
         android:title="@string/settings_screen_appearance"
         android:key="screen_appearance" />
+    <Preference
+        android:title="Bitwarden Vault"
+        android:summary="Import encrypted export for autofill">
+        <intent
+            android:targetPackage="rkr.simplekeyboard.inputmethod"
+            android:targetClass="rkr.simplekeyboard.inputmethod.latin.settings.BitwardenImportActivity" />
+    </Preference>
 
 </PreferenceScreen>
