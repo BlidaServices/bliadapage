@@ -303,10 +303,13 @@ public class BlidaAutofillService extends AutofillService {
 
     private static boolean isEmailField(Field f) {
         String hint = f.hint == null ? "" : f.hint;
+        String nh = f.nodeHint == null ? "" : f.nodeHint;
+        String nid = f.nodeId == null ? "" : f.nodeId;
         int variation = f.inputType & InputType.TYPE_MASK_VARIATION;
-        return hint.contains("email")
-                || hint.contains("identifier") || hint.contains("login") || hint.contains("account")
-                || hint.contains("username")
+        String all = hint + " " + nh + " " + nid;
+        return all.contains("email") || all.contains("e-mail")
+                || all.contains("identifier") || all.contains("login") || all.contains("account")
+                || all.contains("username")
                 || variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
                 || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS;
     }
@@ -392,8 +395,11 @@ public class BlidaAutofillService extends AutofillService {
 
     private static boolean isPasswordField(Field f) {
         String hint = f.hint == null ? "" : f.hint;
+        String nh = f.nodeHint == null ? "" : f.nodeHint;
+        String nid = f.nodeId == null ? "" : f.nodeId;
         int variation = f.inputType & InputType.TYPE_MASK_VARIATION;
-        return hint.contains("password")
+        String all = hint + " " + nh + " " + nid;
+        return all.contains("password") || all.contains("passwort")
                 || variation == InputType.TYPE_TEXT_VARIATION_PASSWORD
                 || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
                 || variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD;
