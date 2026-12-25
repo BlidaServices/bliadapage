@@ -187,8 +187,13 @@ public class BlidaAutofillService extends AutofillService {
 
     private static String firstHint(String[] hints) {
         if (hints == null) return null;
-        for (String h : hints) if (h != null && !h.trim().isEmpty()) return h.toLowerCase(Locale.ROOT);
-        return null;
+        StringBuilder sb = new StringBuilder();
+        for (String h : hints) {
+            if (h == null || h.trim().isEmpty()) continue;
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(h.toLowerCase(Locale.ROOT));
+        }
+        return sb.length() == 0 ? null : sb.toString();
     }
 
     private static boolean isRelevantInputType(int inputType) {
