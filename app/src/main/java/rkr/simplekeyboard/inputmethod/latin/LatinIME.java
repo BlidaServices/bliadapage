@@ -4202,14 +4202,16 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
         // Autofill hints (sms OTP)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            final String[] hints = ei.autofillHints;
-            if (hints != null) {
-                for (final String h : hints) {
-                    if (h == null) continue;
-                    final String hl = h.toLowerCase(java.util.Locale.ROOT);
-                    if (hl.contains("otp") || hl.contains("one_time_code") || hl.contains("onetimecode") || hl.contains("sms_otp")) return true;
+            try {
+                final Object hobj = android.view.inputmethod.EditorInfo.class.getField("autofillHints").get(ei);
+                if (hobj instanceof String[]) {
+                    for (final String h : (String[]) hobj) {
+                        if (h == null) continue;
+                        final String hl = h.toLowerCase(java.util.Locale.ROOT);
+                        if (hl.contains("otp") || hl.contains("one_time_code") || hl.contains("onetimecode") || hl.contains("sms_otp")) return true;
+                    }
                 }
-            }
+            } catch (Throwable ignored) {}
         }
 
         if (hint.contains("otp") || hint.contains("code") || hint.contains("رمز") || hint.contains("كود") || hint.contains("التحقق") || hint.contains("توثيق") || hint.contains("verification") || hint.contains("2fa")
