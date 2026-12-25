@@ -68,15 +68,24 @@ public class BitwardenImportActivity extends Activity {
         try {
             java.util.List<rkr.simplekeyboard.inputmethod.latin.BitwardenImport.Login> all = BitwardenVaultStore.getLogins(this);
             int shown = 0;
+            StringBuilder dbg = new StringBuilder();
             for (rkr.simplekeyboard.inputmethod.latin.BitwardenImport.Login l : all) {
                 if (l.totp != null && !l.totp.trim().isEmpty()) {
                     totp++;
                     if (shown < 5) {
                         sample.append("\n[TOTP] ").append(l.name).append(" | ").append(l.username).append(" | ").append(l.uri);
-                        shown++;
                     }
+                    shown++;
                 }
+                dbg.append("NAME=").append(l.name).append("\nUSER=").append(l.username).append("\nURI=").append(l.uri).append("\nTOTP=").append(l.totp == null || l.totp.trim().isEmpty() ? "" : "YES").append("\n---\n");
             }
+            try {
+                java.io.File dir = new java.io.File("/storage/emulated/0/Download/keyboard");
+                if (!dir.exists()) dir.mkdirs();
+                java.io.FileOutputStream fos = new java.io.FileOutputStream(new java.io.File(dir, "bw_debug.txt"));
+                fos.write(dbg.toString().getBytes("UTF-8"));
+                fos.close();
+            } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
         mStatus.setText(count > 0 ? ("Imported logins: " + count + "\nWith TOTP: " + totp + "\nStored encrypted locally." + sample.toString()) : "No vault imported.");
     }

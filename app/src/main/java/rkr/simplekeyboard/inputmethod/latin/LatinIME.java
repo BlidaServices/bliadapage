@@ -2789,15 +2789,15 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 String n = (l.name == null || "null".equalsIgnoreCase(l.name.trim())) ? "" : l.name.trim();
                 String u = (l.username == null || "null".equalsIgnoreCase(l.username.trim())) ? "" : l.username.trim();
                 String ur = (l.uri == null || "null".equalsIgnoreCase(l.uri.trim())) ? "" : l.uri.trim();
-                String label = !n.isEmpty() ? n : "";
+                String label = !n.isEmpty() ? n : (!u.isEmpty() ? u : (!ur.isEmpty() ? ur : ""));
                 if (!n.isEmpty() && !u.isEmpty()) label = n + " (" + u + ")";
-                if (label.isEmpty() && !u.isEmpty()) label = u;
-                if (label.isEmpty() && !ur.isEmpty()) {
-                    String dom = ur.replace("https://","").replace("http://","").replace("www.","");
-                    if (dom.contains("/")) dom = dom.substring(0, dom.indexOf('/'));
-                    label = dom;
-                }
+                if (label.isEmpty()) label = ur; // fallback
                 if (label.isEmpty()) label = "Account";
+                // always show raw name for now if present in any form
+                if (l.name != null && !l.name.trim().isEmpty() && !"null".equalsIgnoreCase(l.name.trim())) {
+                    label = l.name.trim();
+                    if (u != null && !u.isEmpty()) label = label + " (" + u + ")";
+                }
                 String codePreview = "";
                 try {
                     String t = l.totp == null ? "" : l.totp.trim();
