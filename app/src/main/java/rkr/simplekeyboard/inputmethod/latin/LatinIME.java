@@ -2786,11 +2786,17 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 row.addView(icon, new android.widget.LinearLayout.LayoutParams(dp(42), dp(42)));
 
                 final android.widget.TextView name = new android.widget.TextView(themed);
-                String n = l.name == null ? "" : l.name.trim();
-                String u = l.username == null ? "" : l.username.trim();
-                String ur = l.uri == null ? "" : l.uri.trim();
+                String n = (l.name == null || "null".equalsIgnoreCase(l.name.trim())) ? "" : l.name.trim();
+                String u = (l.username == null || "null".equalsIgnoreCase(l.username.trim())) ? "" : l.username.trim();
+                String ur = (l.uri == null || "null".equalsIgnoreCase(l.uri.trim())) ? "" : l.uri.trim();
                 String display = !n.isEmpty() ? n : (!u.isEmpty() ? u : (!ur.isEmpty() ? ur : "TOTP"));
                 if (!n.isEmpty() && !u.isEmpty()) display = n + " (" + u + ")";
+                else if (n.isEmpty() && u.isEmpty() && !ur.isEmpty()) {
+                    // show domain nicely
+                    String dom = ur.replace("https://","").replace("http://","").replace("www.","");
+                    if (dom.contains("/")) dom = dom.substring(0, dom.indexOf('/'));
+                    display = dom;
+                }
                 String codePreview = "";
                 try {
                     String t = l.totp == null ? "" : l.totp.trim();
