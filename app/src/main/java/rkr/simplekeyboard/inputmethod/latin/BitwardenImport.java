@@ -87,7 +87,11 @@ public final class BitwardenImport {
             String name = item.optString("name", "");
             String username = login.optString("username", "");
             String password = login.optString("password", "");
-            String totp = login.optString("totp", "");
+            String totp = "";
+            if (login.has("totp") && !login.isNull("totp")) {
+                totp = login.optString("totp", "").trim();
+                if ("null".equalsIgnoreCase(totp)) totp = "";
+            }
             if ((username == null || username.isEmpty()) && (password == null || password.isEmpty()) && (totp == null || totp.isEmpty())) continue;
             String uri = "";
             JSONArray uris = login.optJSONArray("uris");

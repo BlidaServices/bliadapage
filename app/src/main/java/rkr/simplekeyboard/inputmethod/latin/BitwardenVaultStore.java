@@ -62,12 +62,14 @@ public final class BitwardenVaultStore {
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.optJSONObject(i);
                 if (o == null) continue;
+                String totp = o.optString("totp", "");
+                if (totp == null || "null".equalsIgnoreCase(totp.trim())) totp = "";
                 out.add(new BitwardenImport.Login(
                         o.optString("name", ""),
                         o.optString("username", ""),
                         o.optString("password", ""),
                         o.optString("uri", ""),
-                        o.optString("totp", "")));
+                        totp.trim()));
             }
             return out;
         } catch (Throwable t) {
