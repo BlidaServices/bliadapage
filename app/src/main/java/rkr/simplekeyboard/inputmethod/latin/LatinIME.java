@@ -757,7 +757,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 openGmailInbox();
             } else if (id == R.id.toolbar_quran) {
                 toggleQuranPanel();
-
+            }
         }
     };
 
