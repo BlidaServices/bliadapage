@@ -2000,52 +2000,63 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             @Override public void run() {
                 final java.util.ArrayList<String[]> rows = new java.util.ArrayList<>(); // [meta, text]
                 int count = 0;
+                String ferr = null;
                 try {
                     final String encoded = java.net.URLEncoder.encode(q, "UTF-8");
-                    final String json = httpGetJson("https://dorar.net/dorar_api.json?skey=" + encoded + "&st=p&page=1");
-                    final org.json.JSONObject root = new org.json.JSONObject(json);
-                    final org.json.JSONObject ahadith = root.optJSONObject("ahadith");
-                    if (ahadith != null) {
-                        final String html = ahadith.optString("result", "");
-                        // parse hadith blocks
-                        final java.util.regex.Pattern blockP = java.util.regex.Pattern.compile("(?is)<div class=\\\"hadith(?:_h)?\\\"[^>]*>(.*?)</div>\\s*<div class=\\\"hadith-info\\\"[^>]*>(.*?)</div>");
-                        final java.util.regex.Matcher m = blockP.matcher(html);
-                        while (m.find() && rows.size() < 15) {
-                            String text = stripHtmlSimple(m.group(1)).trim();
-                            String info = stripHtmlSimple(m.group(2)).trim();
-                            // extract grade/source from info
-                            String meta = "";
-                            java.util.regex.Matcher gm = java.util.regex.Pattern.compile("خلاصة حكم المحدث\\s*:?\\s*([^\\n]+)").matcher(info);
-                            if (gm.find()) meta = gm.group(1).trim();
-                            java.util.regex.Matcher sm = java.util.regex.Pattern.compile("(المصدر|الكتاب)\\s*:?\\s*([^\\n]+)").matcher(info);
-                            String src = sm.find() ? sm.group(2).trim() : "";
-                            String metaLine = meta.isEmpty() ? src : (meta + (src.isEmpty() ? "" : " — " + src));
-                            if (metaLine.length() > 120) metaLine = metaLine.substring(0, 120) + "…";
-                            if (text.length() > 700) text = text.substring(0, 700) + "…";
-                            if (!text.isEmpty()) rows.add(new String[]{metaLine, text});
-                        }
-                        // fallback: try to parse any hadith divs only
-                        if (rows.isEmpty()) {
-                            final java.util.regex.Pattern p2 = java.util.regex.Pattern.compile("(?is)<div class=\\\"hadith\\\"[^>]*>(.*?)</div>");
-                            final java.util.regex.Matcher m2 = p2.matcher(html);
-                            while (m2.find() && rows.size() < 15) {
-                                String text = stripHtmlSimple(m2.group(1)).trim();
-                                if (!text.isEmpty()) rows.add(new String[]{"الدرر السنية", text});
-                            }
-                        }
-                        // count from html/text if available
-                        final java.util.regex.Matcher cm = java.util.regex.Pattern.compile("عدد النتائج\\s*:?\\s*([0-9٠-٩]+)").matcher(stripHtmlSimple(html));
-                        if (cm.find()) {
-                            try { count = Integer.parseInt(cm.group(1).replace('٠','0').replace('١','1').replace('٢','2').replace('٣','3').replace('٤','4').replace('٥','5').replace('٦','6').replace('٧','7').replace('٨','8').replace('٩','9')); } catch (Exception ignored) {}
-                        }
-                        if (count == 0) count = rows.size();
+                    String json = null;
+                    try { json = httpGetJson("https://dorar.net/dorar_api.json?skey=" + encoded + "&st=p&page=1"); } catch (Throwable t1) {
+                        try { json = httpGetJson("https://www.dorar.net/dorar_api.json?skey=" + encoded + "&st=p&page=1"); } catch (Throwable t2) { ferr = "فشل الاتصال بالدرر السنية"; }
                     }
-                } catch (Throwable t) { /* ignore */ }
+                    if (json != null) {
+                        final org.json.JSONObject root = new org.json.JSONObject(json);
+                        final org.json.JSONObject ahadith = root.optJSONObject("ahadith");
+                        if (ahadith != null) {
+                            final String html = ahadith.optString("result", "");
+                            final java.util.regex.Pattern blockP = java.util.regex.Pattern.compile("(?is)<div class=\\\"hadith(?:_h)?\\\"[^>]*>(.*?)</div>\\s*<div class=\\\"hadith-info\\\"[^>]*>(.*?)</div>");
+                            final java.util.regex.Matcher m = blockP.matcher(html);
+                            while (m.find() && rows.size() < 15) {
+                                String text = stripHtmlSimple(m.group(1)).trim();
+                                String info = stripHtmlSimple(m.group(2)).trim();
+                                String meta = "";
+                                java.util.regex.Matcher gm = java.util.regex.Pattern.compile("خلاصة حكم المحدث\\s*:?\\s*([^\\n]+)").matcher(info);
+                                if (gm.find()) meta = gm.group(1).trim();
+                                java.util.regex.Matcher sm = java.util.regex.Pattern.compile("(المصدر|الكتاب)\\s*:?\\s*([^\\n]+)").matcher(info);
+                                String src = sm.find() ? sm.group(2).trim() : "";
+                                String metaLine = meta.isEmpty() ? src : (meta + (src.isEmpty() ? "" : " — " + src));
+                                if (metaLine.length() > 120) metaLine = metaLine.substring(0, 120) + "…";
+                                if (text.length() > 700) text = text.substring(0, 700) + "…";
+                                if (!text.isEmpty()) rows.add(new String[]{metaLine, text});
+                            }
+                            if (rows.isEmpty()) {
+                                final java.util.regex.Pattern p2 = java.util.regex.Pattern.compile("(?is)<div class=\\\"hadith\\\"[^>]*>(.*?)</div>");
+                                final java.util.regex.Matcher m2 = p2.matcher(html);
+                                while (m2.find() && rows.size() < 15) {
+                                    String text = stripHtmlSimple(m2.group(1)).trim();
+                                    if (!text.isEmpty()) rows.add(new String[]{"الدرر السنية", text});
+                                }
+                            }
+                            final java.util.regex.Matcher cm = java.util.regex.Pattern.compile("عدد النتائج\\s*:?\\s*([0-9٠-٩]+)").matcher(stripHtmlSimple(html));
+                            if (cm.find()) {
+                                try { count = Integer.parseInt(cm.group(1).replace('٠','0').replace('١','1').replace('٢','2').replace('٣','3').replace('٤','4').replace('٥','5').replace('٦','6').replace('٧','7').replace('٨','8').replace('٩','9')); } catch (Exception ignored) {}
+                            }
+                            if (count == 0) count = rows.size();
+                        }
+                    }
+                } catch (Throwable t) { ferr = "فشل البحث"; }
                 final int fcount = count;
+                final String fferr = ferr;
                 mHandler.post(new Runnable() {
                     @Override public void run() {
                         if (seq != mHadithReqSeq.get() || !mHadithModeEnabled) return;
-                        if (rows.isEmpty()) { hideHadithSuggestions(); return; }
+                        if (rows.isEmpty()) {
+                            if (fferr != null) {
+                                ensureHadithSuggestDialog();
+                                if (mHadithResultsList != null) mHadithResultsList.removeAllViews();
+                                if (mHadithCountView != null) mHadithCountView.setText(fferr);
+                                return;
+                            }
+                            hideHadithSuggestions(); return;
+                        }
                         ensureHadithSuggestDialog();
                         if (mHadithResultsList == null || mHadithCountView == null) return;
                         mHadithResultsList.removeAllViews();
