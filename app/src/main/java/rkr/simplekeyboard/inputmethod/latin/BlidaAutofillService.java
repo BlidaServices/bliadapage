@@ -122,8 +122,10 @@ public class BlidaAutofillService extends AutofillService {
     }
 
     private static final class Field {
-        AutofillId id; String hint; int inputType; String label;
-        Field(AutofillId id, String hint, int inputType, String label) { this.id=id; this.hint=hint; this.inputType=inputType; this.label=label; }
+        AutofillId id; String hint; int inputType; String label; String nodeHint; String nodeId;
+        Field(AutofillId id, String hint, int inputType, String label, String nodeHint, String nodeId) {
+            this.id=id; this.hint=hint; this.inputType=inputType; this.label=label; this.nodeHint=nodeHint; this.nodeId=nodeId;
+        }
     }
 
     private void collectFields(AssistStructure.ViewNode node, List<Field> out) {
@@ -133,10 +135,14 @@ public class BlidaAutofillService extends AutofillService {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) hints = node.getAutofillHints();
         int inputType = node.getInputType();
         String hint = firstHint(hints);
-        boolean important = (hint != null) || isRelevantInputType(inputType) || looksLikeField(node);
+        CharSequence nh = node.getHint();
+        String nodeHint = nh == null ? "" : nh.toString().toLowerCase(Locale.ROOT);
+        String nodeIdStr = "";
+        try { CharSequence idEntry = node.getIdEntry(); if (idEntry != null) nodeIdStr = idEntry.toString().toLowerCase(Locale.ROOT); } catch (Throwable ignored) {}
+        boolean important = (hint != null) || isRelevantInputType(inputType) || looksLikeField(node) || !nodeHint.isEmpty();
         if (id != null && important && node.getVisibility() == View.VISIBLE) {
-            String label = labelFor(hint, inputType, node);
-            out.add(new Field(id, hint, inputType, label));
+            String label = labelFor(hint != null ? hint : (!nodeHint.isEmpty() ? nodeHint : null), inputType, node);
+            out.add(new Field(id, hint, inputType, label, nodeHint, nodeIdStr));
         }
         for (int i = 0; i < node.getChildCount(); i++) collectFields(node.getChildAt(i), out);
     }
@@ -246,16 +252,20 @@ public class BlidaAutofillService extends AutofillService {
     private static boolean isOtpField(Field f) {
         String hint = f.hint == null ? "" : f.hint.toLowerCase(Locale.ROOT);
         String label = f.label == null ? "" : f.label.toLowerCase(Locale.ROOT);
+        String nh = f.nodeHint == null ? "" : f.nodeHint;
+        String nid = f.nodeId == null ? "" : f.nodeId;
         int cls = f.inputType & InputType.TYPE_MASK_CLASS;
         // autofill hint values
         if (hint.contains("otp") || hint.contains("one_time_code") || hint.contains("onetimecode") || hint.contains("sms_otp") || hint.contains("2fa") || hint.contains("verification")) return true;
-        // label/hint text
-        if (label.contains("otp") || label.contains("code") || label.contains("verification") || label.contains("رمز") || label.contains("كود") || label.contains("التحقق") || label.contains("توثيق")) {
-            return cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_TEXT;
+        // node hint / id
+        String all = nh + " " + nid + " " + label;
+        if (all.contains("otp") || all.contains("one_time") || all.contains("onetime") || all.contains("smscode") || all.contains("2fa")
+                || all.contains("verification") || all.contains("verif") || all.contains("authenticator")
+                || all.contains("رمز") || all.contains("كود") || all.contains("التحقق") || all.contains("توثيق")) {
+            return cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_TEXT || cls == 0;
         }
-        if (hint.contains("code") || hint.contains("رمز") || hint.contains("كود") || hint.contains("التحقق") || hint.contains("توثيق")) {
-            return cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_TEXT;
-        }
+        // generic "code" but only for numeric-ish/short-code contexts
+        if ((nh.contains("code") || nid.contains("code")) && (cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_TEXT)) return true;
         return false;
     }
 
