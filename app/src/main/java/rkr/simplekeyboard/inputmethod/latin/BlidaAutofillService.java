@@ -156,9 +156,18 @@ public class BlidaAutofillService extends AutofillService {
     }
 
     private static String labelFor(String hint, int inputType, AssistStructure.ViewNode node) {
+        CharSequence nodeHint = node.getHint();
+        String nodeHintStr = nodeHint == null ? "" : nodeHint.toString().toLowerCase(Locale.ROOT);
+        String nodeId = "";
+        try { CharSequence idEntry = node.getIdEntry(); if (idEntry != null) nodeId = idEntry.toString().toLowerCase(Locale.ROOT); } catch (Throwable ignored) {}
         if (hint != null) {
             if (hint.contains("email")) return "Email";
-            if (hint.contains("username")) return "Username";
+            if (hint.contains("username")) {
+                if (nodeHintStr.contains("email") || nodeHintStr.contains("e-mail") || nodeId.contains("email")) return "Email";
+                int v = inputType & InputType.TYPE_MASK_VARIATION;
+                if (v == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS || v == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS) return "Email";
+                return "Username";
+            }
             if (hint.contains("password")) return "Password";
             if (hint.contains("phone")) return "Phone";
             if (hint.contains("name")) return "Name";
@@ -184,14 +193,16 @@ public class BlidaAutofillService extends AutofillService {
         int variation = inputType & InputType.TYPE_MASK_VARIATION;
         int cls = inputType & InputType.TYPE_MASK_CLASS;
 
-        if (hint.contains("email") || variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS)
-            return randomEmail();
+        boolean emailLike = hint.contains("email") || variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS;
+        if (emailLike) return randomEmail();
         if (hint.contains("password") || variation == InputType.TYPE_TEXT_VARIATION_PASSWORD || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD || variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD)
             return randomPassword();
         if (hint.contains("phone") || cls == InputType.TYPE_CLASS_PHONE)
             return randomPhone();
-        if (hint.contains("username"))
-            return randomUsername();
+        if (hint.contains("username")) {
+            // many login forms label email as username
+            return (variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS) ? randomEmail() : randomUsername();
+        }
         if (hint.contains("name") || variation == InputType.TYPE_TEXT_VARIATION_PERSON_NAME)
             return randomName();
         if (hint.contains("postal") || hint.contains("address") || variation == InputType.TYPE_TEXT_VARIATION_POSTAL_ADDRESS)
