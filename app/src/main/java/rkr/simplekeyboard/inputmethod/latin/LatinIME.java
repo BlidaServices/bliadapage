@@ -119,6 +119,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     private ClipboardManager mClipboardManager;
     private View mToolbar;
+    private android.view.ViewGroup mAutofillInlineStrip;
     private boolean mHasSelection;
     private boolean mIsEmailField;
     private String mLastDdgAlias = "";
@@ -412,6 +413,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     private void setupToolbar(final View view) {
         try {
+            mAutofillInlineStrip = view.findViewById(R.id.autofill_inline_strip);
+            if (mAutofillInlineStrip != null) mAutofillInlineStrip.setVisibility(View.GONE);
             final View toolbar = view.findViewById(R.id.keyboard_toolbar);
             if (toolbar == null) {
                 return;
@@ -3031,6 +3034,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     }
 
     void onFinishInputViewInternal(final boolean finishingInput) {
+        if (mAutofillInlineStrip != null) {
+            mAutofillInlineStrip.removeAllViews();
+            mAutofillInlineStrip.setVisibility(View.GONE);
+        }
         super.onFinishInputView(finishingInput);
     }
 
@@ -4167,6 +4174,65 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
                 | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         startActivity(intent);
+    }
+
+    @SuppressWarnings("NewApi")
+    @Override
+    public android.view.inputmethod.InlineSuggestionsRequest onCreateInlineSuggestionsRequest(android.os.Bundle uiExtras) {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return null;
+        try {
+            final android.util.Size min = new android.util.Size(dp(80), dp(32));
+            final android.util.Size max = new android.util.Size(dp(220), dp(48));
+            final android.os.Bundle styles = uiExtras != null ? uiExtras : new android.os.Bundle();
+            final android.widget.inline.InlinePresentationSpec spec =
+                    new android.widget.inline.InlinePresentationSpec.Builder(min, max).setStyle(styles).build();
+            final java.util.ArrayList<android.widget.inline.InlinePresentationSpec> specs = new java.util.ArrayList<>();
+            specs.add(spec);
+            return new android.view.inputmethod.InlineSuggestionsRequest.Builder(specs)
+                    .setMaxSuggestionCount(6)
+                    .build();
+        } catch (Throwable t) {
+            Log.w(TAG, "Inline autofill request failed", t);
+            return null;
+        }
+    }
+
+    @SuppressWarnings("NewApi")
+    @Override
+    public boolean onInlineSuggestionsResponse(android.view.inputmethod.InlineSuggestionsResponse response) {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return false;
+        if (mAutofillInlineStrip == null) return false;
+        try {
+            mAutofillInlineStrip.removeAllViews();
+            final java.util.List<android.view.inputmethod.InlineSuggestion> list = response == null ? null : response.getInlineSuggestions();
+            if (list == null || list.isEmpty()) {
+                mAutofillInlineStrip.setVisibility(View.GONE);
+                return true;
+            }
+            mAutofillInlineStrip.setVisibility(View.VISIBLE);
+            final android.util.Size size = new android.util.Size(dp(160), dp(40));
+            final java.util.concurrent.Executor executor = command -> mHandler.post(command);
+            for (final android.view.inputmethod.InlineSuggestion suggestion : list) {
+                if (suggestion == null) continue;
+                final android.widget.FrameLayout host = new android.widget.FrameLayout(this);
+                final android.widget.LinearLayout.LayoutParams lp =
+                        new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
+                lp.setMarginEnd(dp(4));
+                host.setLayoutParams(lp);
+                try {
+                    suggestion.inflate(this, size, executor, v -> {
+                        host.removeAllViews();
+                        host.addView(v);
+                    });
+                } catch (Throwable ignored) {}
+                mAutofillInlineStrip.addView(host);
+            }
+            return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "Inline autofill response failed", t);
+            try { mAutofillInlineStrip.removeAllViews(); mAutofillInlineStrip.setVisibility(View.GONE); } catch (Throwable ignored) {}
+            return false;
+        }
     }
 
     @Override
