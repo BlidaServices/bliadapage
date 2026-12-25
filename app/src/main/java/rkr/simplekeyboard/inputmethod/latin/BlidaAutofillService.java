@@ -58,7 +58,7 @@ public class BlidaAutofillService extends AutofillService {
                 if (isOtpField(f)) hasOtp = true;
             }
 
-            if (hasOtp) {
+            if (hasOtp || (!hasPassword && !hasUser && looksLikeOtpScreen(fields))) {
                 java.util.List<BitwardenImport.Login> matches = BitwardenVaultStore.findMatches(getApplicationContext(), webDomain, pkg);
                 if (matches != null && !matches.isEmpty()) {
                     int added = 0;
@@ -70,7 +70,7 @@ public class BlidaAutofillService extends AutofillService {
                         Dataset.Builder d = new Dataset.Builder();
                         boolean anyD = false;
                         for (Field f : fields) {
-                            if (isOtpField(f)) {
+                            if (isOtpField(f) || (!hasPassword && !hasUser && looksLikeSingleCodeField(f))) {
                                 anyD |= fillField(d, f, code, labelForLogin(login));
                             }
                         }
@@ -345,6 +345,28 @@ public class BlidaAutofillService extends AutofillService {
         } catch (Throwable e) {
             return null;
         }
+    }
+
+    private static boolean looksLikeOtpScreen(java.util.List<Field> fields) {
+        int count = 0;
+        for (Field f : fields) {
+            if (looksLikeSingleCodeField(f)) count++;
+        }
+        return count >= 1 && count <= 2;
+    }
+
+    private static boolean looksLikeSingleCodeField(Field f) {
+        if (f == null) return false;
+        int cls = f.inputType & InputType.TYPE_MASK_CLASS;
+        if (cls != InputType.TYPE_CLASS_NUMBER && cls != InputType.TYPE_CLASS_TEXT && cls != 0) return false;
+        String nh = f.nodeHint == null ? "" : f.nodeHint;
+        String nid = f.nodeId == null ? "" : f.nodeId;
+        String hint = f.hint == null ? "" : f.hint;
+        String all = hint + " " + nh + " " + nid + " " + (f.label == null ? "" : f.label.toLowerCase(Locale.ROOT));
+        // exclude obvious non-otp
+        if (all.contains("password") || all.contains("email") || all.contains("user") || all.contains("search") || all.contains("phone")) return false;
+        // generic code-ish field on a page with matched account
+        return cls == InputType.TYPE_CLASS_NUMBER || all.contains("code") || all.contains("otp") || all.contains("totp") || all.contains("pin") || all.contains("digit");
     }
 
     private static boolean isPasswordField(Field f) {
