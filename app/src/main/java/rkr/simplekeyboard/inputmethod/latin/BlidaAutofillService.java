@@ -58,7 +58,8 @@ public class BlidaAutofillService extends AutofillService {
                 if (isOtpField(f)) hasOtp = true;
             }
 
-            if (hasOtp || (!hasPassword && !hasUser && looksLikeOtpScreen(fields))) {
+            boolean forceOtpByDomain = isGoogleAccountsDomain(webDomain) && !hasPassword;
+            if (hasOtp || (!hasPassword && !hasUser && looksLikeOtpScreen(fields)) || forceOtpByDomain) {
                 java.util.List<BitwardenImport.Login> matches = BitwardenVaultStore.findMatches(getApplicationContext(), webDomain, pkg);
                 if (matches != null && !matches.isEmpty()) {
                     int added = 0;
@@ -70,7 +71,7 @@ public class BlidaAutofillService extends AutofillService {
                         Dataset.Builder d = new Dataset.Builder();
                         boolean anyD = false;
                         for (Field f : fields) {
-                            if (isOtpField(f) || (!hasPassword && !hasUser && looksLikeSingleCodeField(f))) {
+                            if (isOtpField(f) || (!hasPassword && !hasUser && looksLikeSingleCodeField(f)) || (forceOtpByDomain && isOtpCandidateField(f))) {
                                 anyD |= fillField(d, f, code, labelForLogin(login));
                             }
                         }
@@ -353,6 +354,21 @@ public class BlidaAutofillService extends AutofillService {
             if (looksLikeSingleCodeField(f)) count++;
         }
         return count >= 1 && count <= 2;
+    }
+
+    private static boolean isGoogleAccountsDomain(String webDomain) {
+        if (webDomain == null) return false;
+        String d = webDomain.toLowerCase(Locale.ROOT).trim();
+        return d.equals("accounts.google.com") || d.endsWith(".google.com") || d.equals("google.com");
+    }
+
+    private static boolean isOtpCandidateField(Field f) {
+        if (f == null) return false;
+        int cls = f.inputType & InputType.TYPE_MASK_CLASS;
+        if (cls != InputType.TYPE_CLASS_NUMBER && cls != InputType.TYPE_CLASS_TEXT && cls != 0) return false;
+        String all = ((f.hint == null ? "" : f.hint) + " " + (f.nodeHint == null ? "" : f.nodeHint) + " " + (f.nodeId == null ? "" : f.nodeId) + " " + (f.label == null ? "" : f.label)).toLowerCase(Locale.ROOT);
+        if (all.contains("password") || all.contains("search") || all.contains("email") || all.contains("username")) return false;
+        return true;
     }
 
     private static boolean looksLikeSingleCodeField(Field f) {
