@@ -50,33 +50,14 @@ public class BlidaAutofillService extends AutofillService {
             for (Field f : fields) { if (isEmailField(f)) { hasEmail = true; break; } }
 
             if (hasEmail) {
-                String mainEmail = "bidjad@duck.com";
-                String alias = null;
-                try { alias = ToolbarConfig.getLastDdgAlias(getApplicationContext()); } catch (Throwable ignored) {}
                 String fresh = randomDuckAlias();
-
-                // Dataset 1: main email
-                Dataset.Builder d1 = new Dataset.Builder();
-                boolean any1=false;
-                String sharedPassword1=null;
-                for (Field f: fields) { any1 |= fillField(d1, f, isEmailField(f) ? mainEmail : (isPasswordField(f) ? (sharedPassword1!=null?sharedPassword1:(sharedPassword1=randomPassword())) : generateFor(f))); }
-                if (any1) response.addDataset(d1.build());
-
-                // Dataset 2: current alias (if exists)
-                if (alias != null && !alias.isEmpty() && !alias.equals(mainEmail)) {
-                    Dataset.Builder d2 = new Dataset.Builder();
-                    boolean any2=false;
-                    String sharedPassword2=null;
-                    for (Field f: fields) { any2 |= fillField(d2, f, isEmailField(f) ? alias : (isPasswordField(f) ? (sharedPassword2!=null?sharedPassword2:(sharedPassword2=randomPassword())) : generateFor(f))); }
-                    if (any2) response.addDataset(d2.build());
+                Dataset.Builder d = new Dataset.Builder();
+                boolean anyD=false;
+                String sharedPasswordD=null;
+                for (Field f: fields) {
+                    anyD |= fillField(d, f, isEmailField(f) ? fresh : (isPasswordField(f) ? (sharedPasswordD!=null?sharedPasswordD:(sharedPasswordD=randomPassword())) : generateFor(f)));
                 }
-
-                // Dataset 3: fresh/new duck email
-                Dataset.Builder d3 = new Dataset.Builder();
-                boolean any3=false;
-                String sharedPassword3=null;
-                for (Field f: fields) { any3 |= fillField(d3, f, isEmailField(f) ? fresh : (isPasswordField(f) ? (sharedPassword3!=null?sharedPassword3:(sharedPassword3=randomPassword())) : generateFor(f))); }
-                if (any3) response.addDataset(d3.build());
+                if (anyD) response.addDataset(d.build());
                 callback.onSuccess(response.build());
                 return;
             }
