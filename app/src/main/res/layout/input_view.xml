@@ -89,6 +89,11 @@
                 style="@style/KeyboardToolbarButton"
                 android:src="@drawable/ic_material_inbox"
                 android:contentDescription="@string/toolbar_gmail" />
+            <ImageButton
+                android:id="@+id/toolbar_quran"
+                style="@style/KeyboardToolbarButton"
+                android:src="@drawable/ic_material_quran"
+                android:contentDescription="@string/toolbar_quran" />
         </rkr.simplekeyboard.inputmethod.latin.ToolbarPager>
         <rkr.simplekeyboard.inputmethod.keyboard.MainKeyboardView
             android:id="@+id/keyboard_view"

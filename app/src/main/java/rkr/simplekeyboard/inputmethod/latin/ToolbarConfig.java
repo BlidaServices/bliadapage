@@ -24,6 +24,7 @@ public final class ToolbarConfig {
     public static final String ID_OTP = "otp";
     public static final String ID_GMAIL = "gmail";
     public static final String ID_TRANSLATE = "translate";
+    public static final String ID_QURAN = "quran";
 
     public static final String PREFS = "toolbar_prefs";
     public static final String KEY_ITEMS = "toolbar_items_v1";
@@ -36,7 +37,7 @@ public final class ToolbarConfig {
     public static final String KEY_TRANSLATE_TARGET = "translate_target_lang";
 
     public static final List<String> DEFAULT_ORDER = Arrays.asList(
-            ID_SELECT_ALL, ID_COPY, ID_CUT, ID_SELECT_WORD, ID_TRANSLATE, ID_UNDO, ID_PASTE, ID_CLIPBOARD, ID_EMAIL, ID_OTP, ID_GMAIL
+            ID_SELECT_ALL, ID_COPY, ID_CUT, ID_SELECT_WORD, ID_TRANSLATE, ID_UNDO, ID_PASTE, ID_CLIPBOARD, ID_EMAIL, ID_OTP, ID_GMAIL, ID_QURAN
     );
 
     public static final class Item {
@@ -196,6 +197,7 @@ public final class ToolbarConfig {
             case ID_OTP: return context.getString(R.string.toolbar_otp);
             case ID_GMAIL: return context.getString(R.string.toolbar_gmail);
             case ID_TRANSLATE: return context.getString(R.string.toolbar_translate);
+            case ID_QURAN: return context.getString(R.string.toolbar_quran);
             default: return id;
         }
     }
