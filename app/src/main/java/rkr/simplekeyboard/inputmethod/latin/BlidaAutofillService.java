@@ -46,15 +46,43 @@ public class BlidaAutofillService extends AutofillService {
 
             FillResponse.Builder response = new FillResponse.Builder();
 
-            // Try Bitwarden vault matches for login/password contexts.
+            // Try Bitwarden vault matches for login/password/OTP contexts.
             String webDomain = extractWebDomain(structure);
             String pkg = getPackageNameSafe(structure);
             boolean hasPassword = false;
             boolean hasUser = false;
+            boolean hasOtp = false;
             for (Field f : fields) {
                 if (isPasswordField(f)) hasPassword = true;
                 if (isEmailField(f) || isUsernameField(f)) hasUser = true;
+                if (isOtpField(f)) hasOtp = true;
             }
+
+            if (hasOtp) {
+                java.util.List<BitwardenImport.Login> matches = BitwardenVaultStore.findMatches(getApplicationContext(), webDomain, pkg);
+                if (matches != null && !matches.isEmpty()) {
+                    int added = 0;
+                    for (BitwardenImport.Login login : matches) {
+                        if (added >= 8) break;
+                        if (login.totp == null || login.totp.isEmpty()) continue;
+                        String code = makeTotpCode(login.totp);
+                        if (code == null) continue;
+                        Dataset.Builder d = new Dataset.Builder();
+                        boolean anyD = false;
+                        for (Field f : fields) {
+                            if (isOtpField(f)) {
+                                anyD |= fillField(d, f, code, labelForLogin(login));
+                            }
+                        }
+                        if (anyD) { response.addDataset(d.build()); added++; }
+                    }
+                    if (added > 0) {
+                        callback.onSuccess(response.build());
+                        return;
+                    }
+                }
+            }
+
             if (hasPassword || hasUser) {
                 java.util.List<BitwardenImport.Login> matches = BitwardenVaultStore.findMatches(getApplicationContext(), webDomain, pkg);
                 if (matches != null && !matches.isEmpty()) {
@@ -275,6 +303,45 @@ public class BlidaAutofillService extends AutofillService {
                 || hint.contains("username")
                 || variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
                 || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS;
+    }
+
+    private static boolean isOtpField(Field f) {
+        String hint = f.hint == null ? "" : f.hint.toLowerCase(Locale.ROOT);
+        String label = f.label == null ? "" : f.label.toLowerCase(Locale.ROOT);
+        String nh = f.nodeHint == null ? "" : f.nodeHint;
+        String nid = f.nodeId == null ? "" : f.nodeId;
+        int cls = f.inputType & InputType.TYPE_MASK_CLASS;
+        String all = hint + " " + label + " " + nh + " " + nid;
+        if (hint.contains("otp") || hint.contains("one_time_code") || hint.contains("onetimecode") || hint.contains("sms_otp") || hint.contains("2fa")) return true;
+        if (all.contains("otp") || all.contains("one_time") || all.contains("onetime") || all.contains("2fa") || all.contains("verification") || all.contains("verif") || all.contains("authenticator")
+                || all.contains("رمز") || all.contains("كود") || all.contains("التحقق") || all.contains("توثيق")) {
+            return cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_TEXT || cls == 0;
+        }
+        if ((nh.contains("code") || nid.contains("code")) && (cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_TEXT)) return true;
+        return false;
+    }
+
+    private static String makeTotpCode(String totp) {
+        try {
+            if (totp == null) return null;
+            String t = totp.trim();
+            if (t.isEmpty()) return null;
+            // Bitwarden may store raw base32 secret or otpauth:// URI
+            if (t.toLowerCase(Locale.ROOT).startsWith("otpauth://")) {
+                android.net.Uri uri = android.net.Uri.parse(t);
+                String secret = uri.getQueryParameter("secret");
+                if (secret == null || secret.isEmpty()) return null;
+                String digitsStr = uri.getQueryParameter("digits");
+                String periodStr = uri.getQueryParameter("period");
+                int digits = digitsStr == null ? 6 : Integer.parseInt(digitsStr);
+                int period = periodStr == null ? 30 : Integer.parseInt(periodStr);
+                return OtpUtils.generateTotp(secret, System.currentTimeMillis(), period, digits);
+            }
+            // raw secret
+            return OtpUtils.generateTotp(t, System.currentTimeMillis());
+        } catch (Throwable e) {
+            return null;
+        }
     }
 
     private static boolean isPasswordField(Field f) {

@@ -26,11 +26,16 @@ public final class BitwardenImport {
         public final String username;
         public final String password;
         public final String uri;
+        public final String totp;
         public Login(String name, String username, String password, String uri) {
+            this(name, username, password, uri, "");
+        }
+        public Login(String name, String username, String password, String uri, String totp) {
             this.name = name == null ? "" : name;
             this.username = username == null ? "" : username;
             this.password = password == null ? "" : password;
             this.uri = uri == null ? "" : uri;
+            this.totp = totp == null ? "" : totp;
         }
     }
 
@@ -82,19 +87,19 @@ public final class BitwardenImport {
             String name = item.optString("name", "");
             String username = login.optString("username", "");
             String password = login.optString("password", "");
-            if ((username == null || username.isEmpty()) && (password == null || password.isEmpty())) continue;
+            String totp = login.optString("totp", "");
+            if ((username == null || username.isEmpty()) && (password == null || password.isEmpty()) && (totp == null || totp.isEmpty())) continue;
             String uri = "";
             JSONArray uris = login.optJSONArray("uris");
             if (uris != null) {
                 for (int j = 0; j < uris.length(); j++) {
                     JSONObject u = uris.optJSONObject(j);
                     if (u == null) continue;
-                    String m = u.optString("match", null);
                     String v = u.optString("uri", "");
                     if (v != null && !v.isEmpty()) { uri = v; break; }
                 }
             }
-            out.add(new Login(name, username, password, uri));
+            out.add(new Login(name, username, password, uri, totp));
         }
         return out;
     }

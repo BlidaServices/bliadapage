@@ -44,6 +44,7 @@ public final class BitwardenVaultStore {
             o.put("username", l.username);
             o.put("password", l.password);
             o.put("uri", l.uri);
+            o.put("totp", l.totp);
             arr.put(o);
         }
         String enc = encrypt(context, arr.toString());
@@ -65,7 +66,8 @@ public final class BitwardenVaultStore {
                         o.optString("name", ""),
                         o.optString("username", ""),
                         o.optString("password", ""),
-                        o.optString("uri", "")));
+                        o.optString("uri", ""),
+                        o.optString("totp", "")));
             }
             return out;
         } catch (Throwable t) {
