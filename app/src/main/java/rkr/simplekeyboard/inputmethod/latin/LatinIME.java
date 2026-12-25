@@ -2697,7 +2697,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     }
 
     private void showOtpDialog() {
-        final List<OtpStore.Account> accounts = OtpStore.getAccounts(this);
         final List<BitwardenImport.Login> bwTotp = new java.util.ArrayList<>();
         try {
             for (BitwardenImport.Login l : BitwardenVaultStore.getLogins(this)) {
@@ -2711,65 +2710,14 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         root.setPadding(dp(8), dp(4), dp(8), dp(4));
         final AlertDialog[] dlgRef = new AlertDialog[1];
 
-        if (accounts.isEmpty() && bwTotp.isEmpty()) {
+        if (bwTotp.isEmpty()) {
             final android.widget.TextView empty = new android.widget.TextView(themed);
-            empty.setText(R.string.toolbar_otp_empty);
+            empty.setText("لا توجد رموز TOTP. استورد ملف Bitwarden من الإعدادات.");
             empty.setTextColor(fg);
             empty.setGravity(android.view.Gravity.CENTER);
             empty.setPadding(dp(16), dp(20), dp(16), dp(20));
             root.addView(empty, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
         } else {
-            for (final OtpStore.Account a : accounts) {
-                final android.widget.LinearLayout row = new android.widget.LinearLayout(themed);
-                row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-                row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-                row.setMinimumHeight(dp(56));
-                row.setPadding(dp(10), dp(8), dp(10), dp(8));
-                row.setClickable(true);
-
-                final android.widget.ImageView icon = new android.widget.ImageView(themed);
-                icon.setImageResource(OtpIcons.resolve(this, a.name));
-                icon.setBackground(otpIconBadge());
-                icon.setPadding(dp(8), dp(8), dp(8), dp(8));
-                icon.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-                row.addView(icon, new android.widget.LinearLayout.LayoutParams(dp(42), dp(42)));
-
-                final android.widget.TextView name = new android.widget.TextView(themed);
-                name.setText(OtpUtils.displayName(a.name));
-                name.setTextColor(fg);
-                name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
-                name.setSingleLine(true);
-                name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                final android.widget.LinearLayout.LayoutParams nlp = new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                nlp.setMarginStart(dp(14));
-                row.addView(name, nlp);
-
-                row.setOnClickListener(v -> {
-                    final String code = OtpUtils.generateTotp(a.secret, System.currentTimeMillis());
-                    if (code == null) {
-                        Toast.makeText(LatinIME.this, R.string.toolbar_otp_invalid, Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    final InputConnection ic = getCurrentInputConnection();
-                    if (ic != null) {
-                        ic.commitText(code, 1);
-                    }
-                    Toast.makeText(LatinIME.this, "Code copied", Toast.LENGTH_SHORT).show();
-                    if (dlgRef[0] != null) dlgRef[0].dismiss();
-                    if (mToolbar instanceof ToolbarPager) {
-                        ((ToolbarPager) mToolbar).setPage(0, true);
-                    }
-                });
-                root.addView(row, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-            }
-            if (!bwTotp.isEmpty()) {
-                final android.widget.TextView hdr = new android.widget.TextView(themed);
-                hdr.setText("Bitwarden TOTP");
-                hdr.setTextColor(fg);
-                hdr.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
-                hdr.setPadding(dp(10), dp(10), dp(10), dp(4));
-                root.addView(hdr);
-            }
             for (final BitwardenImport.Login l : bwTotp) {
                 final android.widget.LinearLayout row = new android.widget.LinearLayout(themed);
                 row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
@@ -2825,14 +2773,14 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 row.setOnClickListener(v -> {
                     String code = null;
                     try {
-                        String t = l.totp.trim();
+                        final String t = l.totp == null ? "" : l.totp.trim();
                         if (t.toLowerCase(java.util.Locale.ROOT).startsWith("otpauth://")) {
-                            android.net.Uri uri = android.net.Uri.parse(t);
-                            String secret = uri.getQueryParameter("secret");
-                            String digitsStr = uri.getQueryParameter("digits");
-                            String periodStr = uri.getQueryParameter("period");
-                            int digits = digitsStr == null ? 6 : Integer.parseInt(digitsStr);
-                            int period = periodStr == null ? 30 : Integer.parseInt(periodStr);
+                            final android.net.Uri uri = android.net.Uri.parse(t);
+                            final String secret = uri.getQueryParameter("secret");
+                            final String digitsStr = uri.getQueryParameter("digits");
+                            final String periodStr = uri.getQueryParameter("period");
+                            final int digits = digitsStr == null ? 6 : Integer.parseInt(digitsStr);
+                            final int period = periodStr == null ? 30 : Integer.parseInt(periodStr);
                             if (secret != null) code = OtpUtils.generateTotp(secret, System.currentTimeMillis(), period, digits);
                         } else {
                             code = OtpUtils.generateTotp(t, System.currentTimeMillis());
@@ -2843,14 +2791,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                         return;
                     }
                     final InputConnection ic = getCurrentInputConnection();
-                    if (ic != null) {
-                        ic.commitText(code, 1);
-                    }
+                    if (ic != null) ic.commitText(code, 1);
                     Toast.makeText(LatinIME.this, "Code copied", Toast.LENGTH_SHORT).show();
                     if (dlgRef[0] != null) dlgRef[0].dismiss();
-                    if (mToolbar instanceof ToolbarPager) {
-                        ((ToolbarPager) mToolbar).setPage(0, true);
-                    }
+                    if (mToolbar instanceof ToolbarPager) ((ToolbarPager) mToolbar).setPage(0, true);
                 });
                 root.addView(row, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
             }
@@ -2860,7 +2804,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         final android.widget.ScrollView sv = new android.widget.ScrollView(themed);
         sv.setFillViewport(false);
         sv.addView(root, new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-        builder.setTitle(R.string.toolbar_otp_title);
+        builder.setTitle("Bitwarden TOTP");
         builder.setView(sv);
         builder.setNegativeButton(android.R.string.cancel, null);
         dlgRef[0] = showImeDialog(builder);
