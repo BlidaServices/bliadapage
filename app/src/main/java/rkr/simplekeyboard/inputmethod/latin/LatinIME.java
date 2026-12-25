@@ -2719,6 +2719,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     }
                     Toast.makeText(LatinIME.this, "Code copied", Toast.LENGTH_SHORT).show();
                     if (dlgRef[0] != null) dlgRef[0].dismiss();
+                    if (mToolbar instanceof ToolbarPager) {
+                        ((ToolbarPager) mToolbar).setPage(0, true);
+                    }
                 });
                 root.addView(row, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
             }
