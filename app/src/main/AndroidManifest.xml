@@ -27,6 +27,16 @@
         android:supportsRtl="true">
 
         <service
+            android:name=".latin.BlidaAutofillService"
+            android:label="@string/english_ime_name"
+            android:exported="true"
+            android:permission="android.permission.BIND_AUTOFILL_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.autofill.AutofillService" />
+            </intent-filter>
+        </service>
+
+        <service
             android:name=".latin.LatinIME"
             android:label="@string/english_ime_name"
             android:directBootAware="true"
