@@ -2697,6 +2697,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     }
 
     private void showOtpDialog() {
+        final List<OtpStore.Account> accounts = OtpStore.getAccounts(this);
         final List<BitwardenImport.Login> bwTotp = new java.util.ArrayList<>();
         try {
             for (BitwardenImport.Login l : BitwardenVaultStore.getLogins(this)) {
@@ -2710,14 +2711,15 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         root.setPadding(dp(8), dp(4), dp(8), dp(4));
         final AlertDialog[] dlgRef = new AlertDialog[1];
 
-        if (bwTotp.isEmpty()) {
+        if (accounts.isEmpty() && bwTotp.isEmpty()) {
             final android.widget.TextView empty = new android.widget.TextView(themed);
-            empty.setText("لا توجد رموز TOTP. استورد ملف Bitwarden من الإعدادات.");
+            empty.setText(R.string.toolbar_otp_empty);
             empty.setTextColor(fg);
             empty.setGravity(android.view.Gravity.CENTER);
             empty.setPadding(dp(16), dp(20), dp(16), dp(20));
             root.addView(empty, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
         } else {
+            for (final OtpStore.Account a : accounts) {
                 final android.widget.LinearLayout row = new android.widget.LinearLayout(themed);
                 row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
                 row.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -2742,10 +2744,32 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 nlp.setMarginStart(dp(14));
                 row.addView(name, nlp);
 
-                row.setOnClickListener(v -> {});
+                row.setOnClickListener(v -> {
+                    final String code = OtpUtils.generateTotp(a.secret, System.currentTimeMillis());
+                    if (code == null) {
+                        Toast.makeText(LatinIME.this, R.string.toolbar_otp_invalid, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    final InputConnection ic = getCurrentInputConnection();
+                    if (ic != null) {
+                        ic.commitText(code, 1);
+                    }
+                    Toast.makeText(LatinIME.this, "Code copied", Toast.LENGTH_SHORT).show();
+                    if (dlgRef[0] != null) dlgRef[0].dismiss();
+                    if (mToolbar instanceof ToolbarPager) {
+                        ((ToolbarPager) mToolbar).setPage(0, true);
+                    }
+                });
                 root.addView(row, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
             }
-
+            if (!bwTotp.isEmpty()) {
+                final android.widget.TextView hdr = new android.widget.TextView(themed);
+                hdr.setText("Bitwarden TOTP");
+                hdr.setTextColor(fg);
+                hdr.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+                hdr.setPadding(dp(10), dp(10), dp(10), dp(4));
+                root.addView(hdr);
+            }
             for (final BitwardenImport.Login l : bwTotp) {
                 final android.widget.LinearLayout row = new android.widget.LinearLayout(themed);
                 row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
