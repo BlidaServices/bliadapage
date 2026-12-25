@@ -69,10 +69,12 @@ public class BitwardenImportActivity extends Activity {
             java.util.List<rkr.simplekeyboard.inputmethod.latin.BitwardenImport.Login> all = BitwardenVaultStore.getLogins(this);
             int shown = 0;
             for (rkr.simplekeyboard.inputmethod.latin.BitwardenImport.Login l : all) {
-                if (l.totp != null && !l.totp.trim().isEmpty()) totp++;
-                if (shown < 3) {
-                    sample.append("\n- ").append(l.name).append(" | ").append(l.username).append(" | ").append(l.uri);
-                    shown++;
+                if (l.totp != null && !l.totp.trim().isEmpty()) {
+                    totp++;
+                    if (shown < 5) {
+                        sample.append("\n[TOTP] ").append(l.name).append(" | ").append(l.username).append(" | ").append(l.uri);
+                        shown++;
+                    }
                 }
             }
         } catch (Throwable ignored) {}
