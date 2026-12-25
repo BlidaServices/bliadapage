@@ -2069,6 +2069,70 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         root.addView(content, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         return root;
     }
+    private View createQuranDetailPanel(int colBg, int colCard, int colSurface, int colPrimary, int colOn, int colOnVar, int colHighlight, float d) {
+        final android.widget.LinearLayout panel = new android.widget.LinearLayout(this);
+        panel.setOrientation(android.widget.LinearLayout.VERTICAL);
+        panel.setBackgroundColor(colBg);
+        panel.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        panel.setPadding(dp(4), dp(2), dp(4), dp(2));
+
+        final android.widget.LinearLayout bar = new android.widget.LinearLayout(this);
+        bar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        bar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        final android.widget.TextView back = new android.widget.TextView(this);
+        back.setText("← رجوع");
+        back.setTextColor(colPrimary);
+        back.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+        back.setPadding(dp(8), dp(8), dp(8), dp(8));
+        back.setClickable(true);
+        back.setOnClickListener(v -> hideQuranDetail());
+        bar.addView(back, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        final android.widget.TextView pasteBtn = new android.widget.TextView(this);
+        pasteBtn.setText("لصق");
+        pasteBtn.setTextColor(colPrimary);
+        pasteBtn.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        pasteBtn.setPadding(dp(10), dp(8), dp(10), dp(8));
+        pasteBtn.setClickable(true);
+        pasteBtn.setTag("quran_paste");
+        bar.addView(pasteBtn, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final android.widget.TextView copyBtn = new android.widget.TextView(this);
+        copyBtn.setText("نسخ");
+        copyBtn.setTextColor(colOnVar);
+        copyBtn.setPadding(dp(10), dp(8), dp(10), dp(8));
+        copyBtn.setClickable(true);
+        copyBtn.setTag("quran_copy");
+        bar.addView(copyBtn, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        panel.addView(bar, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        final android.widget.LinearLayout body = new android.widget.LinearLayout(this);
+        body.setOrientation(android.widget.LinearLayout.VERTICAL);
+        body.setBackground(roundedBg(colCard, 14, d));
+        body.setPadding(dp(14), dp(12), dp(14), dp(12));
+        body.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        final android.widget.TextView ref = new android.widget.TextView(this);
+        ref.setTag("quran_ref");
+        ref.setTextColor(colPrimary);
+        ref.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+        ref.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        body.addView(ref, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        final android.widget.TextView ayah = new android.widget.TextView(this);
+        ayah.setTag("quran_ayah");
+        ayah.setTextColor(colOn);
+        ayah.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18);
+        ayah.setLineSpacing(0, 1.35f);
+        ayah.setPadding(0, dp(8), 0, 0);
+        ayah.setTextIsSelectable(true);
+        body.addView(ayah, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        sv.addView(body, new android.widget.ScrollView.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        panel.addView(sv, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        return panel;
+    }
+
+
     private void hideQuranDetail() {
         if (mQuranDetailPanel != null) mQuranDetailPanel.setVisibility(View.GONE);
         if (mQuranResultsScroll != null) mQuranResultsScroll.setVisibility(View.VISIBLE);
