@@ -240,22 +240,30 @@ public class BlidaAutofillService extends AutofillService {
         return null;
     }
 
-    private RemoteViews newPresentation(String label, String value) {
+    private RemoteViews newPresentation(String display) {
         RemoteViews rv = new RemoteViews(getPackageName(), R.layout.autofill_dataset_item);
-        rv.setTextViewText(R.id.autofill_text, value);
+        rv.setTextViewText(R.id.autofill_text, display == null ? "" : display);
         return rv;
     }
 
     private boolean fillField(Dataset.Builder dataset, Field f, String value) {
         if (value == null) return false;
-        RemoteViews rv = newPresentation(f.label, preview(value));
+        String display = isPasswordField(f) ? "••••••••" : preview(value);
+        RemoteViews rv = newPresentation(display);
         dataset.setValue(f.id, AutofillValue.forText(value), rv);
         return true;
     }
 
     private boolean fillField(Dataset.Builder dataset, Field f, String value, String displayLabel) {
         if (value == null) return false;
-        RemoteViews rv = newPresentation(displayLabel, preview(value));
+        String display;
+        if (isPasswordField(f)) {
+            display = (displayLabel == null || displayLabel.isEmpty() ? "Account" : displayLabel) + "  ••••••";
+        } else {
+            // show username/email value (useful) but keep label context
+            display = preview(value);
+        }
+        RemoteViews rv = newPresentation(display);
         dataset.setValue(f.id, AutofillValue.forText(value), rv);
         return true;
     }
