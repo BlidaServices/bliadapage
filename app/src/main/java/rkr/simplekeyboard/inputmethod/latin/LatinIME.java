@@ -1269,6 +1269,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
         mLastDdgAlias = email;
         ToolbarConfig.setLastDdgAlias(this, email);
+        GmailStore.setAlias(this, email);
         Toast.makeText(this, R.string.toolbar_ddg_generated, Toast.LENGTH_SHORT).show();
         updateToolbarState();
     }

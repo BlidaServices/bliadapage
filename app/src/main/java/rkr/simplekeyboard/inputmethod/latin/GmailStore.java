@@ -52,6 +52,10 @@ public final class GmailStore {
         return prefs(context).getString(KEY_ALIAS, "").trim();
     }
 
+    public static void setAlias(final Context context, final String alias) {
+        prefs(context).edit().putString(KEY_ALIAS, safe(alias)).apply();
+    }
+
     public static String getPassword(final Context context) {
         final String enc = prefs(context).getString(KEY_PASSWORD_ENC, null);
         if (enc == null || enc.isEmpty()) return "";
