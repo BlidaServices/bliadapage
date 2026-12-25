@@ -45,7 +45,36 @@ public class BlidaAutofillService extends AutofillService {
             if (fields.isEmpty()) { callback.onSuccess(null); return; }
 
             FillResponse.Builder response = new FillResponse.Builder();
-            // For email fields, offer 3 options. For others, one generated dataset.
+
+            // OTP fields: offer one dataset per stored account.
+            boolean hasOtp = false;
+            for (Field f : fields) { if (isOtpField(f)) { hasOtp = true; break; } }
+            if (hasOtp) {
+                java.util.List<OtpStore.Account> accounts = OtpStore.getAccounts(getApplicationContext());
+                for (OtpStore.Account a : accounts) {
+                    final String code = OtpUtils.generateTotp(a.secret, System.currentTimeMillis());
+                    if (code == null) continue;
+                    Dataset.Builder d = new Dataset.Builder();
+                    boolean anyD = false;
+                    for (Field f : fields) {
+                        if (isOtpField(f)) {
+                            anyD |= fillField(d, f, code, OtpUtils.displayName(a.name));
+                        } else if (isPasswordField(f)) {
+                            // don't fill passwords in OTP screens
+                        } else {
+                            // leave other fields alone
+                        }
+                    }
+                    if (anyD) response.addDataset(d.build());
+                }
+                if (!accounts.isEmpty()) {
+                    callback.onSuccess(response.build());
+                    return;
+                }
+                // no accounts: fall through to normal behavior
+            }
+
+            // For email fields, offer one fresh email.
             boolean hasEmail = false;
             for (Field f : fields) { if (isEmailField(f)) { hasEmail = true; break; } }
 
@@ -205,6 +234,29 @@ public class BlidaAutofillService extends AutofillService {
         RemoteViews rv = newPresentation(f.label, preview(value));
         dataset.setValue(f.id, AutofillValue.forText(value), rv);
         return true;
+    }
+
+    private boolean fillField(Dataset.Builder dataset, Field f, String value, String displayLabel) {
+        if (value == null) return false;
+        RemoteViews rv = newPresentation(displayLabel, value);
+        dataset.setValue(f.id, AutofillValue.forText(value), rv);
+        return true;
+    }
+
+    private static boolean isOtpField(Field f) {
+        String hint = f.hint == null ? "" : f.hint.toLowerCase(Locale.ROOT);
+        String label = f.label == null ? "" : f.label.toLowerCase(Locale.ROOT);
+        int cls = f.inputType & InputType.TYPE_MASK_CLASS;
+        // autofill hint values
+        if (hint.contains("otp") || hint.contains("one_time_code") || hint.contains("onetimecode") || hint.contains("sms_otp") || hint.contains("2fa") || hint.contains("verification")) return true;
+        // label/hint text
+        if (label.contains("otp") || label.contains("code") || label.contains("verification") || label.contains("رمز") || label.contains("كود") || label.contains("التحقق") || label.contains("توثيق")) {
+            return cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_TEXT;
+        }
+        if (hint.contains("code") || hint.contains("رمز") || hint.contains("كود") || hint.contains("التحقق") || hint.contains("توثيق")) {
+            return cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_TEXT;
+        }
+        return false;
     }
 
     private static boolean isEmailField(Field f) {
