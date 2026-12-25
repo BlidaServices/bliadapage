@@ -105,8 +105,8 @@ public final class BitwardenVaultStore {
     private static boolean matches(String uri, String name, String hint, String pkg, String pkgShort) {
         if (uri.isEmpty() && name.isEmpty()) return false;
         // hint can be a domain/web domain
-        if (!h.isEmpty()) {
-            String hh = h.replace("https://","").replace("http://","").replace("www.","");
+        if (hint != null && !hint.isEmpty()) {
+            String hh = hint.toLowerCase(Locale.ROOT).replace("https://","").replace("http://","").replace("www.","");
             if (hh.contains("/")) hh = hh.substring(0, hh.indexOf('/'));
             if (!hh.isEmpty()) {
                 if (uri.contains(hh) || name.contains(hh)) return true;

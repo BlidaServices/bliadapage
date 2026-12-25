@@ -253,6 +253,13 @@ public class BlidaAutofillService extends AutofillService {
         return true;
     }
 
+    private boolean fillField(Dataset.Builder dataset, Field f, String value, String displayLabel) {
+        if (value == null) return false;
+        RemoteViews rv = newPresentation(displayLabel, preview(value));
+        dataset.setValue(f.id, AutofillValue.forText(value), rv);
+        return true;
+    }
+
 
     private static boolean isEmailField(Field f) {
         String hint = f.hint == null ? "" : f.hint;
