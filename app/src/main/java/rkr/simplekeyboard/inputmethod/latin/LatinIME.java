@@ -4198,10 +4198,28 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         final int cls = ei.inputType & android.text.InputType.TYPE_MASK_CLASS;
         final String hint = (ei.hintText == null ? "" : ei.hintText.toString().toLowerCase(java.util.Locale.ROOT));
         final String label = (ei.label == null ? "" : ei.label.toString().toLowerCase(java.util.Locale.ROOT));
-        if (hint.contains("otp") || hint.contains("code") || hint.contains("رمز") || hint.contains("التحقق") || label.contains("otp") || label.contains("code")) {
+        final String pkg = (ei.packageName == null ? "" : ei.packageName.toLowerCase(java.util.Locale.ROOT));
+
+        // Autofill hints (sms OTP)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            final String[] hints = ei.autofillHints;
+            if (hints != null) {
+                for (final String h : hints) {
+                    if (h == null) continue;
+                    final String hl = h.toLowerCase(java.util.Locale.ROOT);
+                    if (hl.contains("otp") || hl.contains("one_time_code") || hl.contains("onetimecode") || hl.contains("sms_otp")) return true;
+                }
+            }
+        }
+
+        if (hint.contains("otp") || hint.contains("code") || hint.contains("رمز") || hint.contains("كود") || hint.contains("التحقق") || hint.contains("توثيق") || hint.contains("verification") || hint.contains("2fa")
+                || label.contains("otp") || label.contains("code") || label.contains("رمز") || label.contains("كود") || label.contains("verification")) {
             if (cls == android.text.InputType.TYPE_CLASS_NUMBER || cls == android.text.InputType.TYPE_CLASS_TEXT) return true;
         }
-        // autofill hints checked via hint/label/inputType above
+        // Some apps mark OTP as numberPassword/number with no hint
+        if (cls == android.text.InputType.TYPE_CLASS_NUMBER && (var == android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD || var == android.text.InputType.TYPE_NUMBER_VARIATION_NORMAL)) {
+            // avoid triggering on generic numeric fields; only when hint/label empty but field is short-code-like? skip.
+        }
         return false;
     }
 
