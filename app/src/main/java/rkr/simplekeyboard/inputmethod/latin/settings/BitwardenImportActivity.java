@@ -64,13 +64,19 @@ public class BitwardenImportActivity extends Activity {
     private void refreshStatus() {
         int count = BitwardenVaultStore.getCount(this);
         int totp = 0;
+        StringBuilder sample = new StringBuilder();
         try {
             java.util.List<rkr.simplekeyboard.inputmethod.latin.BitwardenImport.Login> all = BitwardenVaultStore.getLogins(this);
+            int shown = 0;
             for (rkr.simplekeyboard.inputmethod.latin.BitwardenImport.Login l : all) {
                 if (l.totp != null && !l.totp.trim().isEmpty()) totp++;
+                if (shown < 3) {
+                    sample.append("\n- ").append(l.name).append(" | ").append(l.username).append(" | ").append(l.uri);
+                    shown++;
+                }
             }
         } catch (Throwable ignored) {}
-        mStatus.setText(count > 0 ? ("Imported logins: " + count + "\nWith TOTP: " + totp + "\nStored encrypted locally.") : "No vault imported.");
+        mStatus.setText(count > 0 ? ("Imported logins: " + count + "\nWith TOTP: " + totp + "\nStored encrypted locally." + sample.toString()) : "No vault imported.");
     }
 
     private void pickFile() {
