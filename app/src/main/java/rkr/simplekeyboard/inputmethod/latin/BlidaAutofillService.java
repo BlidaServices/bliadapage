@@ -286,9 +286,14 @@ public class BlidaAutofillService extends AutofillService {
         String display;
         if (isPasswordField(f)) {
             display = (displayLabel == null || displayLabel.isEmpty() ? "Account" : displayLabel) + "  ••••••";
+        } else if (isOtpField(f)) {
+            String label = (displayLabel == null || displayLabel.isEmpty()) ? "Account" : displayLabel;
+            display = label + " : " + preview(value);
         } else {
             // show username/email value (useful) but keep label context
-            display = preview(value);
+            display = (displayLabel != null && !displayLabel.isEmpty())
+                    ? (displayLabel + " : " + preview(value))
+                    : preview(value);
         }
         RemoteViews rv = newPresentation(display);
         dataset.setValue(f.id, AutofillValue.forText(value), rv);
