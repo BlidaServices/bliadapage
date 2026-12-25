@@ -17,6 +17,8 @@ import android.view.autofill.AutofillId;
 import android.view.autofill.AutofillValue;
 import android.widget.RemoteViews;
 
+import rkr.simplekeyboard.inputmethod.R;
+
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
