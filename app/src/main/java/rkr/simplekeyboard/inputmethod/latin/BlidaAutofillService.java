@@ -290,10 +290,8 @@ public class BlidaAutofillService extends AutofillService {
             String label = (displayLabel == null || displayLabel.isEmpty()) ? "Account" : displayLabel;
             display = label + " : " + preview(value);
         } else {
-            // show username/email value (useful) but keep label context
-            display = (displayLabel != null && !displayLabel.isEmpty())
-                    ? (displayLabel + " : " + preview(value))
-                    : preview(value);
+            // show value directly (email/username is self-explanatory)
+            display = preview(value);
         }
         RemoteViews rv = newPresentation(display);
         dataset.setValue(f.id, AutofillValue.forText(value), rv);
