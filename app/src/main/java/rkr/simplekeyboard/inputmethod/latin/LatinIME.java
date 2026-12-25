@@ -4192,39 +4192,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         return false;
     }
 
-    private boolean isOtpField(final android.view.inputmethod.EditorInfo ei) {
-        if (ei == null) return false;
-        final int var = ei.inputType & android.text.InputType.TYPE_MASK_VARIATION;
-        final int cls = ei.inputType & android.text.InputType.TYPE_MASK_CLASS;
-        final String hint = (ei.hintText == null ? "" : ei.hintText.toString().toLowerCase(java.util.Locale.ROOT));
-        final String label = (ei.label == null ? "" : ei.label.toString().toLowerCase(java.util.Locale.ROOT));
-        final String pkg = (ei.packageName == null ? "" : ei.packageName.toLowerCase(java.util.Locale.ROOT));
-
-        // Autofill hints (sms OTP)
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            try {
-                final Object hobj = android.view.inputmethod.EditorInfo.class.getField("autofillHints").get(ei);
-                if (hobj instanceof String[]) {
-                    for (final String h : (String[]) hobj) {
-                        if (h == null) continue;
-                        final String hl = h.toLowerCase(java.util.Locale.ROOT);
-                        if (hl.contains("otp") || hl.contains("one_time_code") || hl.contains("onetimecode") || hl.contains("sms_otp")) return true;
-                    }
-                }
-            } catch (Throwable ignored) {}
-        }
-
-        if (hint.contains("otp") || hint.contains("code") || hint.contains("رمز") || hint.contains("كود") || hint.contains("التحقق") || hint.contains("توثيق") || hint.contains("verification") || hint.contains("2fa")
-                || label.contains("otp") || label.contains("code") || label.contains("رمز") || label.contains("كود") || label.contains("verification")) {
-            if (cls == android.text.InputType.TYPE_CLASS_NUMBER || cls == android.text.InputType.TYPE_CLASS_TEXT) return true;
-        }
-        // Some apps mark OTP as numberPassword/number with no hint
-        if (cls == android.text.InputType.TYPE_CLASS_NUMBER && (var == android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD || var == android.text.InputType.TYPE_NUMBER_VARIATION_NORMAL)) {
-            // avoid triggering on generic numeric fields; only when hint/label empty but field is short-code-like? skip.
-        }
-        return false;
-    }
-
     private void setAutofillInlineStripVisible(final boolean visible) {
         if (mAutofillInlineStrip == null) return;
         final int v = visible ? View.VISIBLE : View.GONE;
@@ -4237,51 +4204,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         if (mAutofillInlineStrip == null) return;
         try {
             mAutofillInlineStrip.removeAllViews();
-            if (isOtpField(ei)) {
-                final java.util.List<OtpStore.Account> accounts = OtpStore.getAccounts(this);
-                setAutofillInlineStripVisible(true);
-                final android.widget.TextView title = new android.widget.TextView(this);
-                title.setText("OTP: ");
-                title.setTextColor(isDarkThemeActive() ? 0xFFE3E8DE : 0xFF182018);
-                title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-                mAutofillInlineStrip.addView(title);
-
-                if (accounts.isEmpty()) {
-                    final android.widget.TextView add = new android.widget.TextView(this);
-                    add.setText("لا توجد حسابات — اضغط للإضافة");
-                    add.setTextColor(isDarkThemeActive() ? 0xFFE3E8DE : 0xFF182018);
-                    add.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-                    add.setPadding(dp(10), dp(6), dp(10), dp(6));
-                    add.setBackground(roundedBg(isDarkThemeActive() ? 0xFF3A4337 : 0xFFDDE7D8, 16, getResources().getDisplayMetrics().density));
-                    add.setClickable(true);
-                    add.setOnClickListener(v -> showOtpDialog());
-                    mAutofillInlineStrip.addView(add);
-                    return;
-                }
-
-                for (final OtpStore.Account a : accounts) {
-                    final android.widget.TextView chip = new android.widget.TextView(this);
-                    chip.setText(OtpUtils.displayName(a.name));
-                    chip.setTextColor(isDarkThemeActive() ? 0xFFE3E8DE : 0xFF182018);
-                    chip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-                    chip.setPadding(dp(10), dp(6), dp(10), dp(6));
-                    chip.setBackground(roundedBg(isDarkThemeActive() ? 0xFF3A4337 : 0xFFDDE7D8, 16, getResources().getDisplayMetrics().density));
-                    final android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-                    lp.setMarginEnd(dp(6));
-                    chip.setLayoutParams(lp);
-                    chip.setClickable(true);
-                    chip.setOnClickListener(v -> {
-                        final String code = OtpUtils.generateTotp(a.secret, System.currentTimeMillis());
-                        if (code == null) { Toast.makeText(LatinIME.this, R.string.toolbar_otp_invalid, Toast.LENGTH_SHORT).show(); return; }
-                        final android.view.inputmethod.InputConnection ic = getCurrentInputConnection();
-                        if (ic != null) ic.commitText(code, 1);
-                        Toast.makeText(LatinIME.this, "Code pasted", Toast.LENGTH_SHORT).show();
-                        if (mToolbar instanceof ToolbarPager) ((ToolbarPager) mToolbar).setPage(0, true);
-                    });
-                    mAutofillInlineStrip.addView(chip);
-                }
-                return;
-            }
             setAutofillInlineStripVisible(false);
         } catch (Throwable t) {
             Log.w(TAG, "smart field actions failed", t);
@@ -4328,10 +4250,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return false;
         if (mAutofillInlineStrip == null) return false;
         try {
-            final android.view.inputmethod.EditorInfo ei = getCurrentInputEditorInfo();
-            if (isOtpField(ei)) {
-                return true; // keep smart field actions
-            }
             mAutofillInlineStrip.removeAllViews();
             final java.util.List<android.view.inputmethod.InlineSuggestion> list = response == null ? null : response.getInlineSuggestions();
             if (list == null || list.isEmpty()) {
