@@ -414,7 +414,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private void setupToolbar(final View view) {
         try {
             mAutofillInlineStrip = view.findViewById(R.id.autofill_inline_strip);
-            if (mAutofillInlineStrip != null) mAutofillInlineStrip.setVisibility(View.GONE);
+            if (mAutofillInlineStrip != null) setAutofillInlineStripVisible(false);
             final View toolbar = view.findViewById(R.id.keyboard_toolbar);
             if (toolbar == null) {
                 return;
@@ -3037,7 +3037,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     void onFinishInputViewInternal(final boolean finishingInput) {
         if (mAutofillInlineStrip != null) {
             mAutofillInlineStrip.removeAllViews();
-            mAutofillInlineStrip.setVisibility(View.GONE);
+            setAutofillInlineStripVisible(false);
         }
         super.onFinishInputView(finishingInput);
     }
@@ -4205,6 +4205,14 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         return false;
     }
 
+    private void setAutofillInlineStripVisible(final boolean visible) {
+        if (mAutofillInlineStrip == null) return;
+        final int v = visible ? View.VISIBLE : View.GONE;
+        mAutofillInlineStrip.setVisibility(v);
+        final android.view.ViewParent p = mAutofillInlineStrip.getParent();
+        if (p instanceof View) ((View) p).setVisibility(v);
+    }
+
     private void updateSmartFieldActions(final android.view.inputmethod.EditorInfo ei) {
         if (mAutofillInlineStrip == null) return;
         try {
@@ -4212,15 +4220,13 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             if (isOtpField(ei)) {
                 final java.util.List<OtpStore.Account> accounts = OtpStore.getAccounts(this);
                 if (!accounts.isEmpty()) {
-                    mAutofillInlineStrip.setVisibility(View.VISIBLE);
+                    setAutofillInlineStripVisible(true);
                     final android.widget.TextView title = new android.widget.TextView(this);
                     title.setText("OTP: ");
                     title.setTextColor(isDarkThemeActive() ? 0xFFE3E8DE : 0xFF182018);
                     title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
                     mAutofillInlineStrip.addView(title);
-                    int shown = 0;
                     for (final OtpStore.Account a : accounts) {
-                        if (shown >= 4) break;
                         final android.widget.TextView chip = new android.widget.TextView(this);
                         chip.setText(OtpUtils.displayName(a.name));
                         chip.setTextColor(isDarkThemeActive() ? 0xFFE3E8DE : 0xFF182018);
@@ -4240,12 +4246,11 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                             if (mToolbar instanceof ToolbarPager) ((ToolbarPager) mToolbar).setPage(0, true);
                         });
                         mAutofillInlineStrip.addView(chip);
-                        shown++;
                     }
                     return;
                 }
             }
-            mAutofillInlineStrip.setVisibility(View.GONE);
+            setAutofillInlineStripVisible(false);
         } catch (Throwable t) {
             Log.w(TAG, "smart field actions failed", t);
         }
@@ -4298,10 +4303,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             mAutofillInlineStrip.removeAllViews();
             final java.util.List<android.view.inputmethod.InlineSuggestion> list = response == null ? null : response.getInlineSuggestions();
             if (list == null || list.isEmpty()) {
-                mAutofillInlineStrip.setVisibility(View.GONE);
+                setAutofillInlineStripVisible(false);
                 return true;
             }
-            mAutofillInlineStrip.setVisibility(View.VISIBLE);
+            setAutofillInlineStripVisible(true);
             final android.util.Size size = new android.util.Size(dp(160), dp(40));
             final java.util.concurrent.Executor executor = command -> mHandler.post(command);
             for (final android.view.inputmethod.InlineSuggestion suggestion : list) {
@@ -4322,7 +4327,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             return true;
         } catch (Throwable t) {
             Log.w(TAG, "Inline autofill response failed", t);
-            try { mAutofillInlineStrip.removeAllViews(); mAutofillInlineStrip.setVisibility(View.GONE); } catch (Throwable ignored) {}
+            try { mAutofillInlineStrip.removeAllViews(); setAutofillInlineStripVisible(false); } catch (Throwable ignored) {}
             return false;
         }
     }
