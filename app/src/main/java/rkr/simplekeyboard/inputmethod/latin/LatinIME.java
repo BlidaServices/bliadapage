@@ -894,6 +894,15 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         setToolbarButtonState(R.id.toolbar_history, true, foreground);
         setToolbarButtonState(R.id.toolbar_otp, true, foreground);
         setToolbarButtonState(R.id.toolbar_gmail, true, foreground);
+        final View quranBtn = mToolbar != null ? mToolbar.findViewById(R.id.toolbar_quran) : null;
+        if (quranBtn != null) {
+            quranBtn.setEnabled(true);
+            quranBtn.setClickable(true);
+            quranBtn.setAlpha(mQuranModeEnabled ? 1.0f : 0.35f);
+            if (quranBtn instanceof android.widget.ImageButton) {
+                ((android.widget.ImageButton) quranBtn).setColorFilter(mQuranModeEnabled ? 0xFF4CAF50 : foreground);
+            }
+        }
         setToolbarButtonState(R.id.toolbar_translate, hasText, foreground);
         final View trBtnState = mToolbar.findViewById(R.id.toolbar_translate);
         if (trBtnState instanceof ImageButton) {
@@ -1884,153 +1893,156 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     }
 
 
-    // ===== Quran search (popup like OTP) =====
-    private android.app.AlertDialog mQuranDialog;
+    // ===== Quran suggestions mode =====
+    private boolean mQuranModeEnabled = false;
+    private android.app.Dialog mQuranSuggestDialog;
+    private android.widget.LinearLayout mQuranResultsList;
+    private android.widget.TextView mQuranCountView;
+    private String mQuranQuery = "";
     private final Runnable mQuranSearchRunnable = new Runnable() {
         @Override public void run() { performQuranSearch(); }
     };
-    private String mQuranQuery = "";
-    private android.widget.LinearLayout mQuranResultsList;
-    private android.widget.TextView mQuranCountView;
-    private android.widget.EditText mQuranInput;
     private final java.util.concurrent.atomic.AtomicInteger mQuranReqSeq = new java.util.concurrent.atomic.AtomicInteger(0);
 
-    private void toggleQuranPanel() { showQuranPanel(); }
-
-    private void showQuranPanel() {
-        try {
-            if (mQuranDialog != null && mQuranDialog.isShowing()) { mQuranDialog.dismiss(); mQuranDialog = null; }
-            mQuranQuery = "";
-            final android.view.ContextThemeWrapper themed = new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
-            final int fg = themeTextColor(themed);
-            final android.widget.LinearLayout root = new android.widget.LinearLayout(themed);
-            root.setOrientation(android.widget.LinearLayout.VERTICAL);
-            root.setPadding(dp(12), dp(8), dp(12), dp(4));
-            root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-
-            mQuranInput = new android.widget.EditText(themed);
-            mQuranInput.setHint("ابحث عن آية...");
-            mQuranInput.setTextColor(fg);
-            mQuranInput.setSingleLine(true);
-            mQuranInput.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-            root.addView(mQuranInput, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-
-            mQuranCountView = new android.widget.TextView(themed);
-            mQuranCountView.setTextColor(fg);
-            mQuranCountView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-            mQuranCountView.setPadding(dp(2), dp(4), dp(2), dp(6));
-            root.addView(mQuranCountView, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-
-            final android.widget.ScrollView sv = new android.widget.ScrollView(themed);
-            sv.setFillViewport(false);
-            mQuranResultsList = new android.widget.LinearLayout(themed);
-            mQuranResultsList.setOrientation(android.widget.LinearLayout.VERTICAL);
-            mQuranResultsList.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-            sv.addView(mQuranResultsList, new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-            final android.widget.LinearLayout.LayoutParams svlp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(320));
-            root.addView(sv, svlp);
-
-            mQuranInput.addTextChangedListener(new android.text.TextWatcher() {
-                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-                @Override public void afterTextChanged(android.text.Editable s) {
-                    mQuranQuery = s == null ? "" : s.toString().trim();
-                    mHandler.removeCallbacks(mQuranSearchRunnable);
-                    mHandler.postDelayed(mQuranSearchRunnable, 350);
-                }
-            });
-
-            final android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(themed);
-            builder.setTitle(R.string.toolbar_quran);
-            builder.setView(root);
-            builder.setNegativeButton(android.R.string.cancel, null);
-            mQuranDialog = showImeDialog(builder);
-        } catch (Throwable t) { Log.w(TAG, "showQuranPanel failed", t); }
+    private void toggleQuranPanel() {
+        mQuranModeEnabled = !mQuranModeEnabled;
+        updateToolbarState();
+        if (!mQuranModeEnabled) {
+            hideQuranSuggestions();
+            Toast.makeText(this, "وضع القرآن: إيقاف", Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(this, "وضع القرآن: اكتب للبحث عن آية", Toast.LENGTH_SHORT).show();
+            triggerQuranSuggestFromInput();
+        }
     }
 
-    private void hideQuranPanel() {
-        try { if (mQuranDialog != null && mQuranDialog.isShowing()) mQuranDialog.dismiss(); } catch (Throwable ignored) {}
-        mQuranDialog = null;
+    private boolean isQuranModeEnabled() { return mQuranModeEnabled; }
+
+    private void hideQuranSuggestions() {
+        mHandler.removeCallbacks(mQuranSearchRunnable);
+        try { if (mQuranSuggestDialog != null && mQuranSuggestDialog.isShowing()) mQuranSuggestDialog.dismiss(); } catch (Throwable ignored) {}
+        mQuranSuggestDialog = null;
+    }
+
+    private void triggerQuranSuggestFromInput() {
+        if (!mQuranModeEnabled) return;
+        final String q = getQuranQueryFromInput();
+        mQuranQuery = q;
+        mHandler.removeCallbacks(mQuranSearchRunnable);
+        if (q == null || q.trim().length() < 2) {
+            hideQuranSuggestions();
+            return;
+        }
+        mHandler.postDelayed(mQuranSearchRunnable, 250);
+    }
+
+    private String getQuranQueryFromInput() {
+        try {
+            final InputConnection ic = getCurrentInputConnection();
+            if (ic == null) return "";
+            final CharSequence before = ic.getTextBeforeCursor(120, 0);
+            if (before == null) return "";
+            String s = before.toString();
+            // use text after last newline for query
+            int nl = s.lastIndexOf('\n');
+            if (nl >= 0) s = s.substring(nl + 1);
+            return s.trim();
+        } catch (Throwable t) { return ""; }
+    }
+
+    private void ensureQuranSuggestDialog() {
+        if (mQuranSuggestDialog != null && mQuranSuggestDialog.isShowing() && mQuranResultsList != null) return;
+        final android.view.ContextThemeWrapper themed = new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
+        final int fg = themeTextColor(themed);
+        final android.widget.LinearLayout root = new android.widget.LinearLayout(themed);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+        root.setPadding(dp(10), dp(6), dp(10), dp(6));
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        mQuranCountView = new android.widget.TextView(themed);
+        mQuranCountView.setTextColor(fg);
+        mQuranCountView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+        root.addView(mQuranCountView, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        final android.widget.ScrollView sv = new android.widget.ScrollView(themed);
+        mQuranResultsList = new android.widget.LinearLayout(themed);
+        mQuranResultsList.setOrientation(android.widget.LinearLayout.VERTICAL);
+        mQuranResultsList.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        sv.addView(mQuranResultsList, new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(sv, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(220)));
+
+        final android.app.Dialog dialog = new android.app.Dialog(themed);
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        dialog.setContentView(root);
+        final android.view.Window window = dialog.getWindow();
+        if (window != null) {
+            window.setType(android.view.WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG);
+            final IBinder token = mInputView != null ? mInputView.getWindowToken() : (mKeyboardSwitcher.getMainKeyboardView() != null ? mKeyboardSwitcher.getMainKeyboardView().getWindowToken() : null);
+            if (token != null) window.getAttributes().token = token;
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL);
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            window.setDimAmount(0f);
+            window.setGravity(android.view.Gravity.BOTTOM);
+            final android.view.WindowManager.LayoutParams lp = window.getAttributes();
+            final View kv = (mKeyboardSwitcher != null) ? mKeyboardSwitcher.getMainKeyboardView() : null;
+            final int kbHeight = (kv != null && kv.getHeight() > 0) ? kv.getHeight() : dp(260);
+            final int toolbarHeight = (mToolbar != null && mToolbar.getVisibility() == View.VISIBLE && mToolbar.getHeight() > 0) ? mToolbar.getHeight() : 0;
+            lp.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
+            lp.height = dp(260);
+            lp.y = -(kbHeight + toolbarHeight);
+            window.setAttributes(lp);
+        }
+        dialog.setCanceledOnTouchOutside(false);
+        dialog.show();
+        mQuranSuggestDialog = dialog;
     }
 
     private void performQuranSearch() {
         final String q = mQuranQuery == null ? "" : mQuranQuery.trim();
-        if (mQuranResultsList == null || mQuranCountView == null) return;
-        if (q.isEmpty()) {
-            mQuranCountView.setText("");
-            mQuranResultsList.removeAllViews();
-            return;
-        }
+        if (!mQuranModeEnabled || q.length() < 2) { hideQuranSuggestions(); return; }
         final int seq = mQuranReqSeq.incrementAndGet();
-        mQuranCountView.setText("جارٍ البحث...");
-        mQuranResultsList.removeAllViews();
         new Thread(new Runnable() {
             @Override public void run() {
                 String err = null;
-                final java.util.ArrayList<String[]> rows = new java.util.ArrayList<>(); // [ref, text]
+                final java.util.ArrayList<String[]> rows = new java.util.ArrayList<>();
                 int count = 0;
                 try {
-                    // direct ref like 2:255
-                    final String digits = q.replace('٠','0').replace('١','1').replace('٢','2').replace('٣','3').replace('٤','4').replace('٥','5').replace('٦','6').replace('٧','7').replace('٨','8').replace('٩','9')
-                            .replace('۰','0').replace('۱','1').replace('۲','2').replace('۳','3').replace('۴','4').replace('۵','5').replace('۶','6').replace('۷','7').replace('۸','8').replace('۹','9');
-                    java.util.regex.Matcher refM = java.util.regex.Pattern.compile("^([0-9]{1,3})\\s*[:/\\-]\\s*([0-9]{1,3})$").matcher(digits.trim());
-                    if (refM.matches()) {
-                        final String surah = refM.group(1); final String ayah = refM.group(2);
-                        final String json = httpGetJson("https://api.alquran.cloud/v1/ayah/" + surah + ":" + ayah + "/quran-uthmani");
-                        final org.json.JSONObject root = new org.json.JSONObject(json);
-                        final org.json.JSONObject data = root.optJSONObject("data");
-                        if (data != null) {
-                            final String text = data.optString("text", "");
-                            final org.json.JSONObject sObj = data.optJSONObject("surah");
-                            final String sName = sObj != null ? sObj.optString("name", "سورة " + surah) : ("سورة " + surah);
-                            final String nInSurah = String.valueOf(data.optInt("numberInSurah", Integer.parseInt(ayah)));
-                            rows.add(new String[]{sName + " : " + nInSurah, text});
-                            count = 1;
-                        } else {
-                            err = "لم يتم العثور على الآية";
+                    final String encoded = java.net.URLEncoder.encode(q, "UTF-8");
+                    final String json = httpGetJson("https://api.alquran.cloud/v1/search/" + encoded + "/all/quran-uthmani");
+                    final org.json.JSONObject root = new org.json.JSONObject(json);
+                    final org.json.JSONObject data = root.optJSONObject("data");
+                    if (data != null) {
+                        count = data.optInt("count", 0);
+                        final org.json.JSONArray matches = data.optJSONArray("matches");
+                        if (matches != null) {
+                            for (int i = 0; i < matches.length() && i < 20; i++) {
+                                final org.json.JSONObject m = matches.optJSONObject(i);
+                                if (m == null) continue;
+                                final String text = m.optString("text", "");
+                                final org.json.JSONObject sObj = m.optJSONObject("surah");
+                                final String sName = sObj != null ? sObj.optString("name", "") : "";
+                                final int nInSurah = m.optInt("numberInSurah", 0);
+                                rows.add(new String[]{sName + " : " + nInSurah, text});
+                            }
                         }
                     } else {
-                        final String encoded = java.net.URLEncoder.encode(q, "UTF-8");
-                        final String json = httpGetJson("https://api.alquran.cloud/v1/search/" + encoded + "/all/quran-uthmani");
-                        final org.json.JSONObject root = new org.json.JSONObject(json);
-                        final org.json.JSONObject data = root.optJSONObject("data");
-                        if (data != null) {
-                            count = data.optInt("count", 0);
-                            final org.json.JSONArray matches = data.optJSONArray("matches");
-                            if (matches != null) {
-                                for (int i = 0; i < matches.length() && i < 40; i++) {
-                                    final org.json.JSONObject m = matches.optJSONObject(i);
-                                    if (m == null) continue;
-                                    final String text = m.optString("text", "");
-                                    final org.json.JSONObject sObj = m.optJSONObject("surah");
-                                    final String sName = sObj != null ? sObj.optString("name", "") : "";
-                                    final int nInSurah = m.optInt("numberInSurah", 0);
-                                    rows.add(new String[]{sName + " : " + nInSurah, text});
-                                }
-                            }
-                        } else {
-                            err = "لا توجد نتائج";
-                        }
+                        err = "لا توجد نتائج";
                     }
                 } catch (Throwable t) { err = "فشل البحث (إنترنت)"; }
                 final String ferr = err;
                 final int fcount = count;
                 mHandler.post(new Runnable() {
                     @Override public void run() {
-                        if (seq != mQuranReqSeq.get()) return;
+                        if (seq != mQuranReqSeq.get() || !mQuranModeEnabled) return;
+                        if (rows.isEmpty()) {
+                            hideQuranSuggestions();
+                            return;
+                        }
+                        ensureQuranSuggestDialog();
                         if (mQuranResultsList == null || mQuranCountView == null) return;
                         mQuranResultsList.removeAllViews();
-                        if (ferr != null && rows.isEmpty()) {
-                            mQuranCountView.setText(ferr);
-                            return;
-                        }
-                        mQuranCountView.setText(fcount + " نتيجة");
+                        mQuranCountView.setText("آيات مقترحة: " + fcount);
                         final android.view.ContextThemeWrapper themed = new android.view.ContextThemeWrapper(LatinIME.this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
                         final int fg = themeTextColor(themed);
-                        if (rows.isEmpty()) {
-                            mQuranCountView.setText("لا توجد نتائج");
-                            return;
-                        }
                         for (final String[] rowData : rows) {
                             final android.widget.LinearLayout row = new android.widget.LinearLayout(themed);
                             row.setOrientation(android.widget.LinearLayout.VERTICAL);
@@ -2050,7 +2062,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                             body.setLineSpacing(0, 1.25f);
                             body.setPadding(0, dp(4), 0, 0);
                             row.addView(body, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-                            row.setOnClickListener(v -> showQuranAyahActions(rowData[0], rowData[1]));
+                            row.setOnClickListener(v -> onQuranSuggestionPicked(rowData[0], rowData[1]));
                             mQuranResultsList.addView(row, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
                             final View sep = new View(themed);
                             sep.setBackgroundColor(0x33888888);
@@ -2062,25 +2074,34 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }).start();
     }
 
-    private void showQuranAyahActions(final String ref, final String text) {
-        final android.view.ContextThemeWrapper themed = new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
-        final String full = text + "\n﴿" + ref + "﴾";
-        final android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(themed);
-        b.setTitle(ref);
-        b.setMessage(text);
-        b.setPositiveButton("لصق", (d, w) -> {
-            hideQuranPanel();
-            mHandler.postDelayed(() -> {
-                try {
-                    final InputConnection ic = getCurrentInputConnection();
-                    if (ic != null) { ic.commitText(full, 1); Toast.makeText(LatinIME.this, "تم اللصق", Toast.LENGTH_SHORT).show(); }
-                    else { copyMailText(full); Toast.makeText(LatinIME.this, "تم النسخ", Toast.LENGTH_SHORT).show(); }
-                } catch (Throwable t) { copyMailText(full); Toast.makeText(LatinIME.this, "تم النسخ", Toast.LENGTH_SHORT).show(); }
-            }, 120);
-        });
-        b.setNeutralButton("نسخ", (d, w) -> { copyMailText(full); Toast.makeText(LatinIME.this, "تم النسخ", Toast.LENGTH_SHORT).show(); });
-        b.setNegativeButton(android.R.string.cancel, null);
-        showImeDialog(b);
+    private void onQuranSuggestionPicked(final String ref, final String text) {
+        try {
+            final String full = text + " ﴿" + ref + "﴾";
+            final InputConnection ic = getCurrentInputConnection();
+            if (ic != null) {
+                // remove typed query
+                final String q = mQuranQuery == null ? "" : mQuranQuery;
+                final CharSequence before = ic.getTextBeforeCursor(Math.max(q.length() + 5, 40), 0);
+                int del = 0;
+                if (before != null) {
+                    String bs = before.toString();
+                    int nl = bs.lastIndexOf('\n');
+                    String line = nl >= 0 ? bs.substring(nl + 1) : bs;
+                    // delete the whole current line/query tail
+                    del = line.length();
+                }
+                if (del > 0) ic.deleteSurroundingText(del, 0);
+                ic.commitText(full, 1);
+            }
+            hideQuranSuggestions();
+            mQuranModeEnabled = false;
+            updateToolbarState();
+            Toast.makeText(this, "تم إدراج الآية", Toast.LENGTH_SHORT).show();
+        } catch (Throwable t) {
+            hideQuranSuggestions();
+            mQuranModeEnabled = false;
+            updateToolbarState();
+        }
     }
 
     private android.graphics.drawable.Drawable rippleBg(final int baseColor, final int rippleColor, final int radiusDp, final float density) {
@@ -3411,6 +3432,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
      * @param inputTransaction The transaction that has been executed.
      */
     private void updateStateAfterInputTransaction(final InputTransaction inputTransaction) {
+        if (mQuranModeEnabled) {
+            triggerQuranSuggestFromInput();
+        }
         switch (inputTransaction.getRequiredShiftUpdate()) {
         case InputTransaction.SHIFT_UPDATE_LATER:
             mHandler.postUpdateShiftState();
