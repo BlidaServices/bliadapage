@@ -372,7 +372,8 @@ public class BlidaAutofillService extends AutofillService {
     private static boolean isGoogleAccountsDomain(String webDomain) {
         if (webDomain == null) return false;
         String d = webDomain.toLowerCase(Locale.ROOT).trim();
-        return d.equals("accounts.google.com") || d.endsWith(".google.com") || d.equals("google.com");
+        return d.equals("accounts.google.com") || d.endsWith(".google.com") || d.equals("google.com")
+                || d.equals("github.com") || d.endsWith(".github.com");
     }
 
     private static boolean isOtpCandidateField(Field f) {
