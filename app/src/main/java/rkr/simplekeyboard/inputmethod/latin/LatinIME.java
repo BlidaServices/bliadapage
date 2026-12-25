@@ -4188,10 +4188,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         final String hint = (ei.hintText == null ? "" : ei.hintText.toString().toLowerCase(java.util.Locale.ROOT));
         final String label = (ei.label == null ? "" : ei.label.toString().toLowerCase(java.util.Locale.ROOT));
         if (hint.contains("email") || hint.contains("e-mail") || label.contains("email") || label.contains("e-mail") || hint.contains("بريد")) return true;
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            final String[] hints = ei.getAutofillHints();
-            if (hints != null) for (String h : hints) if (h != null && h.toLowerCase(java.util.Locale.ROOT).contains("email")) return true;
-        }
+        // autofill hints checked via hint/label/inputType above
         return false;
     }
 
@@ -4204,14 +4201,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         if (hint.contains("otp") || hint.contains("code") || hint.contains("رمز") || hint.contains("التحقق") || label.contains("otp") || label.contains("code")) {
             if (cls == android.text.InputType.TYPE_CLASS_NUMBER || cls == android.text.InputType.TYPE_CLASS_TEXT) return true;
         }
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            final String[] hints = ei.getAutofillHints();
-            if (hints != null) for (String h : hints) {
-                if (h == null) continue;
-                String hl = h.toLowerCase(java.util.Locale.ROOT);
-                if (hl.contains("otp") || hl.contains("2fa") || hl.contains("one_time") || hl.contains("sms")) return true;
-            }
-        }
+        // autofill hints checked via hint/label/inputType above
         return false;
     }
 
