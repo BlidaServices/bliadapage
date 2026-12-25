@@ -4209,62 +4209,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         if (mAutofillInlineStrip == null) return;
         try {
             mAutofillInlineStrip.removeAllViews();
-            if (isEmailField(ei)) {
-                mAutofillInlineStrip.setVisibility(View.VISIBLE);
-                final String mainEmail = "bidjad@duck.com";
-                final String alias = ToolbarConfig.getLastDdgAlias(this);
-
-                final android.view.View.OnClickListener pasteEmail = v -> {
-                    final Object tag = v.getTag();
-                    if (tag == null) return;
-                    final android.view.inputmethod.InputConnection ic = getCurrentInputConnection();
-                    if (ic != null) ic.commitText(tag.toString(), 1);
-                    if (mToolbar instanceof ToolbarPager) ((ToolbarPager) mToolbar).setPage(0, true);
-                };
-
-                // main email
-                final android.widget.TextView mainChip = new android.widget.TextView(this);
-                mainChip.setText(mainEmail);
-                mainChip.setTag(mainEmail);
-                mainChip.setTextColor(isDarkThemeActive() ? 0xFFE3E8DE : 0xFF182018);
-                mainChip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-                mainChip.setPadding(dp(10), dp(6), dp(10), dp(6));
-                mainChip.setBackground(roundedBg(isDarkThemeActive() ? 0xFF3A4337 : 0xFFDDE7D8, 16, getResources().getDisplayMetrics().density));
-                final android.widget.LinearLayout.LayoutParams lp1 = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-                lp1.setMarginEnd(dp(6)); mainChip.setLayoutParams(lp1);
-                mainChip.setClickable(true); mainChip.setOnClickListener(pasteEmail);
-                mAutofillInlineStrip.addView(mainChip);
-
-                // current generated alias
-                if (alias != null && !alias.isEmpty()) {
-                    final android.widget.TextView aliasChip = new android.widget.TextView(this);
-                    aliasChip.setText(alias);
-                    aliasChip.setTag(alias);
-                    aliasChip.setTextColor(isDarkThemeActive() ? 0xFFE3E8DE : 0xFF182018);
-                    aliasChip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-                    aliasChip.setPadding(dp(10), dp(6), dp(10), dp(6));
-                    aliasChip.setBackground(roundedBg(isDarkThemeActive() ? 0xFF3A4337 : 0xFFDDE7D8, 16, getResources().getDisplayMetrics().density));
-                    final android.widget.LinearLayout.LayoutParams lp2 = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-                    lp2.setMarginEnd(dp(6)); aliasChip.setLayoutParams(lp2);
-                    aliasChip.setClickable(true); aliasChip.setOnClickListener(pasteEmail);
-                    mAutofillInlineStrip.addView(aliasChip);
-                }
-
-                // generate new
-                final android.widget.TextView newChip = new android.widget.TextView(this);
-                newChip.setText("بريد جديد");
-                newChip.setTextColor(isDarkThemeActive() ? 0xFFE3E8DE : 0xFF182018);
-                newChip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-                newChip.setPadding(dp(10), dp(6), dp(10), dp(6));
-                newChip.setBackground(roundedBg(isDarkThemeActive() ? 0xFF2E5A2E : 0xFFCFE8CF, 16, getResources().getDisplayMetrics().density));
-                newChip.setClickable(true);
-                newChip.setOnClickListener(v -> {
-                    generateDdgEmail();
-                    if (mToolbar instanceof ToolbarPager) ((ToolbarPager) mToolbar).setPage(0, true);
-                });
-                mAutofillInlineStrip.addView(newChip);
-                return;
-            }
             if (isOtpField(ei)) {
                 final java.util.List<OtpStore.Account> accounts = OtpStore.getAccounts(this);
                 if (!accounts.isEmpty()) {
@@ -4348,7 +4292,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         if (mAutofillInlineStrip == null) return false;
         try {
             final android.view.inputmethod.EditorInfo ei = getCurrentInputEditorInfo();
-            if (isEmailField(ei) || isOtpField(ei)) {
+            if (isOtpField(ei)) {
                 return true; // keep smart field actions
             }
             mAutofillInlineStrip.removeAllViews();

@@ -45,7 +45,42 @@ public class BlidaAutofillService extends AutofillService {
             if (fields.isEmpty()) { callback.onSuccess(null); return; }
 
             FillResponse.Builder response = new FillResponse.Builder();
-            // Create one dataset that fills all recognized fields with generated values.
+            // For email fields, offer 3 options. For others, one generated dataset.
+            boolean hasEmail = false;
+            for (Field f : fields) { if (isEmailField(f)) { hasEmail = true; break; } }
+
+            if (hasEmail) {
+                String mainEmail = "bidjad@duck.com";
+                String alias = null;
+                try { alias = ToolbarConfig.getLastDdgAlias(getApplicationContext()); } catch (Throwable ignored) {}
+                String fresh = randomDuckAlias();
+
+                // Dataset 1: main email
+                Dataset.Builder d1 = new Dataset.Builder();
+                boolean any1=false;
+                String sharedPassword1=null;
+                for (Field f: fields) { any1 |= fillField(d1, f, isEmailField(f) ? mainEmail : (isPasswordField(f) ? (sharedPassword1!=null?sharedPassword1:(sharedPassword1=randomPassword())) : generateFor(f))); }
+                if (any1) response.addDataset(d1.build());
+
+                // Dataset 2: current alias (if exists)
+                if (alias != null && !alias.isEmpty() && !alias.equals(mainEmail)) {
+                    Dataset.Builder d2 = new Dataset.Builder();
+                    boolean any2=false;
+                    String sharedPassword2=null;
+                    for (Field f: fields) { any2 |= fillField(d2, f, isEmailField(f) ? alias : (isPasswordField(f) ? (sharedPassword2!=null?sharedPassword2:(sharedPassword2=randomPassword())) : generateFor(f))); }
+                    if (any2) response.addDataset(d2.build());
+                }
+
+                // Dataset 3: fresh/new duck email
+                Dataset.Builder d3 = new Dataset.Builder();
+                boolean any3=false;
+                String sharedPassword3=null;
+                for (Field f: fields) { any3 |= fillField(d3, f, isEmailField(f) ? fresh : (isPasswordField(f) ? (sharedPassword3!=null?sharedPassword3:(sharedPassword3=randomPassword())) : generateFor(f))); }
+                if (any3) response.addDataset(d3.build());
+                callback.onSuccess(response.build());
+                return;
+            }
+
             Dataset.Builder dataset = new Dataset.Builder();
             boolean any = false;
             String sharedPassword = null;
@@ -170,8 +205,22 @@ public class BlidaAutofillService extends AutofillService {
     private RemoteViews newPresentation(String label, String value) {
         RemoteViews rv = new RemoteViews(getPackageName(), R.layout.autofill_dataset_item);
         rv.setTextViewText(R.id.autofill_text, label + ": " + value);
-        rv.setImageViewResource(R.id.autofill_icon, R.drawable.ic_autofill_generate);
         return rv;
+    }
+
+    private boolean fillField(Dataset.Builder dataset, Field f, String value) {
+        if (value == null) return false;
+        RemoteViews rv = newPresentation(f.label, preview(value));
+        dataset.setValue(f.id, AutofillValue.forText(value), rv);
+        return true;
+    }
+
+    private static boolean isEmailField(Field f) {
+        String hint = f.hint == null ? "" : f.hint;
+        int variation = f.inputType & InputType.TYPE_MASK_VARIATION;
+        return hint.contains("email")
+                || variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS;
     }
 
     private static boolean isPasswordField(Field f) {
@@ -186,6 +235,10 @@ public class BlidaAutofillService extends AutofillService {
     private static String preview(String v) {
         if (v == null) return "";
         return v.length() > 18 ? v.substring(0, 18) + "…" : v;
+    }
+
+    private static String randomDuckAlias() {
+        return randomUsername() + "@duck.com";
     }
 
     private static String randomEmail() {
