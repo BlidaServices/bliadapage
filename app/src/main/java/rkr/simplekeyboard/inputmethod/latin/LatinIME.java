@@ -132,13 +132,13 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     private static final int[] TOOLBAR_BUTTON_IDS = {
             R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut, R.id.toolbar_select_word, R.id.toolbar_undo,
-            R.id.toolbar_email, R.id.toolbar_paste, R.id.toolbar_history, R.id.toolbar_otp, R.id.toolbar_gmail, R.id.toolbar_translate, R.id.toolbar_quran, R.id.toolbar_hadith
+            R.id.toolbar_email, R.id.toolbar_paste, R.id.toolbar_history, R.id.toolbar_otp, R.id.toolbar_gmail, R.id.toolbar_translate, R.id.toolbar_quran
     };
     private static final int[] TOOLBAR_PAGE1_IDS = {
             R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut, R.id.toolbar_select_word, R.id.toolbar_translate, R.id.toolbar_undo, R.id.toolbar_paste, R.id.toolbar_history
     };
     private static final int[] TOOLBAR_PAGE2_IDS = {
-            R.id.toolbar_email, R.id.toolbar_otp, R.id.toolbar_gmail, R.id.toolbar_quran, R.id.toolbar_hadith
+            R.id.toolbar_email, R.id.toolbar_otp, R.id.toolbar_gmail, R.id.toolbar_quran
     };
 
     public final UIHandler mHandler = new UIHandler(this);
@@ -757,9 +757,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 openGmailInbox();
             } else if (id == R.id.toolbar_quran) {
                 toggleQuranPanel();
-            } else if (id == R.id.toolbar_hadith) {
-                toggleHadithPanel();
-            }
+
         }
     };
 
@@ -784,7 +782,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         idMap.put(ToolbarConfig.ID_OTP, R.id.toolbar_otp);
         idMap.put(ToolbarConfig.ID_GMAIL, R.id.toolbar_gmail);
         idMap.put(ToolbarConfig.ID_QURAN, R.id.toolbar_quran);
-        idMap.put(ToolbarConfig.ID_HADITH, R.id.toolbar_hadith);
         idMap.put(ToolbarConfig.ID_TRANSLATE, R.id.toolbar_translate);
         // hide all known
         for (final Integer vid : idMap.values()) {
@@ -904,15 +901,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             quranBtn.setAlpha(mQuranModeEnabled ? 1.0f : 0.35f);
             if (quranBtn instanceof android.widget.ImageButton) {
                 ((android.widget.ImageButton) quranBtn).setColorFilter(mQuranModeEnabled ? 0xFF4CAF50 : foreground);
-            }
-        }
-        final View hadithBtn = mToolbar != null ? mToolbar.findViewById(R.id.toolbar_hadith) : null;
-        if (hadithBtn != null) {
-            hadithBtn.setEnabled(true);
-            hadithBtn.setClickable(true);
-            hadithBtn.setAlpha(mHadithModeEnabled ? 1.0f : 0.35f);
-            if (hadithBtn instanceof android.widget.ImageButton) {
-                ((android.widget.ImageButton) hadithBtn).setColorFilter(mHadithModeEnabled ? 0xFF4CAF50 : foreground);
             }
         }
         setToolbarButtonState(R.id.toolbar_translate, hasText, foreground);
@@ -1906,164 +1894,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
 
 
-    // ===== Hadith suggestions mode (Dorar) =====
-    private boolean mHadithModeEnabled = false;
-    private android.app.Dialog mHadithSuggestDialog;
-    private android.widget.LinearLayout mHadithResultsList;
-    private android.widget.TextView mHadithCountView;
-    private String mHadithQuery = "";
-    private final Runnable mHadithSearchRunnable = new Runnable() { @Override public void run() { performHadithSearch(); } };
-    private final java.util.concurrent.atomic.AtomicInteger mHadithReqSeq = new java.util.concurrent.atomic.AtomicInteger(0);
-
-    private void toggleHadithPanel() {
-        mHadithModeEnabled = !mHadithModeEnabled;
-        if (mHadithModeEnabled) mQuranModeEnabled = false; // one mode at a time
-        updateToolbarState();
-        if (!mHadithModeEnabled) { hideHadithSuggestions(); Toast.makeText(this, "وضع الحديث: إيقاف", Toast.LENGTH_SHORT).show(); }
-        else { hideQuranSuggestions(); Toast.makeText(this, "وضع الحديث: اكتب للبحث عن حديث", Toast.LENGTH_SHORT).show(); triggerHadithSuggestFromInput(); }
-    }
-
-    private void hideHadithSuggestions() {
-        mHandler.removeCallbacks(mHadithSearchRunnable);
-        try { if (mHadithSuggestDialog != null && mHadithSuggestDialog.isShowing()) mHadithSuggestDialog.dismiss(); } catch (Throwable ignored) {}
-        mHadithSuggestDialog = null;
-    }
-
-    private void triggerHadithSuggestFromInput() {
-        if (!mHadithModeEnabled) return;
-        final String q = getQuranQueryFromInput();
-        mHadithQuery = q;
-        mHandler.removeCallbacks(mHadithSearchRunnable);
-        if (q == null || q.trim().length() < 2) { hideHadithSuggestions(); return; }
-        mHandler.postDelayed(mHadithSearchRunnable, 80);
-    }
-
-    private void ensureHadithSuggestDialog() {
-        if (mHadithSuggestDialog != null && mHadithSuggestDialog.isShowing() && mHadithResultsList != null) return;
-        final android.view.ContextThemeWrapper themed = new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
-        final int fg = themeTextColor(themed);
-        final android.widget.LinearLayout root = new android.widget.LinearLayout(themed);
-        root.setOrientation(android.widget.LinearLayout.VERTICAL);
-        root.setPadding(dp(10), dp(6), dp(10), dp(6));
-        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        mHadithCountView = new android.widget.TextView(themed);
-        mHadithCountView.setTextColor(fg);
-        mHadithCountView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-        root.addView(mHadithCountView, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-        final android.widget.ScrollView sv = new android.widget.ScrollView(themed);
-        mHadithResultsList = new android.widget.LinearLayout(themed);
-        mHadithResultsList.setOrientation(android.widget.LinearLayout.VERTICAL);
-        mHadithResultsList.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        sv.addView(mHadithResultsList, new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(sv, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(220)));
-        final android.app.Dialog dialog = new android.app.Dialog(themed);
-        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
-        dialog.setContentView(root);
-        final android.view.Window window = dialog.getWindow();
-        if (window != null) {
-            window.setType(android.view.WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG);
-            final IBinder token = mInputView != null ? mInputView.getWindowToken() : (mKeyboardSwitcher.getMainKeyboardView() != null ? mKeyboardSwitcher.getMainKeyboardView().getWindowToken() : null);
-            if (token != null) window.getAttributes().token = token;
-            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
-            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL);
-            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            window.setDimAmount(0f);
-            window.setGravity(android.view.Gravity.BOTTOM);
-            final android.view.WindowManager.LayoutParams lp = window.getAttributes();
-            final View kv = (mKeyboardSwitcher != null) ? mKeyboardSwitcher.getMainKeyboardView() : null;
-            final int kbHeight = (kv != null && kv.getHeight() > 0) ? kv.getHeight() : dp(260);
-            final int toolbarHeight = (mToolbar != null && mToolbar.getVisibility() == View.VISIBLE && mToolbar.getHeight() > 0) ? mToolbar.getHeight() : 0;
-            lp.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
-            lp.height = dp(220);
-            lp.y = kbHeight + toolbarHeight;
-            window.setAttributes(lp);
-        }
-        dialog.setCanceledOnTouchOutside(false);
-        dialog.show();
-        mHadithSuggestDialog = dialog;
-    }
-
-    private static String stripHtmlSimple(String html) {
-        if (html == null) return "";
-        String t = html.replaceAll("(?is)<br\\s*/?>", "\n").replaceAll("(?is)</p>", "\n").replaceAll("(?is)<[^>]+>", " ");
-        t = t.replace("&nbsp;", " ").replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">");
-        t = t.replaceAll("&#(\\d+);", " ");
-        t = t.replaceAll("[ \\t\\x0B\\f\\r]+", " ").replaceAll("\\n{2,}", "\n").trim();
-        return t;
-    }
-
-    private void performHadithSearch() {
-        final String q = mHadithQuery == null ? "" : mHadithQuery.trim();
-        if (!mHadithModeEnabled || q.length() < 2) { hideHadithSuggestions(); return; }
-        final HadithRepository repo = HadithRepository.get(this);
-        if (!repo.isLoaded()) {
-            ensureHadithSuggestDialog();
-            if (mHadithCountView != null) mHadithCountView.setText(repo.isLoading() ? "جارٍ تحميل الأحاديث..." : "جارٍ تحميل الأحاديث...");
-            if (mHadithResultsList != null) mHadithResultsList.removeAllViews();
-            repo.ensureLoaded((ok, err) -> { if (mHadithModeEnabled) performHadithSearch(); });
-            return;
-        }
-        final HadithRepository.SearchResult sr = repo.search(q, 20);
-        if (sr.items.isEmpty()) { hideHadithSuggestions(); return; }
-        ensureHadithSuggestDialog();
-        if (mHadithResultsList == null || mHadithCountView == null) return;
-        mHadithResultsList.removeAllViews();
-        mHadithCountView.setText("أحاديث مقترحة: " + sr.total);
-        final android.view.ContextThemeWrapper themed = new android.view.ContextThemeWrapper(LatinIME.this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
-        final int fg = themeTextColor(themed);
-        for (final HadithRepository.Result r : sr.items) {
-            final String meta = r.item.book + " — حديث " + r.item.number;
-            final String text = r.item.text;
-            final android.widget.LinearLayout row = new android.widget.LinearLayout(themed);
-            row.setOrientation(android.widget.LinearLayout.VERTICAL);
-            row.setPadding(dp(8), dp(10), dp(8), dp(10));
-            row.setClickable(true);
-            row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-            final android.widget.TextView metaV = new android.widget.TextView(themed);
-            metaV.setText(meta);
-            metaV.setTextColor(fg);
-            metaV.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
-            metaV.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-            row.addView(metaV, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-            final android.widget.TextView body = new android.widget.TextView(themed);
-            body.setText(text);
-            body.setTextColor(fg);
-            body.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
-            body.setLineSpacing(0, 1.25f);
-            body.setPadding(0, dp(4), 0, 0);
-            row.addView(body, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-            row.setOnClickListener(v -> onHadithSuggestionPicked(meta, text));
-            mHadithResultsList.addView(row, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-            final View sep = new View(themed);
-            sep.setBackgroundColor(0x33888888);
-            mHadithResultsList.addView(sep, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
-        }
-    }
-
-    private void onHadithSuggestionPicked(final String meta, final String text) {
-        try {
-            final String full = text + ((meta != null && !meta.isEmpty()) ? "\n(" + meta + ")" : "");
-            final InputConnection ic = getCurrentInputConnection();
-            if (ic != null) {
-                final String q = mHadithQuery == null ? "" : mHadithQuery;
-                final CharSequence before = ic.getTextBeforeCursor(Math.max(q.length() + 5, 40), 0);
-                int del = 0;
-                if (before != null) {
-                    String bs = before.toString();
-                    int nl = bs.lastIndexOf('\n');
-                    String line = nl >= 0 ? bs.substring(nl + 1) : bs;
-                    del = line.length();
-                }
-                if (del > 0) ic.deleteSurroundingText(del, 0);
-                ic.commitText(full, 1);
-            }
-            hideHadithSuggestions();
-            mHadithModeEnabled = false;
-            updateToolbarState();
-            Toast.makeText(this, "تم إدراج الحديث", Toast.LENGTH_SHORT).show();
-        } catch (Throwable t) { hideHadithSuggestions(); mHadithModeEnabled = false; updateToolbarState(); }
-    }
-
     // ===== Quran suggestions mode =====
     private boolean mQuranModeEnabled = false;
     private android.app.Dialog mQuranSuggestDialog;
@@ -2077,7 +1907,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     private void toggleQuranPanel() {
         mQuranModeEnabled = !mQuranModeEnabled;
-        if (mQuranModeEnabled) { mHadithModeEnabled = false; hideHadithSuggestions(); }
         updateToolbarState();
         if (!mQuranModeEnabled) {
             hideQuranSuggestions();
@@ -3609,9 +3438,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private void updateStateAfterInputTransaction(final InputTransaction inputTransaction) {
         if (mQuranModeEnabled) {
             triggerQuranSuggestFromInput();
-        }
-        if (mHadithModeEnabled) {
-            triggerHadithSuggestFromInput();
         }
         switch (inputTransaction.getRequiredShiftUpdate()) {
         case InputTransaction.SHIFT_UPDATE_LATER:

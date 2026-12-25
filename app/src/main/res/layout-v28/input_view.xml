@@ -94,12 +94,6 @@
                 style="@style/KeyboardToolbarButton"
                 android:src="@drawable/ic_material_quran_allah"
                 android:contentDescription="@string/toolbar_quran" />
-
-            <ImageButton
-                android:id="@+id/toolbar_hadith"
-                style="@style/KeyboardToolbarButton"
-                android:src="@drawable/ic_material_hadith_muhammad"
-                android:contentDescription="@string/toolbar_hadith" />
         </rkr.simplekeyboard.inputmethod.latin.ToolbarPager>
         <rkr.simplekeyboard.inputmethod.keyboard.MainKeyboardView
             android:id="@+id/keyboard_view"

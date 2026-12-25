@@ -62,5 +62,4 @@
     <string name="translation_settings_title">Translation</string>
     <string name="translation_settings_summary">Gemini / DeepL / Groq API key</string>
     <string name="toolbar_quran">Quran search</string>
-    <string name="toolbar_hadith">Hadith search</string>
 </resources>
