@@ -1933,7 +1933,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             hideQuranSuggestions();
             return;
         }
-        mHandler.postDelayed(mQuranSearchRunnable, 250);
+        mHandler.postDelayed(mQuranSearchRunnable, 80);
     }
 
     private String getQuranQueryFromInput() {
@@ -3053,6 +3053,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     getCurrentRecapitalizeState());
         }
         updateToolbarState();
+        if (mQuranModeEnabled) {
+            triggerQuranSuggestFromInput();
+        }
     }
 
     @Override
