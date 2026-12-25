@@ -1168,18 +1168,38 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             Toast.makeText(this, R.string.toolbar_ddg_not_set, Toast.LENGTH_SHORT).show();
             return;
         }
+        if (mLastDdgAlias == null || mLastDdgAlias.isEmpty()) {
+            mLastDdgAlias = ToolbarConfig.getLastDdgAlias(this);
+        }
         final InputConnection ic = getCurrentInputConnection();
         boolean replaceSelection = false;
         int deleteBefore = 0;
-        if (ic != null && mLastDdgAlias != null && !mLastDdgAlias.isEmpty()) {
+        int deleteAfter = 0;
+        boolean replaceAll = false;
+        if (ic != null) {
             try {
                 final CharSequence selected = ic.getSelectedText(0);
-                if (selected != null && mLastDdgAlias.contentEquals(selected)) {
+                if (selected != null && selected.length() > 0) {
+                    // replace selection
                     replaceSelection = true;
-                } else {
+                } else if (mLastDdgAlias != null && !mLastDdgAlias.isEmpty()) {
                     final CharSequence before = ic.getTextBeforeCursor(mLastDdgAlias.length() + 8, 0);
                     if (before != null && before.toString().endsWith(mLastDdgAlias)) {
                         deleteBefore = mLastDdgAlias.length();
+                    }
+                }
+                // if in email field and whole content looks like a single email, replace it
+                if (!replaceSelection && deleteBefore == 0) {
+                    final android.view.inputmethod.EditorInfo ei = getCurrentInputEditorInfo();
+                    if (isEmailInputType(ei)) {
+                        final CharSequence beforeFull = ic.getTextBeforeCursor(200, 0);
+                        final CharSequence afterFull = ic.getTextAfterCursor(200, 0);
+                        final String cur = ((beforeFull == null ? "" : beforeFull.toString()) + (afterFull == null ? "" : afterFull.toString())).trim();
+                        if (!cur.isEmpty() && !cur.contains(" ") && !cur.contains("\n") && cur.contains("@") && cur.length() <= 120) {
+                            deleteBefore = beforeFull == null ? 0 : beforeFull.length();
+                            deleteAfter = afterFull == null ? 0 : afterFull.length();
+                            replaceAll = true;
+                        }
                     }
                 }
             } catch (final Throwable ignored) {
@@ -1187,6 +1207,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
         final boolean doReplaceSelection = replaceSelection;
         final int doDeleteBefore = deleteBefore;
+        final int doDeleteAfter = deleteAfter;
+        final boolean doReplaceAll = replaceAll;
         Toast.makeText(this, R.string.toolbar_ddg_generating, Toast.LENGTH_SHORT).show();
         new Thread(new Runnable() {
             @Override
@@ -1238,7 +1260,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     @Override
                     public void run() {
                         if (finalEmail != null) {
-                            onDdgEmailGenerated(finalEmail, doReplaceSelection, doDeleteBefore);
+                            onDdgEmailGenerated(finalEmail, doReplaceSelection, doDeleteBefore, doDeleteAfter, doReplaceAll);
                         } else {
                             Toast.makeText(LatinIME.this, getString(R.string.toolbar_ddg_failed)
                                     + (finalError != null ? (": " + finalError) : ""), Toast.LENGTH_SHORT).show();
@@ -1249,11 +1271,16 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }).start();
     }
 
-    private void onDdgEmailGenerated(final String email, final boolean replaceSelection, final int deleteBefore) {
+    private void onDdgEmailGenerated(final String email, final boolean replaceSelection, final int deleteBefore, final int deleteAfter, final boolean replaceAll) {
         final InputConnection ic = getCurrentInputConnection();
         if (ic != null) {
             try {
-                if (replaceSelection) {
+                if (replaceAll) {
+                    ic.beginBatchEdit();
+                    ic.deleteSurroundingText(deleteBefore, deleteAfter);
+                    ic.commitText(email, 1);
+                    ic.endBatchEdit();
+                } else if (replaceSelection) {
                     // Selection will be replaced by commitText.
                     ic.commitText(email, 1);
                 } else if (deleteBefore > 0) {
