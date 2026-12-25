@@ -1987,8 +1987,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             final int kbHeight = (kv != null && kv.getHeight() > 0) ? kv.getHeight() : dp(260);
             final int toolbarHeight = (mToolbar != null && mToolbar.getVisibility() == View.VISIBLE && mToolbar.getHeight() > 0) ? mToolbar.getHeight() : 0;
             lp.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
-            lp.height = dp(260);
-            lp.y = -(kbHeight + toolbarHeight);
+            lp.height = dp(220);
+            lp.y = kbHeight + toolbarHeight; // place above keyboard
             window.setAttributes(lp);
         }
         dialog.setCanceledOnTouchOutside(false);
