@@ -302,11 +302,21 @@ public class BlidaAutofillService extends AutofillService {
             String nms = nm.toString();
             if (tys.contains("password")) return "password";
             if (acs.contains("one-time-code") || acs.contains("one time code")) return "one_time_code";
-            if (acs.contains("new-password") || acs.contains("current-password") || acs.contains("password")) return "password";
+            // type=tel/email/number is more trustworthy than a stray autocomplete attribute.
+            if (hasToken(tys, "tel")) return "phone";
+            if (tys.contains("email")) return "email";
+            if (hasToken(nms, "password") || nms.contains("password") || hasToken(nms, "passwd") || hasToken(nms, "pwd")) return "password";
+            if (acs.contains("new-password") || acs.contains("new password")) {
+                // Many sites put autocomplete="new-password" on username/phone fields
+                // to disable autofill. Keep it as a weak token; role logic decides.
+                if (!tys.contains("number") && !tys.contains("search") && !tys.contains("url")) return "new_password";
+            }
+            if (acs.contains("current-password") || acs.contains("password")) {
+                if (!tys.contains("number") && !tys.contains("search") && !tys.contains("url")) return "current_password";
+            }
             if (acs.contains("email")) return "email";
             if (acs.contains("username")) return "username";
             if (acs.contains("tel")) return "phone";
-            if (hasToken(nms, "password") || nms.contains("password") || hasToken(nms, "passwd") || hasToken(nms, "pwd")) return "password";
             if (hasToken(nms, "otp") || hasToken(nms, "totp") || hasToken(nms, "onetimecode") || hasToken(nms, "2fa")) return "one_time_code";
             if (hasToken(nms, "email") || hasToken(nms, "mail") || hasToken(nms, "emailaddress")) return "email";
             if (hasToken(nms, "username") || hasToken(nms, "userid") || hasToken(nms, "login") || hasToken(nms, "identifier") || hasToken(nms, "account")) return "username";
@@ -475,12 +485,28 @@ public class BlidaAutofillService extends AutofillService {
         if (variation == InputType.TYPE_TEXT_VARIATION_PASSWORD
                 || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD) return true;
         String hint = low(f.hint);
-        if (hint.contains("password") || hint.contains("passwd") || hint.contains("passcode")
-                || containsAny(hint, "كلمة المرور", "كلمة السر", "الرقم السري", "باسورد")) return true;
+        boolean weakNew = hint.contains("new_password") || hint.contains("newpassword")
+                || hint.contains("new-password") || hint.contains("new password");
+        boolean weakCurrent = hint.contains("current_password") || hint.contains("currentpassword")
+                || hint.contains("current-password") || hint.contains("current password");
+        String hintStripped = hint.replace("new_password", "").replace("newpassword", "")
+                .replace("new-password", "").replace("new password", "")
+                .replace("current_password", "").replace("currentpassword", "")
+                .replace("current-password", "").replace("current password", "");
+        if (hintStripped.contains("password") || hintStripped.contains("passwd") || hintStripped.contains("passcode")
+                || containsAny(hintStripped, "كلمة المرور", "كلمة السر", "الرقم السري", "باسورد")) return true;
         String ids = low(f.nodeHint) + " " + low(f.nodeId);
         if (ids.contains("password") || ids.contains("passwd") || ids.contains("passcode")
                 || containsAny(ids, "كلمة المرور", "كلمة السر", "الرقم السري", "باسورد")) return true;
-        return hasToken(ids, "pwd") || hasToken(ids, "pass");
+        if (hasToken(ids, "pwd") || hasToken(ids, "pass")) return true;
+        // autocomplete=new-password/current-password alone is a weak signal:
+        // ignore it on phone/email/username shaped fields (used by sites to block autofill).
+        if (weakNew || weakCurrent) {
+            if ((f.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_PHONE) return false;
+            if (hasStrongUserSignal(f) || isPhoneField(f)) return false;
+            return true;
+        }
+        return false;
     }
 
     private static boolean isVisiblePasswordVariation(Field f) {
@@ -712,22 +738,22 @@ public class BlidaAutofillService extends AutofillService {
 
 
     private static void partitionLoginFields(List<Field> fields, List<Field> pwdOut, List<Field> userOut) {
-        List<Field> unknownText = new ArrayList<>();
+        List<Field> fallbackCandidates = new ArrayList<>();
         for (Field f : fields) {
             if (isOtpField(f)) continue;
             if (isPasswordField(f)) { pwdOut.add(f); continue; }
             if (isEmailField(f) || isUsernameField(f)) { userOut.add(f); continue; }
-            if (isTextLikeField(f)) unknownText.add(f);
+            if (isTextLikeField(f) || isPhoneField(f)) fallbackCandidates.add(f);
         }
         // If we found password field(s) but no classified username/email field,
-        // treat the closest text field before the password as the username.
+        // treat the closest text/phone field before the password as the username.
         if (userOut.isEmpty() && !pwdOut.isEmpty()) {
             int firstPwdIdx = fields.indexOf(pwdOut.get(0));
-            Field best = null;
-            for (Field f : unknownText) {
-                if (fields.indexOf(f) < firstPwdIdx) { best = f; break; }
+            Field before = null;
+            for (Field f : fallbackCandidates) {
+                if (fields.indexOf(f) < firstPwdIdx) { before = f; break; }
             }
-            if (best == null && !unknownText.isEmpty()) best = unknownText.get(0);
+            Field best = before != null ? before : (fallbackCandidates.isEmpty() ? null : fallbackCandidates.get(0));
             if (best != null) userOut.add(best);
         }
     }
