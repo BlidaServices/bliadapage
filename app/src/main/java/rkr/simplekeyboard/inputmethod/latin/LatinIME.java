@@ -4038,7 +4038,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
             card.setGravity(android.view.Gravity.CENTER_VERTICAL);
 
-            // Telegram-style quote block: colored side bar + small gray preview text.
+            // Telegram-style quote block: colored side bar + quote text.
             final android.view.View quoteBar = new android.view.View(themed);
             quoteBar.setBackgroundColor(0xFF4CAF50);
             final android.widget.LinearLayout.LayoutParams barLp = new android.widget.LinearLayout.LayoutParams(dp(3), android.view.ViewGroup.LayoutParams.MATCH_PARENT);
@@ -4048,42 +4048,78 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             final android.widget.TextView tv = new android.widget.TextView(themed);
             tv.setTextColor(fg);
             tv.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
-            final boolean longText = text.length() > 90 || text.split("\n", -1).length > 2;
-            final String shortPreview = clipboardPreview(text);
-            tv.setText(longText ? shortPreview : text);
-            if (longText) {
-                tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-                tv.setMaxLines(2);
-                tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                tv.setAlpha(0.62f);
-            } else {
-                tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
-                tv.setAlpha(0.85f);
-            }
+            tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+            final String collapsedText = text.length() > 600 ? text.substring(0, 600) : text;
+            tv.setText(collapsedText);
+            tv.setMaxLines(4);
+            tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
             card.addView(tv, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             final boolean[] expanded = {false};
+            final boolean[] truncated = {false};
+            final float[] downY = {0f};
+
+            final Runnable applyCollapsedFade = new Runnable() {
+                @Override public void run() {
+                    try {
+                        tv.setText(collapsedText);
+                        tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+                        tv.setMaxLines(4);
+                        tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                        final android.text.Layout layout = tv.getLayout();
+                        if (layout == null) return;
+                        final boolean isTruncated = layout.getLineCount() >= 4
+                                && (layout.getEllipsisCount(3) > 0 || collapsedText.length() < text.length());
+                        truncated[0] = isTruncated;
+                        if (!isTruncated) {
+                            tv.getPaint().setShader(null);
+                            tv.invalidate();
+                            return;
+                        }
+                        final int y1 = tv.getCompoundPaddingTop() + layout.getLineTop(3);
+                        final int y2 = tv.getCompoundPaddingTop() + layout.getLineBottom(3);
+                        final int full = (fg & 0x00FFFFFF) | 0xFF000000;
+                        final int faded = (fg & 0x00FFFFFF) | 0x22000000;
+                        final android.graphics.LinearGradient shader = new android.graphics.LinearGradient(
+                                0, y1, 0, Math.max(y2, y1 + 1), full, faded,
+                                android.graphics.Shader.TileMode.CLAMP);
+                        tv.getPaint().setShader(shader);
+                        tv.invalidate();
+                    } catch (Throwable ignored) {}
+                }
+            };
+            tv.post(applyCollapsedFade);
+
             card.setClickable(true);
+            card.setOnTouchListener((v, event) -> {
+                if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                    downY[0] = event.getY();
+                }
+                return false;
+            });
             card.setOnClickListener(v -> {
-                if (longText) {
-                    expanded[0] = !expanded[0];
-                    if (expanded[0]) {
+                if (!expanded[0] && truncated[0]) {
+                    final android.text.Layout layout = tv.getLayout();
+                    int line = -1;
+                    if (layout != null) {
+                        final int yy = (int) (downY[0] - tv.getTop() - tv.getCompoundPaddingTop());
+                        line = layout.getLineForVertical(Math.max(0, yy));
+                    }
+                    if (line >= 3) {
+                        // Tapping the semi-hidden 4th line expands the full text.
+                        expanded[0] = true;
                         tv.setText(text);
                         tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
                         tv.setMaxLines(1000);
                         tv.setEllipsize(null);
-                        tv.setAlpha(1f);
-                    } else {
-                        tv.setText(shortPreview);
-                        tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-                        tv.setMaxLines(2);
-                        tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                        tv.setAlpha(0.62f);
+                        tv.getPaint().setShader(null);
+                        tv.invalidate();
+                        return;
                     }
-                } else {
-                    onTextInput(text);
-                    if (mClipboardDialog != null) mClipboardDialog.dismiss();
                 }
+                // Tapping the text itself pastes it into the field.
+                onTextInput(text);
+                if (mClipboardDialog != null) mClipboardDialog.dismiss();
             });
             card.setOnLongClickListener(v -> {
                 showClipboardItemMenu(themed, text, tab, refresh);
