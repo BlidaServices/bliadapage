@@ -67,6 +67,10 @@ public class BlidaAutofillService extends AutofillService {
             boolean otpRoute = (hasExplicitOtp || otpOnlyScreen || forcedOtpDomain) && !hasPassword;
 
             List<BitwardenImport.Login> matches = BitwardenVaultStore.findMatches(getApplicationContext(), webDomain, pkg);
+            final String dbgFields = describeFields(fields, pwdFields, userFields);
+            debugFill(webDomain, pkg, dbgFields, "start hasPassword=" + hasPassword + " hasUser=" + hasUser
+                    + " explicitOtp=" + hasExplicitOtp + " otpOnly=" + otpOnlyScreen + " forcedOtp=" + forcedOtpDomain
+                    + " matches=" + (matches == null ? 0 : matches.size()), 0);
 
             if (otpRoute && matches != null && !matches.isEmpty()) {
                 int added = 0;
@@ -91,6 +95,7 @@ public class BlidaAutofillService extends AutofillService {
                     if (anyOtp) { response.addDataset(d.build()); added++; }
                 }
                 if (added > 0) {
+                    debugFill(webDomain, pkg, dbgFields, "branch=otp", added);
                     callback.onSuccess(response.build());
                     return;
                 }
@@ -126,6 +131,7 @@ public class BlidaAutofillService extends AutofillService {
                     if (anyD) { response.addDataset(d.build()); added++; }
                 }
                 if (added > 0) {
+                    debugFill(webDomain, pkg, dbgFields, "branch=login", added);
                     callback.onSuccess(response.build());
                     return;
                 }
@@ -160,6 +166,7 @@ public class BlidaAutofillService extends AutofillService {
                     anyD |= fillField(d, f, value);
                 }
                 if (anyD) response.addDataset(d.build());
+                debugFill(webDomain, pkg, dbgFields, "branch=email", anyD ? 1 : 0);
                 callback.onSuccess(response.build());
                 return;
             }
@@ -179,8 +186,9 @@ public class BlidaAutofillService extends AutofillService {
                 if (value == null) continue;
                 any |= fillField(dataset, f, value);
             }
-            if (!any) { callback.onSuccess(null); return; }
+            if (!any) { debugFill(webDomain, pkg, dbgFields, "branch=none", 0); callback.onSuccess(null); return; }
             response.addDataset(dataset.build());
+            debugFill(webDomain, pkg, dbgFields, "branch=generic", 1);
             callback.onSuccess(response.build());
         } catch (Throwable t) {
             callback.onSuccess(null);
@@ -473,6 +481,41 @@ public class BlidaAutofillService extends AutofillService {
         return true;
     }
 
+
+    private static String describeFields(List<Field> fields, List<Field> pwd, List<Field> user) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < fields.size(); i++) {
+            Field f = fields.get(i);
+            sb.append("  [").append(i).append("] hint=").append(f.hint)
+                    .append(" nodeHint=").append(f.nodeHint)
+                    .append(" nodeId=").append(f.nodeId)
+                    .append(" label=").append(f.label)
+                    .append(" inputType=0x").append(Integer.toHexString(f.inputType))
+                    .append(" pwd=").append(pwd.contains(f))
+                    .append(" user=").append(user.contains(f))
+                    .append(" otp=").append(isOtpField(f))
+                    .append(" phone=").append(isPhoneField(f))
+                    .append(" num=").append(isNumericField(f))
+                    .append(" codeLike=").append(looksLikeSingleCodeField(f))
+                    .append("\n");
+        }
+        return sb.toString();
+    }
+
+    private static void debugFill(String webDomain, String pkg, String fieldsDesc, String branch, int datasets) {
+        try {
+            StringBuilder sb = new StringBuilder();
+            sb.append("time=").append(System.currentTimeMillis()).append("\n");
+            sb.append("domain=").append(webDomain).append(" pkg=").append(pkg).append("\n");
+            sb.append(branch).append(" datasets=").append(datasets).append("\n");
+            sb.append(fieldsDesc);
+            java.io.File dir = new java.io.File("/storage/emulated/0/Download/keyboard");
+            if (!dir.exists()) dir.mkdirs();
+            java.io.FileOutputStream fos = new java.io.FileOutputStream(new java.io.File(dir, "autofill_debug.txt"));
+            fos.write(sb.toString().getBytes("UTF-8"));
+            fos.close();
+        } catch (Throwable ignored) {}
+    }
 
     private static boolean isEmailField(Field f) {
         if (f == null) return false;
