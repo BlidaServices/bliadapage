@@ -3936,6 +3936,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     }
 
     private void showClipboardDialog() {
+        // Always open on the copied items tab, never remember the last used tab.
+        mClipboardDialogTab = 0;
         final android.view.ContextThemeWrapper themed = new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
         final int fg = themeTextColor(themed);
         final float density = getResources().getDisplayMetrics().density;
