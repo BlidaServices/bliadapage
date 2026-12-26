@@ -4026,25 +4026,34 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
         for (final String text : items) {
             final android.widget.LinearLayout card = new android.widget.LinearLayout(themed);
-            card.setOrientation(android.widget.LinearLayout.VERTICAL);
-            card.setPadding(dp(12), dp(10), dp(12), dp(10));
-            card.setBackgroundColor(0x14888888);
+            card.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            card.setPadding(dp(4), dp(8), dp(10), dp(8));
+            card.setBackgroundColor(0x0F888888);
             card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            card.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+            // Telegram-style quote block: colored side bar + small gray preview text.
+            final android.view.View quoteBar = new android.view.View(themed);
+            quoteBar.setBackgroundColor(0xFF4CAF50);
+            final android.widget.LinearLayout.LayoutParams barLp = new android.widget.LinearLayout.LayoutParams(dp(3), android.view.ViewGroup.LayoutParams.MATCH_PARENT);
+            barLp.setMarginEnd(dp(10));
+            card.addView(quoteBar, barLp);
 
             final android.widget.TextView tv = new android.widget.TextView(themed);
             tv.setTextColor(fg);
-            tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
             tv.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
-            final boolean longText = text.length() > 120 || text.split("\n", -1).length > 3;
+            final boolean longText = text.length() > 90 || text.split("\n", -1).length > 2;
             tv.setText(text);
             if (longText) {
-                tv.setMaxLines(4);
+                tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+                tv.setMaxLines(2);
                 tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                tv.setVerticalFadingEdgeEnabled(true);
-                tv.setFadingEdgeLength(dp(28));
+                tv.setAlpha(0.62f);
+            } else {
+                tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
                 tv.setAlpha(0.85f);
             }
-            card.addView(tv, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+            card.addView(tv, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             final boolean[] expanded = {false};
             card.setClickable(true);
@@ -4052,15 +4061,15 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 if (longText) {
                     expanded[0] = !expanded[0];
                     if (expanded[0]) {
+                        tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
                         tv.setMaxLines(1000);
                         tv.setEllipsize(null);
-                        tv.setVerticalFadingEdgeEnabled(false);
                         tv.setAlpha(1f);
                     } else {
-                        tv.setMaxLines(4);
+                        tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+                        tv.setMaxLines(2);
                         tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                        tv.setVerticalFadingEdgeEnabled(true);
-                        tv.setAlpha(0.85f);
+                        tv.setAlpha(0.62f);
                     }
                 } else {
                     onTextInput(text);
