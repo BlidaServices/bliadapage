@@ -3938,35 +3938,38 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private void showClipboardDialog() {
         final android.view.ContextThemeWrapper themed = new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
         final int fg = themeTextColor(themed);
+        final float density = getResources().getDisplayMetrics().density;
         final android.widget.LinearLayout root = new android.widget.LinearLayout(themed);
         root.setOrientation(android.widget.LinearLayout.VERTICAL);
-        root.setPadding(dp(8), dp(4), dp(8), dp(4));
+        root.setPadding(dp(12), dp(10), dp(12), dp(4));
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
 
+        // Segmented pill tabs.
         final android.widget.LinearLayout tabs = new android.widget.LinearLayout(themed);
         tabs.setOrientation(android.widget.LinearLayout.HORIZONTAL);
         tabs.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         final android.widget.TextView copiesTab = new android.widget.TextView(themed);
-        copiesTab.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
+        copiesTab.setText("المنسوخات");
+        copiesTab.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
         copiesTab.setGravity(android.view.Gravity.CENTER);
         copiesTab.setPadding(dp(4), dp(10), dp(4), dp(10));
         copiesTab.setClickable(true);
         final android.widget.TextView savedTab = new android.widget.TextView(themed);
-        savedTab.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
+        savedTab.setText("المحفوظات");
+        savedTab.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
         savedTab.setGravity(android.view.Gravity.CENTER);
         savedTab.setPadding(dp(4), dp(10), dp(4), dp(10));
         savedTab.setClickable(true);
-        tabs.addView(copiesTab, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        tabs.addView(savedTab, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final android.widget.LinearLayout.LayoutParams tabLp1 = new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        final android.widget.LinearLayout.LayoutParams tabLp2 = new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tabLp2.setMarginStart(dp(8));
+        tabs.addView(copiesTab, tabLp1);
+        tabs.addView(savedTab, tabLp2);
         root.addView(tabs, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        final android.view.View divider = new android.view.View(themed);
-        divider.setBackgroundColor(0x33888888);
-        root.addView(divider, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
 
         final android.widget.LinearLayout list = new android.widget.LinearLayout(themed);
         list.setOrientation(android.widget.LinearLayout.VERTICAL);
-        list.setPadding(dp(2), dp(4), dp(2), dp(4));
+        list.setPadding(0, dp(10), 0, dp(2));
         list.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         final android.widget.ScrollView sv = new android.widget.ScrollView(themed);
         sv.setFillViewport(false);
@@ -3975,17 +3978,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
         final Runnable refresh = new Runnable() {
             @Override public void run() {
-                if (mClipboardDialogTab == 0) {
-                    copiesTab.setText("المنسوخات");
-                    savedTab.setText("المحفوظات");
-                } else {
-                    copiesTab.setText("المنسوخات");
-                    savedTab.setText("المحفوظات");
-                }
-                copiesTab.setTextColor(mClipboardDialogTab == 0 ? fg : (fg & 0x00FFFFFF) | 0x99000000);
-                savedTab.setTextColor(mClipboardDialogTab == 1 ? fg : (fg & 0x00FFFFFF) | 0x99000000);
-                copiesTab.setTypeface(null, mClipboardDialogTab == 0 ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
-                savedTab.setTypeface(null, mClipboardDialogTab == 1 ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+                styleClipboardTab(copiesTab, mClipboardDialogTab == 0, fg, density);
+                styleClipboardTab(savedTab, mClipboardDialogTab == 1, fg, density);
                 fillClipboardDialogList(themed, list, mClipboardDialogTab, fg, this);
             }
         };
@@ -4005,18 +3999,23 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             }
         });
         // Show immediately, then populate the list on the next frame.
-        copiesTab.setText("المنسوخات");
-        savedTab.setText("المحفوظات");
-        copiesTab.setTextColor(mClipboardDialogTab == 0 ? fg : (fg & 0x00FFFFFF) | 0x99000000);
-        savedTab.setTextColor(mClipboardDialogTab == 1 ? fg : (fg & 0x00FFFFFF) | 0x99000000);
+        styleClipboardTab(copiesTab, mClipboardDialogTab == 0, fg, density);
+        styleClipboardTab(savedTab, mClipboardDialogTab == 1, fg, density);
         mClipboardDialog = showImeDialog(builder);
         mClipboardDialog.setOnDismissListener(d -> { if (mClipboardDialog == d) mClipboardDialog = null; });
         list.post(refresh);
     }
 
+    private void styleClipboardTab(final android.widget.TextView tab, final boolean selected, final int fg, final float density) {
+        tab.setTypeface(null, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        tab.setTextColor(selected ? fg : ((fg & 0x00FFFFFF) | 0x88000000));
+        tab.setBackground(selected ? roundedBg(0x334CAF50, 10, density) : roundedBg(0x14888888, 10, density));
+    }
+
     private void fillClipboardDialogList(final android.content.Context themed, final android.widget.LinearLayout list,
             final int tab, final int fg, final Runnable refresh) {
         list.removeAllViews();
+        final float density = getResources().getDisplayMetrics().density;
         final java.util.Set<String> pinnedSet = new java.util.HashSet<>(ClipboardHistory.loadPinned(this));
         final java.util.List<String> loaded = (tab == 1) ? new java.util.ArrayList<>(pinnedSet) : ClipboardHistory.load(this);
         final java.util.List<String> items = new java.util.ArrayList<>(new java.util.LinkedHashSet<>(loaded));
@@ -4024,53 +4023,41 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             final android.widget.TextView empty = new android.widget.TextView(themed);
             empty.setText(tab == 1 ? "لا توجد عناصر محفوظة" : "لا توجد عناصر منسوخة");
             empty.setTextColor(fg);
-            empty.setAlpha(0.65f);
+            empty.setAlpha(0.6f);
             empty.setGravity(android.view.Gravity.CENTER);
-            empty.setPadding(dp(12), dp(28), dp(12), dp(28));
+            empty.setPadding(dp(12), dp(36), dp(12), dp(36));
             list.addView(empty, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
             return;
         }
         for (final String text : items) {
+            // Clean rounded card: readable 3-line preview + inline expand chevron when needed.
             final android.widget.LinearLayout card = new android.widget.LinearLayout(themed);
-            card.setOrientation(android.widget.LinearLayout.VERTICAL);
-            card.setPadding(dp(4), dp(8), dp(10), dp(6));
-            card.setBackgroundColor(0x0F888888);
+            card.setOrientation(android.widget.LinearLayout.HORIZONTAL);
             card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-
-            final android.widget.LinearLayout row = new android.widget.LinearLayout(themed);
-            row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-            row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-
-            // Telegram-style quote block: colored side bar + quote text (max 3 lines).
-            final android.view.View quoteBar = new android.view.View(themed);
-            quoteBar.setBackgroundColor(0xFF4CAF50);
-            final android.widget.LinearLayout.LayoutParams barLp = new android.widget.LinearLayout.LayoutParams(dp(3), android.view.ViewGroup.LayoutParams.MATCH_PARENT);
-            barLp.setMarginEnd(dp(10));
-            row.addView(quoteBar, barLp);
+            card.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            card.setPadding(dp(12), dp(10), dp(12), dp(10));
+            card.setBackground(roundedBg(0x14888888, 10, density));
+            card.setClickable(true);
 
             final android.widget.TextView tv = new android.widget.TextView(themed);
             tv.setTextColor(fg);
+            tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
             tv.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
-            tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
             final String collapsedText = text.length() > 600 ? text.substring(0, 600) : text;
             tv.setText(collapsedText);
             tv.setMaxLines(3);
             tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            row.addView(tv, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            card.addView(row, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+            card.addView(tv, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-            // Expand/collapse chevron: shown only when the text exceeds 3 lines.
-            final android.widget.TextView arrow = new android.widget.TextView(themed);
-            arrow.setText("⌄");
-            arrow.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20);
-            arrow.setTextColor(fg);
-            arrow.setAlpha(0.7f);
-            arrow.setGravity(android.view.Gravity.CENTER);
-            arrow.setPadding(dp(8), 0, dp(8), 0);
-            arrow.setVisibility(View.GONE);
-            arrow.setClickable(true);
-            card.addView(arrow, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(24)));
+            final android.widget.TextView expand = new android.widget.TextView(themed);
+            expand.setText("⌄");
+            expand.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18);
+            expand.setTextColor(fg);
+            expand.setAlpha(0.7f);
+            expand.setPadding(dp(10), dp(2), dp(2), dp(2));
+            expand.setClickable(true);
+            expand.setVisibility(View.GONE);
+            card.addView(expand, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
 
             final boolean[] expanded = {false};
             tv.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
@@ -4081,28 +4068,27 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                         if (layout == null) return;
                         final boolean truncated = layout.getLineCount() >= 3
                                 && (layout.getEllipsisCount(2) > 0 || collapsedText.length() < text.length());
-                        arrow.setVisibility(truncated ? View.VISIBLE : View.GONE);
+                        expand.setVisibility(truncated ? View.VISIBLE : View.GONE);
                         tv.getViewTreeObserver().removeOnGlobalLayoutListener(this);
                     } catch (Throwable ignored) {}
                 }
             });
 
-            arrow.setOnClickListener(v -> {
+            expand.setOnClickListener(v -> {
                 expanded[0] = !expanded[0];
                 if (expanded[0]) {
                     tv.setText(text);
                     tv.setMaxLines(1000);
                     tv.setEllipsize(null);
-                    arrow.setText("⌃");
+                    expand.setText("⌃");
                 } else {
                     tv.setText(collapsedText);
                     tv.setMaxLines(3);
                     tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                    arrow.setText("⌄");
+                    expand.setText("⌄");
                 }
             });
 
-            card.setClickable(true);
             card.setOnClickListener(v -> {
                 // Tapping the text pastes it into the field.
                 onTextInput(text);
@@ -4114,7 +4100,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             });
 
             final android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.setMargins(0, 0, 0, dp(6));
+            lp.setMargins(0, 0, 0, dp(8));
             list.addView(card, lp);
         }
     }
