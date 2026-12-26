@@ -651,6 +651,66 @@ public class BlidaAutofillService extends AutofillService {
         return hasStrongUserSignal(f);
     }
 
+    private static String preview(String v) {
+        if (v == null) return "";
+        return v.length() > 18 ? v.substring(0, 18) + "…" : v;
+    }
+
+    private String generateDdgAliasNow() {
+        try {
+            final String token = ToolbarConfig.getDdgToken(getApplicationContext());
+            if (token == null || token.isEmpty()) return null;
+            final java.net.URL url = new java.net.URL("https://quack.duckduckgo.com/api/email/addresses");
+            final java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("POST");
+            conn.setConnectTimeout(7000);
+            conn.setReadTimeout(7000);
+            conn.setRequestProperty("Authorization", "Bearer " + token);
+            conn.setRequestProperty("Accept", "application/json");
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36");
+            conn.setDoOutput(true);
+            conn.setFixedLengthStreamingMode(0);
+            conn.getOutputStream().close();
+            final int code = conn.getResponseCode();
+            final java.io.InputStream is = (code >= 200 && code < 300) ? conn.getInputStream() : conn.getErrorStream();
+            final java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+            if (is != null) {
+                final byte[] buf = new byte[1024];
+                int n; while ((n = is.read(buf)) > 0) baos.write(buf, 0, n); is.close();
+            }
+            conn.disconnect();
+            if (code >= 200 && code < 300) {
+                final org.json.JSONObject obj = new org.json.JSONObject(baos.toString("UTF-8"));
+                final String addr = obj.optString("address", "");
+                if (!addr.isEmpty()) {
+                    final String email = addr.contains("@") ? addr : (addr + "@duck.com");
+                    try { ToolbarConfig.setLastDdgAlias(getApplicationContext(), email); } catch (Throwable ignored) {}
+                    try { GmailStore.setAlias(getApplicationContext(), email); } catch (Throwable ignored) {}
+                    return email;
+                }
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static String labelForLogin(BitwardenImport.Login login) {
+        String n = login.name == null ? "" : login.name.trim();
+        if ("null".equalsIgnoreCase(n)) n = "";
+        String u = login.username == null ? "" : login.username.trim();
+        if ("null".equalsIgnoreCase(u)) u = "";
+        if (!n.isEmpty()) return n;
+        if (!u.isEmpty()) return u;
+        String uri = login.uri == null ? "" : login.uri.trim();
+        if ("null".equalsIgnoreCase(uri)) uri = "";
+        if (!uri.isEmpty()) {
+            String dom = uri.replace("https://","").replace("http://","").replace("www.","");
+            if (dom.contains("/")) dom = dom.substring(0, dom.indexOf('/'));
+            if (!dom.isEmpty()) return dom;
+        }
+        return "Account";
+    }
+
+
     private static void partitionLoginFields(List<Field> fields, List<Field> pwdOut, List<Field> userOut) {
         List<Field> unknownText = new ArrayList<>();
         for (Field f : fields) {
