@@ -46,88 +46,88 @@ public class BlidaAutofillService extends AutofillService {
 
             FillResponse.Builder response = new FillResponse.Builder();
 
-            // Try Bitwarden vault matches for login/password/OTP contexts.
+            // Classify fields by their role (password / user / OTP).
             String webDomain = extractWebDomain(structure);
             String pkg = getPackageNameSafe(structure);
-            boolean hasPassword = false;
-            boolean hasUser = false;
-            boolean hasOtp = false;
-            for (Field f : fields) {
-                if (isPasswordField(f)) hasPassword = true;
-                if (isEmailField(f) || isUsernameField(f)) hasUser = true;
-                if (isOtpField(f)) hasOtp = true;
-            }
 
-            boolean forceOtpByDomain = isGoogleAccountsDomain(webDomain) && !hasPassword;
-            if (hasOtp || (!hasPassword && !hasUser && looksLikeOtpScreen(fields)) || forceOtpByDomain) {
-                java.util.List<BitwardenImport.Login> matches = BitwardenVaultStore.findMatches(getApplicationContext(), webDomain, pkg);
-                if (matches != null && !matches.isEmpty()) {
-                    int added = 0;
-                    for (BitwardenImport.Login login : matches) {
-                        if (added >= 8) break;
-                        if (login.totp == null || login.totp.isEmpty()) continue;
-                        String code = makeTotpCode(login.totp);
-                        if (code == null) continue;
-                        Dataset.Builder d = new Dataset.Builder();
-                        boolean anyD = false;
-                        for (Field f : fields) {
-                            if (isOtpField(f) || (!hasPassword && !hasUser && looksLikeSingleCodeField(f)) || (forceOtpByDomain && isOtpCandidateField(f))) {
-                                anyD |= fillField(d, f, code, labelForLogin(login));
-                            }
+            List<Field> pwdFields = new ArrayList<>();
+            List<Field> userFields = new ArrayList<>();
+            partitionLoginFields(fields, pwdFields, userFields);
+
+            boolean hasPassword = !pwdFields.isEmpty();
+            boolean hasUser = !userFields.isEmpty();
+            boolean hasExplicitOtp = false;
+            int codeLikeCount = 0;
+            for (Field f : fields) {
+                if (isOtpField(f)) hasExplicitOtp = true;
+                if (looksLikeSingleCodeField(f)) codeLikeCount++;
+            }
+            boolean otpOnlyScreen = !hasPassword && !hasUser && codeLikeCount >= 1 && codeLikeCount <= 2;
+            boolean forcedOtpDomain = isGoogleAccountsDomain(webDomain) && !hasPassword && !hasUser;
+            boolean otpRoute = (hasExplicitOtp || otpOnlyScreen || forcedOtpDomain) && !hasPassword;
+
+            List<BitwardenImport.Login> matches = BitwardenVaultStore.findMatches(getApplicationContext(), webDomain, pkg);
+
+            if (otpRoute && matches != null && !matches.isEmpty()) {
+                int added = 0;
+                for (BitwardenImport.Login login : matches) {
+                    if (added >= 8) break;
+                    if (login.totp == null || login.totp.isEmpty()) continue;
+                    String code = makeTotpCode(login.totp);
+                    if (code == null) continue;
+                    Dataset.Builder d = new Dataset.Builder();
+                    boolean anyOtp = false;
+                    for (Field f : fields) {
+                        boolean otpTarget = isOtpField(f)
+                                || (otpOnlyScreen && looksLikeSingleCodeField(f))
+                                || (forcedOtpDomain && isOtpCandidateField(f));
+                        if (otpTarget) {
+                            anyOtp |= fillField(d, f, code, labelForLogin(login));
+                        } else if (hasUser && userFields.contains(f)
+                                && login.username != null && !login.username.isEmpty()) {
+                            fillField(d, f, login.username, labelForLogin(login));
                         }
-                        if (anyD) { response.addDataset(d.build()); added++; }
                     }
-                    if (added > 0) {
-                        callback.onSuccess(response.build());
-                        return;
-                    }
+                    if (anyOtp) { response.addDataset(d.build()); added++; }
+                }
+                if (added > 0) {
+                    callback.onSuccess(response.build());
+                    return;
                 }
             }
 
-            if (hasPassword || hasUser) {
-                java.util.List<BitwardenImport.Login> matches = BitwardenVaultStore.findMatches(getApplicationContext(), webDomain, pkg);
-                if (matches != null && !matches.isEmpty()) {
-                    int added = 0;
-                    for (BitwardenImport.Login login : matches) {
-                        if (added >= 8) break;
-                        Dataset.Builder d = new Dataset.Builder();
-                        boolean anyD = false;
-                        // collect roles
-                        java.util.List<Field> pwdFields = new java.util.ArrayList<>();
-                        java.util.List<Field> userFields = new java.util.ArrayList<>();
-                        for (Field f : fields) {
-                            if (isOtpField(f)) continue;
-                            boolean pwd = isPasswordField(f);
-                            boolean user = !pwd && (isEmailField(f) || isUsernameField(f) || looksLikeUsernameField(f));
-                            if (pwd) pwdFields.add(f);
-                            else if (user) userFields.add(f);
+            if ((hasPassword || hasUser) && matches != null && !matches.isEmpty()) {
+                int added = 0;
+                for (BitwardenImport.Login login : matches) {
+                    if (added >= 8) break;
+                    Dataset.Builder d = new Dataset.Builder();
+                    boolean anyD = false;
+                    for (Field f : pwdFields) {
+                        if (login.password != null && !login.password.isEmpty()) {
+                            anyD |= fillField(d, f, login.password, labelForLogin(login));
                         }
-                        // fallback: one unknown text field + password field => unknown is username
-                        if (userFields.isEmpty() && !pwdFields.isEmpty()) {
+                    }
+                    for (Field f : userFields) {
+                        if (login.username != null && !login.username.isEmpty()) {
+                            anyD |= fillField(d, f, login.username, labelForLogin(login));
+                        }
+                    }
+                    // Also offer the TOTP for an explicit OTP field on the same login screen.
+                    if (hasExplicitOtp && login.totp != null && !login.totp.isEmpty()) {
+                        String code = makeTotpCode(login.totp);
+                        if (code != null) {
                             for (Field f : fields) {
-                                if (isOtpField(f) || isPasswordField(f)) continue;
-                                if (isTextLikeField(f)) { userFields.add(f); break; }
+                                if (isOtpField(f)) {
+                                    anyD |= fillField(d, f, code, labelForLogin(login));
+                                }
                             }
                         }
-                        // fallback: one unknown text field and no password field classified but only 1 field => username
-                        if (userFields.isEmpty() && pwdFields.isEmpty()) {
-                            for (Field f : fields) {
-                                if (isOtpField(f)) continue;
-                                if (isTextLikeField(f)) { userFields.add(f); break; }
-                            }
-                        }
-                        for (Field f : pwdFields) {
-                            if (login.password != null && !login.password.isEmpty()) anyD |= fillField(d, f, login.password, labelForLogin(login));
-                        }
-                        for (Field f : userFields) {
-                            if (login.username != null && !login.username.isEmpty()) anyD |= fillField(d, f, login.username, labelForLogin(login));
-                        }
-                        if (anyD) { response.addDataset(d.build()); added++; }
                     }
-                    if (added > 0) {
-                        callback.onSuccess(response.build());
-                        return;
-                    }
+                    if (anyD) { response.addDataset(d.build()); added++; }
+                }
+                if (added > 0) {
+                    callback.onSuccess(response.build());
+                    return;
                 }
             }
 
@@ -147,7 +147,17 @@ public class BlidaAutofillService extends AutofillService {
                 boolean anyD=false;
                 String sharedPasswordD=null;
                 for (Field f: fields) {
-                    anyD |= fillField(d, f, isEmailField(f) ? alias : (isPasswordField(f) ? (sharedPasswordD!=null?sharedPasswordD:(sharedPasswordD=randomPassword())) : generateFor(f)));
+                    if (isOtpField(f)) continue;
+                    String value;
+                    if (isEmailField(f)) {
+                        value = alias;
+                    } else if (isPasswordField(f)) {
+                        if (sharedPasswordD == null) sharedPasswordD = randomPassword();
+                        value = sharedPasswordD;
+                    } else {
+                        value = generateFor(f);
+                    }
+                    anyD |= fillField(d, f, value);
                 }
                 if (anyD) response.addDataset(d.build());
                 callback.onSuccess(response.build());
@@ -158,6 +168,7 @@ public class BlidaAutofillService extends AutofillService {
             boolean any = false;
             String sharedPassword = null;
             for (Field f : fields) {
+                if (isOtpField(f)) continue;
                 String value;
                 if (isPasswordField(f)) {
                     if (sharedPassword == null) sharedPassword = randomPassword();
@@ -193,6 +204,7 @@ public class BlidaAutofillService extends AutofillService {
             for (Field f : fields) {
                 String val = f.value == null ? "" : f.value.trim();
                 if (val.isEmpty()) continue;
+                if (isOtpField(f)) continue;
                 if (isPasswordField(f) && password.isEmpty()) password = val;
                 else if ((isEmailField(f) || isUsernameField(f)) && username.isEmpty()) username = val;
             }
@@ -224,9 +236,9 @@ public class BlidaAutofillService extends AutofillService {
         int inputType = node.getInputType();
         String hint = firstHint(hints);
         CharSequence nh = node.getHint();
-        String nodeHint = nh == null ? "" : nh.toString().toLowerCase(Locale.ROOT);
+        String nodeHint = normalizeId(nh);
         String nodeIdStr = "";
-        try { CharSequence idEntry = node.getIdEntry(); if (idEntry != null) nodeIdStr = idEntry.toString().toLowerCase(Locale.ROOT); } catch (Throwable ignored) {}
+        try { nodeIdStr = normalizeId(node.getIdEntry()); } catch (Throwable ignored) {}
         String htmlAuto = htmlAutocomplete(node);
         if (hint == null && htmlAuto != null) hint = htmlAuto;
         else if (hint != null && htmlAuto != null && !hint.contains(htmlAuto)) hint = hint + " " + htmlAuto;
@@ -246,27 +258,87 @@ public class BlidaAutofillService extends AutofillService {
         for (int i = 0; i < node.getChildCount(); i++) collectFields(node.getChildAt(i), out);
     }
 
+    private static String normalizeId(CharSequence raw) {
+        if (raw == null) return "";
+        String src = raw.toString();
+        StringBuilder out = new StringBuilder(src.length() + 8);
+        for (int i = 0; i < src.length(); i++) {
+            char c = src.charAt(i);
+            if (i > 0 && Character.isUpperCase(c) && !Character.isUpperCase(src.charAt(i - 1))) {
+                out.append(' ');
+            }
+            if (c == ':' || c == '/' || c == '-' || c == '.' || c == '_' || c == '#') {
+                out.append(' ');
+            } else {
+                out.append(Character.toLowerCase(c));
+            }
+        }
+        return out.toString().trim();
+    }
+
     private static String htmlAutocomplete(AssistStructure.ViewNode node) {
         try {
             android.view.ViewStructure.HtmlInfo html = node.getHtmlInfo();
             if (html == null) return null;
             java.util.List<android.util.Pair<String, String>> attrs = html.getAttributes();
             if (attrs == null) return null;
+            StringBuilder ac = new StringBuilder();
+            StringBuilder type = new StringBuilder();
+            StringBuilder nm = new StringBuilder();
             for (android.util.Pair<String, String> a : attrs) {
                 if (a == null) continue;
                 String k = a.first == null ? "" : a.first.toLowerCase(Locale.ROOT);
                 String v = a.second == null ? "" : a.second.toLowerCase(Locale.ROOT);
-                if (k.equals("autocomplete") || k.equals("name") || k.equals("type")) {
-                    if (v.contains("current-password") || v.equals("password")) return "password";
-                    if (v.contains("new-password")) return "password";
-                    if (v.contains("username")) return "username";
-                    if (v.contains("email")) return "email";
-                    if (v.contains("one-time-code") || v.contains("otp")) return "one_time_code";
-                    if (v.contains("tel")) return "phone";
+                if (k.equals("autocomplete")) {
+                    ac.append(' ').append(v);
+                } else if (k.equals("type")) {
+                    type.append(' ').append(v);
+                } else if (k.equals("name") || k.equals("id")) {
+                    nm.append(' ').append(normalizeId(a.second));
                 }
             }
+            String acs = ac.toString();
+            String tys = type.toString();
+            String nms = nm.toString();
+            if (tys.contains("password")) return "password";
+            if (acs.contains("one-time-code") || acs.contains("one time code")) return "one_time_code";
+            if (acs.contains("new-password") || acs.contains("current-password") || acs.contains("password")) return "password";
+            if (acs.contains("email")) return "email";
+            if (acs.contains("username")) return "username";
+            if (acs.contains("tel")) return "phone";
+            if (hasToken(nms, "password") || nms.contains("password") || hasToken(nms, "passwd") || hasToken(nms, "pwd")) return "password";
+            if (hasToken(nms, "otp") || hasToken(nms, "totp") || hasToken(nms, "onetimecode") || hasToken(nms, "2fa")) return "one_time_code";
+            if (hasToken(nms, "email") || hasToken(nms, "mail") || hasToken(nms, "emailaddress")) return "email";
+            if (hasToken(nms, "username") || hasToken(nms, "userid") || hasToken(nms, "login") || hasToken(nms, "identifier") || hasToken(nms, "account")) return "username";
+            if (hasToken(nms, "phone") || hasToken(nms, "mobile") || hasToken(nms, "tel")) return "phone";
         } catch (Throwable ignored) {}
         return null;
+    }
+
+    private static String low(String s) {
+        return s == null ? "" : s.toLowerCase(Locale.ROOT);
+    }
+
+    private static boolean hasToken(String s, String token) {
+        if (s == null || token == null || token.isEmpty()) return false;
+        int from = 0;
+        while (true) {
+            int i = s.indexOf(token, from);
+            if (i < 0) return false;
+            boolean left = i == 0 || !Character.isLetterOrDigit(s.charAt(i - 1));
+            int end = i + token.length();
+            boolean right = end >= s.length() || !Character.isLetterOrDigit(s.charAt(end));
+            if (left && right) return true;
+            from = i + 1;
+        }
+    }
+
+    private static boolean containsAny(String s, String... needles) {
+        if (s == null) return false;
+        for (String n : needles) {
+            if (n != null && !n.isEmpty() && s.contains(n)) return true;
+        }
+        return false;
     }
 
     private static String firstHint(String[] hints) {
@@ -329,6 +401,7 @@ public class BlidaAutofillService extends AutofillService {
     }
 
     private String generateFor(Field f) {
+        if (isOtpField(f)) return null;
         String hint = f.hint == null ? "" : f.hint;
         int inputType = f.inputType;
         int variation = inputType & InputType.TYPE_MASK_VARIATION;
@@ -391,35 +464,108 @@ public class BlidaAutofillService extends AutofillService {
 
 
     private static boolean isEmailField(Field f) {
-        String hint = f.hint == null ? "" : f.hint;
-        String nh = f.nodeHint == null ? "" : f.nodeHint;
-        String nid = f.nodeId == null ? "" : f.nodeId;
+        if (f == null) return false;
+        if (isPasswordField(f) || isOtpField(f) || isPhoneField(f)) return false;
+        return hasStrongUserSignal(f);
+    }
+
+    private static boolean hasHardPasswordSignal(Field f) {
+        if (f == null) return false;
         int variation = f.inputType & InputType.TYPE_MASK_VARIATION;
-        String all = hint + " " + nh + " " + nid;
-        return all.contains("email") || all.contains("e-mail")
-                || all.contains("identifier") || all.contains("login") || all.contains("account")
-                || all.contains("username")
-                || variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
-                || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS;
+        if (variation == InputType.TYPE_TEXT_VARIATION_PASSWORD
+                || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD) return true;
+        String hint = low(f.hint);
+        if (hint.contains("password") || hint.contains("passwd") || hint.contains("passcode")
+                || containsAny(hint, "كلمة المرور", "كلمة السر", "الرقم السري", "باسورد")) return true;
+        String ids = low(f.nodeHint) + " " + low(f.nodeId);
+        if (ids.contains("password") || ids.contains("passwd") || ids.contains("passcode")
+                || containsAny(ids, "كلمة المرور", "كلمة السر", "الرقم السري", "باسورد")) return true;
+        return hasToken(ids, "pwd") || hasToken(ids, "pass");
+    }
+
+    private static boolean isVisiblePasswordVariation(Field f) {
+        return (f.inputType & InputType.TYPE_MASK_VARIATION) == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD;
+    }
+
+    private static boolean hasStrongUserSignal(Field f) {
+        if (f == null) return false;
+        int variation = f.inputType & InputType.TYPE_MASK_VARIATION;
+        if (variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS) return true;
+        String hint = low(f.hint);
+        if (hint.contains("username") || hint.contains("email") || hint.contains("emailaddress")
+                || hint.contains("identifier") || hint.contains("login")
+                || containsAny(hint, "البريد", "الايميل", "الإيميل", "ايميل", "المستخدم", "اسم المستخدم")) return true;
+        String ids = low(f.nodeHint) + " " + low(f.nodeId);
+        if (ids.contains("username") || ids.contains("email") || ids.contains("identifier")
+                || ids.contains("login") || ids.contains("account")
+                || containsAny(ids, "البريد", "الايميل", "الإيميل", "ايميل", "المستخدم", "اسم المستخدم")) return true;
+        String[] toks = {"username", "email", "mail", "user", "login", "identifier", "account"};
+        for (String t : toks) {
+            if (hasToken(ids, t)) return true;
+        }
+        return false;
+    }
+
+    private static boolean isPhoneField(Field f) {
+        if (f == null) return false;
+        int cls = f.inputType & InputType.TYPE_MASK_CLASS;
+        if (cls == InputType.TYPE_CLASS_PHONE) return true;
+        String hint = low(f.hint);
+        if (hint.contains("phone") || hint.contains("telephone") || hasToken(hint, "tel") || hint.contains("mobile")) return true;
+        String ids = low(f.nodeHint) + " " + low(f.nodeId);
+        return hasToken(ids, "phone") || hasToken(ids, "telephone") || hasToken(ids, "mobile")
+                || hasToken(ids, "tel") || hasToken(ids, "cellphone") || ids.contains("phonenumber");
+    }
+
+    private static boolean isPasswordField(Field f) {
+        if (f == null) return false;
+        if (hasHardPasswordSignal(f)) return true;
+        // Some apps use textVisiblePassword for username/email fields to disable
+        // suggestions. Only treat it as a password when there is no user signal.
+        return isVisiblePasswordVariation(f) && !hasStrongUserSignal(f) && !isOtpField(f);
     }
 
     private static boolean isOtpField(Field f) {
-        String hint = f.hint == null ? "" : f.hint.toLowerCase(Locale.ROOT);
-        String label = f.label == null ? "" : f.label.toLowerCase(Locale.ROOT);
-        String nh = f.nodeHint == null ? "" : f.nodeHint;
-        String nid = f.nodeId == null ? "" : f.nodeId;
-        int cls = f.inputType & InputType.TYPE_MASK_CLASS;
-        String all = hint + " " + label + " " + nh + " " + nid;
-        if (hint.contains("otp") || hint.contains("one_time_code") || hint.contains("onetimecode") || hint.contains("sms_otp") || hint.contains("2fa") || hint.contains("totp")) return true;
-        if (all.contains("otp") || all.contains("totp") || all.contains("one_time") || all.contains("onetime") || all.contains("2fa")
-                || all.contains("verification") || all.contains("verif") || all.contains("authenticator")
-                || all.contains("رمز") || all.contains("كود") || all.contains("التحقق") || all.contains("توثيق")
-                || all.contains("code") || all.contains("pin")) {
-            // avoid normal password/username fields
-            boolean looksPassword = all.contains("password") || all.contains("passcode_field");
-            if (!looksPassword) return true;
+        if (f == null) return false;
+        String hint = low(f.hint);
+        String label = low(f.label);
+        String ids = low(f.nodeHint) + " " + low(f.nodeId);
+        String combined = ids + " " + label;
+
+        // Explicit OTP / one-time-code hints (autofill hints or HTML autocomplete).
+        if (hint.contains("otp") || hint.contains("one_time_code") || hint.contains("onetimecode")
+                || hint.contains("one-time-code") || hint.contains("smsotp") || hint.contains("sms_otp")
+                || hint.contains("totp") || hint.contains("2fa") || hint.contains("mfa")
+                || hint.contains("twofactor") || hint.contains("two_factor")) return true;
+
+        if (hasHardPasswordSignal(f)) return false;
+        int variation = f.inputType & InputType.TYPE_MASK_VARIATION;
+        if (variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS) return false;
+        if ((f.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_PHONE) return false;
+
+        // "code" / "pin" words that are not OTP.
+        if (containsAny(combined, "zip", "postal", "postcode", "country", "promo", "coupon",
+                "invite", "referral", "currency", "color", "colour", "barcode", "language",
+                "airport", "area code", "areacode", "dial", "phone", "mobile", "telephone")) return false;
+        if (hasToken(combined, "area") || hasToken(combined, "tel")) return false;
+
+        boolean arabicOtp = containsAny(combined, "رمز", "كود", "توثيق", "التحقق") || containsAny(combined, "تحقق");
+        boolean codeToken = hasToken(ids, "code") || hasToken(ids, "codes") || hasToken(label, "code")
+                || hasToken(ids, "pin") || hasToken(label, "pin")
+                || containsAny(ids, "verificationcode", "verifycode", "verifcode", "securitycode",
+                        "authcode", "smscode", "emailcode", "onetimecode");
+        boolean otpWord = containsAny(ids, "otp", "totp", "one_time", "onetime", "onetimecode",
+                "2fa", "mfa", "twofactor", "two_factor", "authenticator")
+                || codeToken || arabicOtp;
+        if (!otpWord) return false;
+
+        // A strong user/email field is not OTP unless its id/hint explicitly says code/otp.
+        if (hasStrongUserSignal(f) && !containsAny(ids, "code", "otp", "totp", "pin", "verification", "verify", "verif", "token", "auth") && !arabicOtp) {
+            return false;
         }
-        return false;
+        return true;
     }
 
     private static String makeTotpCode(String totp) {
@@ -462,10 +608,14 @@ public class BlidaAutofillService extends AutofillService {
 
     private static boolean isOtpCandidateField(Field f) {
         if (f == null) return false;
+        if (isPasswordField(f) || hasStrongUserSignal(f) || isPhoneField(f) || isOtpField(f)) return false;
         int cls = f.inputType & InputType.TYPE_MASK_CLASS;
         if (cls != InputType.TYPE_CLASS_NUMBER && cls != InputType.TYPE_CLASS_TEXT && cls != 0) return false;
-        String all = ((f.hint == null ? "" : f.hint) + " " + (f.nodeHint == null ? "" : f.nodeHint) + " " + (f.nodeId == null ? "" : f.nodeId) + " " + (f.label == null ? "" : f.label)).toLowerCase(Locale.ROOT);
-        if (all.contains("password") || all.contains("search") || all.contains("email") || all.contains("username")) return false;
+        int variation = f.inputType & InputType.TYPE_MASK_VARIATION;
+        if (variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS) return false;
+        String all = low(f.hint) + " " + low(f.nodeHint) + " " + low(f.nodeId) + " " + low(f.label);
+        if (containsAny(all, "search", "query", "find", "email", "user", "login", "account", "identifier")) return false;
         return true;
     }
 
@@ -477,104 +627,49 @@ public class BlidaAutofillService extends AutofillService {
 
     private static boolean looksLikeUsernameField(Field f) {
         if (f == null) return false;
-        String all = ((f.hint == null ? "" : f.hint) + " " + (f.nodeHint == null ? "" : f.nodeHint) + " " + (f.nodeId == null ? "" : f.nodeId)).toLowerCase(Locale.ROOT);
-        return all.contains("user") || all.contains("login") || all.contains("email") || all.contains("account") || all.contains("identifier");
+        if (isPasswordField(f) || isOtpField(f) || isPhoneField(f)) return false;
+        return hasStrongUserSignal(f);
     }
 
     private static boolean looksLikeSingleCodeField(Field f) {
         if (f == null) return false;
+        if (hasHardPasswordSignal(f)) return false;
+        if (hasStrongUserSignal(f) || isPhoneField(f)) return false;
+        if (isOtpField(f)) return true;
         int cls = f.inputType & InputType.TYPE_MASK_CLASS;
         if (cls != InputType.TYPE_CLASS_NUMBER && cls != InputType.TYPE_CLASS_TEXT && cls != 0) return false;
-        String nh = f.nodeHint == null ? "" : f.nodeHint;
-        String nid = f.nodeId == null ? "" : f.nodeId;
-        String hint = f.hint == null ? "" : f.hint;
-        String all = hint + " " + nh + " " + nid + " " + (f.label == null ? "" : f.label.toLowerCase(Locale.ROOT));
-        // exclude obvious non-otp
-        if (all.contains("password") || all.contains("email") || all.contains("user") || all.contains("search") || all.contains("phone")) return false;
-        // generic code-ish field on a page with matched account
-        return cls == InputType.TYPE_CLASS_NUMBER || all.contains("code") || all.contains("otp") || all.contains("totp") || all.contains("pin") || all.contains("digit");
-    }
-
-    private static boolean isPasswordField(Field f) {
-        String hint = f.hint == null ? "" : f.hint;
-        String nh = f.nodeHint == null ? "" : f.nodeHint;
-        String nid = f.nodeId == null ? "" : f.nodeId;
-        int variation = f.inputType & InputType.TYPE_MASK_VARIATION;
-        String all = hint + " " + nh + " " + nid;
-        return all.contains("password") || all.contains("passwort")
-                || variation == InputType.TYPE_TEXT_VARIATION_PASSWORD
-                || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
-                || variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD;
-    }
-
-    private static String preview(String v) {
-        if (v == null) return "";
-        return v.length() > 18 ? v.substring(0, 18) + "…" : v;
-    }
-
-    private String generateDdgAliasNow() {
-        try {
-            final String token = ToolbarConfig.getDdgToken(getApplicationContext());
-            if (token == null || token.isEmpty()) return null;
-            final java.net.URL url = new java.net.URL("https://quack.duckduckgo.com/api/email/addresses");
-            final java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
-            conn.setRequestMethod("POST");
-            conn.setConnectTimeout(7000);
-            conn.setReadTimeout(7000);
-            conn.setRequestProperty("Authorization", "Bearer " + token);
-            conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36");
-            conn.setDoOutput(true);
-            conn.setFixedLengthStreamingMode(0);
-            conn.getOutputStream().close();
-            final int code = conn.getResponseCode();
-            final java.io.InputStream is = (code >= 200 && code < 300) ? conn.getInputStream() : conn.getErrorStream();
-            final java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
-            if (is != null) {
-                final byte[] buf = new byte[1024];
-                int n; while ((n = is.read(buf)) > 0) baos.write(buf, 0, n); is.close();
-            }
-            conn.disconnect();
-            if (code >= 200 && code < 300) {
-                final org.json.JSONObject obj = new org.json.JSONObject(baos.toString("UTF-8"));
-                final String addr = obj.optString("address", "");
-                if (!addr.isEmpty()) {
-                    final String email = addr.contains("@") ? addr : (addr + "@duck.com");
-                    try { ToolbarConfig.setLastDdgAlias(getApplicationContext(), email); } catch (Throwable ignored) {}
-                    try { GmailStore.setAlias(getApplicationContext(), email); } catch (Throwable ignored) {}
-                    return email;
-                }
-            }
-        } catch (Throwable ignored) {}
-        return null;
-    }
-
-    private static String labelForLogin(BitwardenImport.Login login) {
-        String n = login.name == null ? "" : login.name.trim();
-        if ("null".equalsIgnoreCase(n)) n = "";
-        String u = login.username == null ? "" : login.username.trim();
-        if ("null".equalsIgnoreCase(u)) u = "";
-        if (!n.isEmpty()) return n;
-        if (!u.isEmpty()) return u;
-        String uri = login.uri == null ? "" : login.uri.trim();
-        if ("null".equalsIgnoreCase(uri)) uri = "";
-        if (!uri.isEmpty()) {
-            String dom = uri.replace("https://","").replace("http://","").replace("www.","");
-            if (dom.contains("/")) dom = dom.substring(0, dom.indexOf('/'));
-            if (!dom.isEmpty()) return dom;
-        }
-        return "Account";
+        String all = low(f.hint) + " " + low(f.nodeHint) + " " + low(f.nodeId) + " " + low(f.label);
+        if (containsAny(all, "password", "email", "user", "search", "phone", "mobile", "tel",
+                "zip", "postal", "country", "area", "promo", "coupon", "invite", "referral",
+                "age", "price", "amount", "quantity", "card", "cvv", "cvc", "expiry", "birth", "date")) return false;
+        return cls == InputType.TYPE_CLASS_NUMBER;
     }
 
     private static boolean isUsernameField(Field f) {
-        String hint = f.hint == null ? "" : f.hint;
-        String nh = f.nodeHint == null ? "" : f.nodeHint;
-        String nid = f.nodeId == null ? "" : f.nodeId;
-        int variation = f.inputType & InputType.TYPE_MASK_VARIATION;
-        return hint.contains("username") || nh.contains("username") || nid.contains("username")
-                || nh.contains("login") || nid.contains("login")
-                || variation == InputType.TYPE_TEXT_VARIATION_PERSON_NAME
-                || variation == InputType.TYPE_TEXT_VARIATION_NORMAL && (nh.contains("user") || nid.contains("user"));
+        if (f == null) return false;
+        if (isPasswordField(f) || isOtpField(f) || isPhoneField(f)) return false;
+        return hasStrongUserSignal(f);
+    }
+
+    private static void partitionLoginFields(List<Field> fields, List<Field> pwdOut, List<Field> userOut) {
+        List<Field> unknownText = new ArrayList<>();
+        for (Field f : fields) {
+            if (isOtpField(f)) continue;
+            if (isPasswordField(f)) { pwdOut.add(f); continue; }
+            if (isEmailField(f) || isUsernameField(f)) { userOut.add(f); continue; }
+            if (isTextLikeField(f)) unknownText.add(f);
+        }
+        // If we found password field(s) but no classified username/email field,
+        // treat the closest text field before the password as the username.
+        if (userOut.isEmpty() && !pwdOut.isEmpty()) {
+            int firstPwdIdx = fields.indexOf(pwdOut.get(0));
+            Field best = null;
+            for (Field f : unknownText) {
+                if (fields.indexOf(f) < firstPwdIdx) { best = f; break; }
+            }
+            if (best == null && !unknownText.isEmpty()) best = unknownText.get(0);
+            if (best != null) userOut.add(best);
+        }
     }
 
     private static String extractWebDomain(AssistStructure structure) {
