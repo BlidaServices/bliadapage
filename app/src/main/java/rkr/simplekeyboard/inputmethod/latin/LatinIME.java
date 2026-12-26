@@ -3993,7 +3993,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         savedTab.setOnClickListener(v -> { mClipboardDialogTab = 1; refresh.run(); });
 
         final AlertDialog.Builder builder = new AlertDialog.Builder(themed);
-        builder.setTitle("الحافظة");
         builder.setView(root);
         builder.setNegativeButton("إغلاق", null);
         builder.setNeutralButton("مسح الكل", (d, w) -> {
