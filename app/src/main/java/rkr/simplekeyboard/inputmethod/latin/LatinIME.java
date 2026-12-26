@@ -106,6 +106,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private View mSymbolsPanelView;
     private ClipboardPanelHelper mClipboardPanel;
     private View mClipboardPanelView;
+    private AlertDialog mClipboardDialog;
+    private int mClipboardDialogTab = 0;
     private int mToolbarPage = 0;
     private final java.util.ArrayDeque<String> mUndoStack = new java.util.ArrayDeque<>();
     private boolean mDeleteSwipeConsumed = false;
@@ -3871,8 +3873,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     }
 
     private void confirmClearPinnedClipboard() {
-        final boolean pinnedPage = mClipboardPanel != null && mClipboardPanel.isPinnedPage();
-        final String msg = pinnedPage ? "Clear saved items?" : "Clear copied items?";
+        final boolean pinnedPage = (mClipboardDialog != null && mClipboardDialog.isShowing() && mClipboardDialogTab == 1)
+                || (mClipboardPanel != null && mClipboardPanel.isPinnedPage());
+        final String msg = pinnedPage ? "مسح كل العناصر المحفوظة؟" : "مسح كل العناصر المنسوخة؟";
         final AlertDialog.Builder builder = new AlertDialog.Builder(this)
                 .setTitle(R.string.clipboard_history_clear)
                 .setMessage(msg)
@@ -3880,6 +3883,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                     if (pinnedPage) ClipboardHistory.clearPinned(LatinIME.this);
                     else ClipboardHistory.clear(LatinIME.this);
                     if (mClipboardPanel != null) mClipboardPanel.refresh();
+                    if (mClipboardDialog != null && mClipboardDialog.isShowing()) {
+                        try { mClipboardDialog.dismiss(); } catch (Throwable ignored) {}
+                    }
                 })
                 .setNegativeButton(android.R.string.cancel, null);
         showImeDialog(builder);
@@ -3918,14 +3924,204 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     private void toggleClipboardPanel() {
         try {
-            // Closing is done only through the ABC button inside the panel.
-            if (mClipboardPanelView != null && mClipboardPanelView.getVisibility() == View.VISIBLE) {
+            if (mClipboardDialog != null && mClipboardDialog.isShowing()) {
+                mClipboardDialog.dismiss();
+                mClipboardDialog = null;
                 return;
             }
-            showClipboardPanel();
+            showClipboardDialog();
         } catch (final Throwable t) {
             writeCrashLog(this, "TOGGLE EX:\n" + android.util.Log.getStackTraceString(t));
         }
+    }
+
+    private void showClipboardDialog() {
+        final android.view.ContextThemeWrapper themed = new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
+        final int fg = themeTextColor(themed);
+        final android.widget.LinearLayout root = new android.widget.LinearLayout(themed);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+        root.setPadding(dp(8), dp(4), dp(8), dp(4));
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+
+        final android.widget.LinearLayout tabs = new android.widget.LinearLayout(themed);
+        tabs.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        tabs.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        final android.widget.TextView copiesTab = new android.widget.TextView(themed);
+        copiesTab.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
+        copiesTab.setGravity(android.view.Gravity.CENTER);
+        copiesTab.setPadding(dp(4), dp(10), dp(4), dp(10));
+        copiesTab.setClickable(true);
+        final android.widget.TextView savedTab = new android.widget.TextView(themed);
+        savedTab.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
+        savedTab.setGravity(android.view.Gravity.CENTER);
+        savedTab.setPadding(dp(4), dp(10), dp(4), dp(10));
+        savedTab.setClickable(true);
+        tabs.addView(copiesTab, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tabs.addView(savedTab, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        root.addView(tabs, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final android.view.View divider = new android.view.View(themed);
+        divider.setBackgroundColor(0x33888888);
+        root.addView(divider, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+
+        final android.widget.LinearLayout list = new android.widget.LinearLayout(themed);
+        list.setOrientation(android.widget.LinearLayout.VERTICAL);
+        list.setPadding(dp(2), dp(4), dp(2), dp(4));
+        list.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        final android.widget.ScrollView sv = new android.widget.ScrollView(themed);
+        sv.setFillViewport(false);
+        sv.addView(list, new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(sv, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(360)));
+
+        final Runnable refresh = new Runnable() {
+            @Override public void run() {
+                if (mClipboardDialogTab == 0) {
+                    copiesTab.setText("المنسوخات");
+                    savedTab.setText("المحفوظات");
+                } else {
+                    copiesTab.setText("المنسوخات");
+                    savedTab.setText("المحفوظات");
+                }
+                copiesTab.setTextColor(mClipboardDialogTab == 0 ? fg : (fg & 0x00FFFFFF) | 0x99000000);
+                savedTab.setTextColor(mClipboardDialogTab == 1 ? fg : (fg & 0x00FFFFFF) | 0x99000000);
+                copiesTab.setTypeface(null, mClipboardDialogTab == 0 ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+                savedTab.setTypeface(null, mClipboardDialogTab == 1 ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+                fillClipboardDialogList(themed, list, mClipboardDialogTab, fg, LatinIME.this);
+            }
+        };
+        copiesTab.setOnClickListener(v -> { mClipboardDialogTab = 0; refresh.run(); });
+        savedTab.setOnClickListener(v -> { mClipboardDialogTab = 1; refresh.run(); });
+
+        final AlertDialog.Builder builder = new AlertDialog.Builder(themed);
+        builder.setTitle("الحافظة");
+        builder.setView(root);
+        builder.setNegativeButton("إغلاق", null);
+        builder.setNeutralButton("مسح الكل", (d, w) -> {
+            if (mClipboardDialogTab == 1) {
+                ClipboardHistory.clearPinned(getApplicationContext());
+                Toast.makeText(this, "تم مسح المحفوظات", Toast.LENGTH_SHORT).show();
+            } else {
+                ClipboardHistory.clear(getApplicationContext());
+                Toast.makeText(this, "تم مسح المنسوخات", Toast.LENGTH_SHORT).show();
+            }
+        });
+        refresh.run();
+        mClipboardDialog = showImeDialog(builder);
+        mClipboardDialog.setOnDismissListener(d -> { if (mClipboardDialog == d) mClipboardDialog = null; });
+    }
+
+    private void fillClipboardDialogList(final android.content.Context themed, final android.widget.LinearLayout list,
+            final int tab, final int fg, final Runnable refresh) {
+        list.removeAllViews();
+        final java.util.List<String> loaded = (tab == 1) ? ClipboardHistory.loadPinned(this) : ClipboardHistory.load(this);
+        final java.util.List<String> items = new java.util.ArrayList<>(new java.util.LinkedHashSet<>(loaded));
+        if (items.isEmpty()) {
+            final android.widget.TextView empty = new android.widget.TextView(themed);
+            empty.setText(tab == 1 ? "لا توجد عناصر محفوظة" : "لا توجد عناصر منسوخة");
+            empty.setTextColor(fg);
+            empty.setAlpha(0.65f);
+            empty.setGravity(android.view.Gravity.CENTER);
+            empty.setPadding(dp(12), dp(28), dp(12), dp(28));
+            list.addView(empty, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+            return;
+        }
+        for (final String text : items) {
+            final android.widget.LinearLayout card = new android.widget.LinearLayout(themed);
+            card.setOrientation(android.widget.LinearLayout.VERTICAL);
+            card.setPadding(dp(10), dp(8), dp(10), dp(8));
+            card.setBackgroundColor(0x14888888);
+            card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+
+            final android.widget.TextView tv = new android.widget.TextView(themed);
+            tv.setTextColor(fg);
+            tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
+            tv.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
+            final String preview = clipboardPreview(text);
+            final boolean longText = text.length() > 100 || text.split("\n", -1).length > 3;
+            tv.setText(longText ? preview : text);
+            tv.setMaxLines(longText ? 4 : 10);
+            card.addView(tv, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            final android.widget.LinearLayout actions = new android.widget.LinearLayout(themed);
+            actions.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            actions.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            actions.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            actions.setPadding(0, dp(4), 0, 0);
+
+            if (longText) {
+                final android.widget.TextView more = new android.widget.TextView(themed);
+                more.setText("اقرأ المزيد");
+                more.setTextColor(fg);
+                more.setAlpha(0.8f);
+                more.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+                more.setPadding(dp(4), dp(6), dp(4), dp(6));
+                final boolean[] expanded = {false};
+                more.setOnClickListener(v -> {
+                    expanded[0] = !expanded[0];
+                    tv.setText(expanded[0] ? text : preview);
+                    tv.setMaxLines(expanded[0] ? 1000 : 4);
+                    more.setText(expanded[0] ? "عرض أقل" : "اقرأ المزيد");
+                });
+                actions.addView(more, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
+            actions.addView(new android.view.View(themed), new android.widget.LinearLayout.LayoutParams(0, 1, 1f));
+
+            final android.widget.ImageView copyBtn = new android.widget.ImageView(themed);
+            copyBtn.setImageResource(R.drawable.ic_material_content_copy);
+            copyBtn.setColorFilter(fg);
+            copyBtn.setPadding(dp(8), dp(4), dp(8), dp(4));
+            copyBtn.setOnClickListener(v -> {
+                try {
+                    final ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("text", text));
+                    Toast.makeText(this, "تم النسخ", Toast.LENGTH_SHORT).show();
+                } catch (Throwable ignored) {}
+            });
+            actions.addView(copyBtn, new android.widget.LinearLayout.LayoutParams(dp(36), dp(36)));
+
+            final android.widget.ImageView pinBtn = new android.widget.ImageView(themed);
+            pinBtn.setImageResource(R.drawable.ic_material_push_pin);
+            pinBtn.setColorFilter(fg);
+            final boolean pinned = ClipboardHistory.isPinned(this, text);
+            pinBtn.setAlpha(pinned ? 1.0f : 0.45f);
+            pinBtn.setPadding(dp(8), dp(4), dp(8), dp(4));
+            pinBtn.setOnClickListener(v -> {
+                ClipboardHistory.togglePin(this, text);
+                Toast.makeText(this, ClipboardHistory.isPinned(this, text) ? "تم الحفظ" : "تمت الإزالة من المحفوظات", Toast.LENGTH_SHORT).show();
+                refresh.run();
+            });
+            actions.addView(pinBtn, new android.widget.LinearLayout.LayoutParams(dp(36), dp(36)));
+
+            final android.widget.ImageView delBtn = new android.widget.ImageView(themed);
+            delBtn.setImageResource(R.drawable.ic_delete);
+            delBtn.setColorFilter(fg);
+            delBtn.setPadding(dp(8), dp(6), dp(8), dp(6));
+            delBtn.setOnClickListener(v -> {
+                if (tab == 1) ClipboardHistory.removePinned(this, text);
+                else ClipboardHistory.removeHistory(this, text);
+                refresh.run();
+            });
+            actions.addView(delBtn, new android.widget.LinearLayout.LayoutParams(dp(36), dp(36)));
+
+            card.addView(actions, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            card.setClickable(true);
+            card.setOnClickListener(v -> {
+                onTextInput(text);
+                if (mClipboardDialog != null) mClipboardDialog.dismiss();
+            });
+
+            final android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, 0, 0, dp(6));
+            list.addView(card, lp);
+        }
+    }
+
+    private String clipboardPreview(final String text) {
+        if (text == null) return "";
+        String t = text.replace('\n', ' ').trim();
+        if (t.length() > 100) t = t.substring(0, 100) + "…";
+        return t;
     }
 
     public void showClipboardPanel() {
@@ -3990,6 +4186,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     public void hideClipboardPanel() {
         try {
+            if (mClipboardDialog != null && mClipboardDialog.isShowing()) {
+                try { mClipboardDialog.dismiss(); } catch (Throwable ignored) {}
+            }
+            mClipboardDialog = null;
             if (mClipboardPanelView != null) mClipboardPanelView.setVisibility(View.GONE);
             final View keyboardView = mKeyboardSwitcher == null ? null : mKeyboardSwitcher.getMainKeyboardView();
             if (keyboardView != null
