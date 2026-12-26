@@ -227,6 +227,9 @@ public class BlidaAutofillService extends AutofillService {
         String nodeHint = nh == null ? "" : nh.toString().toLowerCase(Locale.ROOT);
         String nodeIdStr = "";
         try { CharSequence idEntry = node.getIdEntry(); if (idEntry != null) nodeIdStr = idEntry.toString().toLowerCase(Locale.ROOT); } catch (Throwable ignored) {}
+        String htmlAuto = htmlAutocomplete(node);
+        if (hint == null && htmlAuto != null) hint = htmlAuto;
+        else if (hint != null && htmlAuto != null && !hint.contains(htmlAuto)) hint = hint + " " + htmlAuto;
         boolean important = (hint != null) || isRelevantInputType(inputType) || looksLikeField(node) || !nodeHint.isEmpty();
         if (id != null && important && node.getVisibility() == View.VISIBLE) {
             String label = labelFor(hint != null ? hint : (!nodeHint.isEmpty() ? nodeHint : null), inputType, node);
@@ -241,6 +244,29 @@ public class BlidaAutofillService extends AutofillService {
             out.add(new Field(id, hint, inputType, label, nodeHint, nodeIdStr, value));
         }
         for (int i = 0; i < node.getChildCount(); i++) collectFields(node.getChildAt(i), out);
+    }
+
+    private static String htmlAutocomplete(AssistStructure.ViewNode node) {
+        try {
+            android.view.ViewStructure.HtmlInfo html = node.getHtmlInfo();
+            if (html == null) return null;
+            java.util.List<android.util.Pair<String, String>> attrs = html.getAttributes();
+            if (attrs == null) return null;
+            for (android.util.Pair<String, String> a : attrs) {
+                if (a == null) continue;
+                String k = a.first == null ? "" : a.first.toLowerCase(Locale.ROOT);
+                String v = a.second == null ? "" : a.second.toLowerCase(Locale.ROOT);
+                if (k.equals("autocomplete") || k.equals("name") || k.equals("type")) {
+                    if (v.contains("current-password") || v.equals("password")) return "password";
+                    if (v.contains("new-password")) return "password";
+                    if (v.contains("username")) return "username";
+                    if (v.contains("email")) return "email";
+                    if (v.contains("one-time-code") || v.contains("otp")) return "one_time_code";
+                    if (v.contains("tel")) return "phone";
+                }
+            }
+        } catch (Throwable ignored) {}
+        return null;
     }
 
     private static String firstHint(String[] hints) {
