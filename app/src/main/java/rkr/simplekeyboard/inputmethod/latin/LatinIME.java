@@ -4004,15 +4004,21 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 Toast.makeText(this, "تم مسح المنسوخات", Toast.LENGTH_SHORT).show();
             }
         });
-        refresh.run();
+        // Show immediately, then populate the list on the next frame.
+        copiesTab.setText("المنسوخات");
+        savedTab.setText("المحفوظات");
+        copiesTab.setTextColor(mClipboardDialogTab == 0 ? fg : (fg & 0x00FFFFFF) | 0x99000000);
+        savedTab.setTextColor(mClipboardDialogTab == 1 ? fg : (fg & 0x00FFFFFF) | 0x99000000);
         mClipboardDialog = showImeDialog(builder);
         mClipboardDialog.setOnDismissListener(d -> { if (mClipboardDialog == d) mClipboardDialog = null; });
+        list.post(refresh);
     }
 
     private void fillClipboardDialogList(final android.content.Context themed, final android.widget.LinearLayout list,
             final int tab, final int fg, final Runnable refresh) {
         list.removeAllViews();
-        final java.util.List<String> loaded = (tab == 1) ? ClipboardHistory.loadPinned(this) : ClipboardHistory.load(this);
+        final java.util.Set<String> pinnedSet = new java.util.HashSet<>(ClipboardHistory.loadPinned(this));
+        final java.util.List<String> loaded = (tab == 1) ? new java.util.ArrayList<>(pinnedSet) : ClipboardHistory.load(this);
         final java.util.List<String> items = new java.util.ArrayList<>(new java.util.LinkedHashSet<>(loaded));
         if (items.isEmpty()) {
             final android.widget.TextView empty = new android.widget.TextView(themed);
@@ -4043,7 +4049,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             tv.setTextColor(fg);
             tv.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
             final boolean longText = text.length() > 90 || text.split("\n", -1).length > 2;
-            tv.setText(text);
+            final String shortPreview = clipboardPreview(text);
+            tv.setText(longText ? shortPreview : text);
             if (longText) {
                 tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
                 tv.setMaxLines(2);
@@ -4061,11 +4068,13 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 if (longText) {
                     expanded[0] = !expanded[0];
                     if (expanded[0]) {
+                        tv.setText(text);
                         tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
                         tv.setMaxLines(1000);
                         tv.setEllipsize(null);
                         tv.setAlpha(1f);
                     } else {
+                        tv.setText(shortPreview);
                         tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
                         tv.setMaxLines(2);
                         tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
