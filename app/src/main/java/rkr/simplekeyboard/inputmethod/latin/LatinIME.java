@@ -4028,7 +4028,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             list.addView(empty, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
             return;
         }
-        final int dividerColor = (fg & 0x00FFFFFF) | 0x22000000;
+        final float density = getResources().getDisplayMetrics().density;
+        final int shortBg = 0x334CAF50; // soft green for short texts
+        final int moreBg = 0x33F44336;  // soft red for long texts showing "عرض المزيد"
         for (int idx = 0; idx < items.size(); idx++) {
             final String text = items.get(idx);
             final android.widget.TextView tv = new android.widget.TextView(themed);
@@ -4036,7 +4038,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
             tv.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
             tv.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-            tv.setPadding(dp(6), dp(11), dp(6), dp(11));
+            tv.setPadding(dp(12), dp(11), dp(12), dp(11));
+            tv.setBackground(roundedBg(shortBg, 10, density));
             tv.setText(text.length() > 3000 ? text.substring(0, 3000) : text);
             tv.setMaxLines(12);
             tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -4046,7 +4049,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             final Runnable expand = () -> {
                 expanded[0] = true;
                 tv.setMovementMethod(null);
-                tv.setText(text);
+                tv.setText(text, android.widget.TextView.BufferType.NORMAL);
                 tv.setMaxLines(1000);
                 tv.setEllipsize(null);
             };
@@ -4069,14 +4072,16 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                         tv.getViewTreeObserver().removeOnGlobalLayoutListener(this);
                         if (clipboardLineCount(text, tv.getPaint(), avail) <= 12) {
                             tv.setText(text); // fits fully: no "more" link needed
+                            tv.setBackground(roundedBg(shortBg, 10, density));
                             return;
                         }
+                        tv.setBackground(roundedBg(moreBg, 10, density));
                         final CharSequence collapsed = buildClipboardCollapsedText(tv, text, avail, expand);
                         if (collapsed != null) {
                             tv.setEllipsize(null);
-                            // Important: set the Spannable text BEFORE installing LinkMovementMethod,
-                            // otherwise TextView casts the previous String to Spannable and crashes on touch.
-                            tv.setText(collapsed);
+                            // Keep the text SPANNABLE before attaching LinkMovementMethod so TextView
+                            // never casts a plain String/SpannedString to Spannable on touch.
+                            tv.setText(collapsed, android.widget.TextView.BufferType.SPANNABLE);
                             tv.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
                             tv.setHighlightColor(android.graphics.Color.TRANSPARENT);
                         }
@@ -4084,14 +4089,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 }
             });
 
-            list.addView(tv, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-            if (idx < items.size() - 1) {
-                final android.view.View line = new android.view.View(themed);
-                line.setBackgroundColor(dividerColor);
-                final android.widget.LinearLayout.LayoutParams dlp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
-                dlp.setMargins(dp(6), 0, dp(6), 0);
-                list.addView(line, dlp);
-            }
+            final android.widget.LinearLayout.LayoutParams ilp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+            ilp.setMargins(0, 0, 0, dp(8));
+            list.addView(tv, ilp);
         }
     }
 
