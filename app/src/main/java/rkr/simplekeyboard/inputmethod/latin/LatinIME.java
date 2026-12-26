@@ -4027,7 +4027,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         for (final String text : items) {
             final android.widget.LinearLayout card = new android.widget.LinearLayout(themed);
             card.setOrientation(android.widget.LinearLayout.VERTICAL);
-            card.setPadding(dp(10), dp(8), dp(10), dp(8));
+            card.setPadding(dp(12), dp(10), dp(12), dp(10));
             card.setBackgroundColor(0x14888888);
             card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
 
@@ -4035,85 +4035,75 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             tv.setTextColor(fg);
             tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
             tv.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
-            final String preview = clipboardPreview(text);
-            final boolean longText = text.length() > 100 || text.split("\n", -1).length > 3;
-            tv.setText(longText ? preview : text);
-            tv.setMaxLines(longText ? 4 : 10);
+            final boolean longText = text.length() > 120 || text.split("\n", -1).length > 3;
+            tv.setText(text);
+            if (longText) {
+                tv.setMaxLines(4);
+                tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                tv.setVerticalFadingEdgeEnabled(true);
+                tv.setFadingEdgeLength(dp(28));
+                tv.setAlpha(0.85f);
+            }
             card.addView(tv, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
 
-            final android.widget.LinearLayout actions = new android.widget.LinearLayout(themed);
-            actions.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-            actions.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            actions.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-            actions.setPadding(0, dp(4), 0, 0);
-
-            if (longText) {
-                final android.widget.TextView more = new android.widget.TextView(themed);
-                more.setText("اقرأ المزيد");
-                more.setTextColor(fg);
-                more.setAlpha(0.8f);
-                more.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-                more.setPadding(dp(4), dp(6), dp(4), dp(6));
-                final boolean[] expanded = {false};
-                more.setOnClickListener(v -> {
-                    expanded[0] = !expanded[0];
-                    tv.setText(expanded[0] ? text : preview);
-                    tv.setMaxLines(expanded[0] ? 1000 : 4);
-                    more.setText(expanded[0] ? "عرض أقل" : "اقرأ المزيد");
-                });
-                actions.addView(more, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-            }
-            actions.addView(new android.view.View(themed), new android.widget.LinearLayout.LayoutParams(0, 1, 1f));
-
-            final android.widget.ImageView copyBtn = new android.widget.ImageView(themed);
-            copyBtn.setImageResource(R.drawable.ic_material_content_copy);
-            copyBtn.setColorFilter(fg);
-            copyBtn.setPadding(dp(8), dp(4), dp(8), dp(4));
-            copyBtn.setOnClickListener(v -> {
-                try {
-                    final ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("text", text));
-                    Toast.makeText(this, "تم النسخ", Toast.LENGTH_SHORT).show();
-                } catch (Throwable ignored) {}
-            });
-            actions.addView(copyBtn, new android.widget.LinearLayout.LayoutParams(dp(36), dp(36)));
-
-            final android.widget.ImageView pinBtn = new android.widget.ImageView(themed);
-            pinBtn.setImageResource(R.drawable.ic_material_push_pin);
-            pinBtn.setColorFilter(fg);
-            final boolean pinned = ClipboardHistory.isPinned(this, text);
-            pinBtn.setAlpha(pinned ? 1.0f : 0.45f);
-            pinBtn.setPadding(dp(8), dp(4), dp(8), dp(4));
-            pinBtn.setOnClickListener(v -> {
-                ClipboardHistory.togglePin(this, text);
-                Toast.makeText(this, ClipboardHistory.isPinned(this, text) ? "تم الحفظ" : "تمت الإزالة من المحفوظات", Toast.LENGTH_SHORT).show();
-                refresh.run();
-            });
-            actions.addView(pinBtn, new android.widget.LinearLayout.LayoutParams(dp(36), dp(36)));
-
-            final android.widget.ImageView delBtn = new android.widget.ImageView(themed);
-            delBtn.setImageResource(R.drawable.ic_delete);
-            delBtn.setColorFilter(fg);
-            delBtn.setPadding(dp(8), dp(6), dp(8), dp(6));
-            delBtn.setOnClickListener(v -> {
-                if (tab == 1) ClipboardHistory.removePinned(this, text);
-                else ClipboardHistory.removeHistory(this, text);
-                refresh.run();
-            });
-            actions.addView(delBtn, new android.widget.LinearLayout.LayoutParams(dp(36), dp(36)));
-
-            card.addView(actions, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-
+            final boolean[] expanded = {false};
             card.setClickable(true);
             card.setOnClickListener(v -> {
-                onTextInput(text);
-                if (mClipboardDialog != null) mClipboardDialog.dismiss();
+                if (longText) {
+                    expanded[0] = !expanded[0];
+                    if (expanded[0]) {
+                        tv.setMaxLines(1000);
+                        tv.setEllipsize(null);
+                        tv.setVerticalFadingEdgeEnabled(false);
+                        tv.setAlpha(1f);
+                    } else {
+                        tv.setMaxLines(4);
+                        tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                        tv.setVerticalFadingEdgeEnabled(true);
+                        tv.setAlpha(0.85f);
+                    }
+                } else {
+                    onTextInput(text);
+                    if (mClipboardDialog != null) mClipboardDialog.dismiss();
+                }
+            });
+            card.setOnLongClickListener(v -> {
+                showClipboardItemMenu(themed, text, tab, refresh);
+                return true;
             });
 
             final android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.setMargins(0, 0, 0, dp(6));
             list.addView(card, lp);
         }
+    }
+
+    private void showClipboardItemMenu(final android.content.Context themed, final String text, final int tab, final Runnable refresh) {
+        final boolean pinned = ClipboardHistory.isPinned(this, text);
+        final String[] options = new String[] {
+                pinned ? "إلغاء التثبيت" : "تثبيت",
+                "نسخ",
+                "حذف"
+        };
+        final AlertDialog.Builder builder = new AlertDialog.Builder(themed);
+        builder.setItems(options, (d, which) -> {
+            if (which == 0) {
+                ClipboardHistory.togglePin(this, text);
+                Toast.makeText(this, ClipboardHistory.isPinned(this, text) ? "تم الحفظ" : "تمت الإزالة من المحفوظات", Toast.LENGTH_SHORT).show();
+            } else if (which == 1) {
+                try {
+                    final ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("text", text));
+                    Toast.makeText(this, "تم النسخ", Toast.LENGTH_SHORT).show();
+                } catch (Throwable ignored) {}
+            } else {
+                if (tab == 1) ClipboardHistory.removePinned(this, text);
+                else ClipboardHistory.removeHistory(this, text);
+                Toast.makeText(this, "تم الحذف", Toast.LENGTH_SHORT).show();
+            }
+            refresh.run();
+        });
+        showImeDialog(builder);
     }
 
     private String clipboardPreview(final String text) {
