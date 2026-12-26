@@ -4060,23 +4060,26 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             });
 
             // After the width is known, replace the 5th line tail with a clickable "عرض المزيد".
-            tv.post(() -> {
-                try {
-                    if (expanded[0]) return;
-                    final int avail = tv.getWidth() - tv.getPaddingLeft() - tv.getPaddingRight();
-                    if (avail <= 0) return;
-                    if (clipboardLineCount(text, tv.getPaint(), avail) <= 5) {
-                        tv.setText(text); // fits fully: no "more" link needed
-                        return;
-                    }
-                    final CharSequence collapsed = buildClipboardCollapsedText(tv, text, avail, expand);
-                    if (collapsed != null) {
-                        tv.setEllipsize(null);
-                        tv.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
-                        tv.setHighlightColor(android.graphics.Color.TRANSPARENT);
-                        tv.setText(collapsed);
-                    }
-                } catch (Throwable ignored) {}
+            tv.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                @Override public void onGlobalLayout() {
+                    try {
+                        if (expanded[0]) return;
+                        final int avail = tv.getWidth() - tv.getPaddingLeft() - tv.getPaddingRight();
+                        if (avail <= 0) return;
+                        tv.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                        if (clipboardLineCount(text, tv.getPaint(), avail) <= 5) {
+                            tv.setText(text); // fits fully: no "more" link needed
+                            return;
+                        }
+                        final CharSequence collapsed = buildClipboardCollapsedText(tv, text, avail, expand);
+                        if (collapsed != null) {
+                            tv.setEllipsize(null);
+                            tv.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
+                            tv.setHighlightColor(android.graphics.Color.TRANSPARENT);
+                            tv.setText(collapsed);
+                        }
+                    } catch (Throwable ignored) {}
+                }
             });
 
             list.addView(tv, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
