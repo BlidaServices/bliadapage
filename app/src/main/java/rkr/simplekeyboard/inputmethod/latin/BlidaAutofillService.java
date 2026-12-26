@@ -305,6 +305,7 @@ public class BlidaAutofillService extends AutofillService {
             // type=tel/email/number is more trustworthy than a stray autocomplete attribute.
             if (hasToken(tys, "tel")) return "phone";
             if (tys.contains("email")) return "email";
+            if (hasToken(tys, "number")) return "number";
             if (hasToken(nms, "password") || nms.contains("password") || hasToken(nms, "passwd") || hasToken(nms, "pwd")) return "password";
             if (acs.contains("new-password") || acs.contains("new password")) {
                 // Many sites put autocomplete="new-password" on username/phone fields
@@ -506,7 +507,7 @@ public class BlidaAutofillService extends AutofillService {
             // Numeric / phone fields are often usernames (CCP, account number...)
             // that just carry autocomplete="new-password" to block autofill.
             if (inputClass == InputType.TYPE_CLASS_PHONE || inputClass == InputType.TYPE_CLASS_NUMBER) return false;
-            if (hasStrongUserSignal(f) || isPhoneField(f)) return false;
+            if (hasStrongUserSignal(f) || isPhoneField(f) || hasToken(low(f.hint), "number")) return false;
             return true;
         }
         return false;
@@ -524,11 +525,13 @@ public class BlidaAutofillService extends AutofillService {
         String hint = low(f.hint);
         if (hint.contains("username") || hint.contains("email") || hint.contains("emailaddress")
                 || hint.contains("identifier") || hint.contains("login")
-                || containsAny(hint, "البريد", "الايميل", "الإيميل", "ايميل", "المستخدم", "اسم المستخدم")) return true;
+                || containsAny(hint, "البريد", "الايميل", "الإيميل", "ايميل", "المستخدم", "اسم المستخدم",
+                        "ccp", "compte", "numero", "numéro", "matricule", "identifiant")) return true;
         String ids = low(f.nodeHint) + " " + low(f.nodeId);
         if (ids.contains("username") || ids.contains("email") || ids.contains("identifier")
                 || ids.contains("login") || ids.contains("account")
-                || containsAny(ids, "البريد", "الايميل", "الإيميل", "ايميل", "المستخدم", "اسم المستخدم")) return true;
+                || containsAny(ids, "البريد", "الايميل", "الإيميل", "ايميل", "المستخدم", "اسم المستخدم",
+                        "ccp", "compte", "numero", "numéro", "matricule", "identifiant")) return true;
         String[] toks = {"username", "email", "mail", "user", "login", "identifier", "account"};
         for (String t : toks) {
             if (hasToken(ids, t)) return true;
