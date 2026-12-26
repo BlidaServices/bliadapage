@@ -155,14 +155,41 @@ public class BlidaAutofillService extends AutofillService {
 
     @Override
     public void onSaveRequest(SaveRequest request, SaveCallback callback) {
-        // No storage by design.
-        callback.onSuccess();
+        try {
+            java.util.List<FillContext> contexts = request.getFillContexts();
+            if (contexts == null || contexts.isEmpty()) { callback.onSuccess(); return; }
+            AssistStructure structure = contexts.get(contexts.size() - 1).getStructure();
+            if (structure == null) { callback.onSuccess(); return; }
+
+            java.util.List<Field> fields = new java.util.ArrayList<>();
+            for (int i = 0; i < structure.getWindowNodeCount(); i++) {
+                collectFields(structure.getWindowNodeAt(i).getRootViewNode(), fields);
+            }
+            String username = "";
+            String password = "";
+            for (Field f : fields) {
+                String val = f.value == null ? "" : f.value.trim();
+                if (val.isEmpty()) continue;
+                if (isPasswordField(f) && password.isEmpty()) password = val;
+                else if ((isEmailField(f) || isUsernameField(f)) && username.isEmpty()) username = val;
+            }
+            if (username.isEmpty() && password.isEmpty()) { callback.onSuccess(); return; }
+            String webDomain = extractWebDomain(structure);
+            String pkg = getPackageNameSafe(structure);
+            String uri = !webDomain.isEmpty() ? ("https://" + webDomain) : pkg;
+            String name = !webDomain.isEmpty() ? webDomain : pkg;
+            BitwardenImport.Login login = new BitwardenImport.Login(name, username, password, uri, "");
+            BitwardenVaultStore.upsertLogin(getApplicationContext(), login);
+            callback.onSuccess();
+        } catch (Throwable t) {
+            callback.onSuccess();
+        }
     }
 
     private static final class Field {
-        AutofillId id; String hint; int inputType; String label; String nodeHint; String nodeId;
-        Field(AutofillId id, String hint, int inputType, String label, String nodeHint, String nodeId) {
-            this.id=id; this.hint=hint; this.inputType=inputType; this.label=label; this.nodeHint=nodeHint; this.nodeId=nodeId;
+        AutofillId id; String hint; int inputType; String label; String nodeHint; String nodeId; String value;
+        Field(AutofillId id, String hint, int inputType, String label, String nodeHint, String nodeId, String value) {
+            this.id=id; this.hint=hint; this.inputType=inputType; this.label=label; this.nodeHint=nodeHint; this.nodeId=nodeId; this.value=value;
         }
     }
 
@@ -180,7 +207,15 @@ public class BlidaAutofillService extends AutofillService {
         boolean important = (hint != null) || isRelevantInputType(inputType) || looksLikeField(node) || !nodeHint.isEmpty();
         if (id != null && important && node.getVisibility() == View.VISIBLE) {
             String label = labelFor(hint != null ? hint : (!nodeHint.isEmpty() ? nodeHint : null), inputType, node);
-            out.add(new Field(id, hint, inputType, label, nodeHint, nodeIdStr));
+            String value = null;
+            try {
+                AutofillValue av = node.getAutofillValue();
+                if (av != null && av.isText()) {
+                    CharSequence cs = av.getTextValue();
+                    if (cs != null) value = cs.toString();
+                }
+            } catch (Throwable ignored) {}
+            out.add(new Field(id, hint, inputType, label, nodeHint, nodeIdStr, value));
         }
         for (int i = 0; i < node.getChildCount(); i++) collectFields(node.getChildAt(i), out);
     }

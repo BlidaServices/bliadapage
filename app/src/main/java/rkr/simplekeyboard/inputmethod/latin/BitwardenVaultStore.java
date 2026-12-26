@@ -89,6 +89,40 @@ public final class BitwardenVaultStore {
         return v;
     }
 
+    public static void upsertLogin(Context context, BitwardenImport.Login login) throws Exception {
+        List<BitwardenImport.Login> all = new ArrayList<>(getLogins(context));
+        boolean replaced = false;
+        for (int i = 0; i < all.size(); i++) {
+            BitwardenImport.Login e = all.get(i);
+            if (sameEntry(e, login)) { all.set(i, login); replaced = true; break; }
+        }
+        if (!replaced) all.add(0, login);
+        saveLogins(context, all);
+    }
+
+    public static void deleteLogin(Context context, int index) throws Exception {
+        List<BitwardenImport.Login> all = new ArrayList<>(getLogins(context));
+        if (index < 0 || index >= all.size()) return;
+        all.remove(index);
+        saveLogins(context, all);
+    }
+
+    public static void updateLogin(Context context, int index, BitwardenImport.Login login) throws Exception {
+        List<BitwardenImport.Login> all = new ArrayList<>(getLogins(context));
+        if (index < 0 || index >= all.size()) return;
+        all.set(index, login);
+        saveLogins(context, all);
+    }
+
+    private static boolean sameEntry(BitwardenImport.Login a, BitwardenImport.Login b) {
+        if (a == null || b == null) return false;
+        String au = a.username == null ? "" : a.username.trim().toLowerCase(Locale.ROOT);
+        String bu = b.username == null ? "" : b.username.trim().toLowerCase(Locale.ROOT);
+        String ar = normalizeDomain(a.uri);
+        String br = normalizeDomain(b.uri);
+        return !au.isEmpty() && au.equals(bu) && !ar.isEmpty() && ar.equals(br);
+    }
+
     public static void clear(Context context) {
         prefs(context).edit().remove(KEY_VAULT).putInt(KEY_COUNT, 0).apply();
     }
