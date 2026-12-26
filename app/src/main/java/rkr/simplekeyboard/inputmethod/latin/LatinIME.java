@@ -4032,18 +4032,22 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
         for (final String text : items) {
             final android.widget.LinearLayout card = new android.widget.LinearLayout(themed);
-            card.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-            card.setPadding(dp(4), dp(8), dp(10), dp(8));
+            card.setOrientation(android.widget.LinearLayout.VERTICAL);
+            card.setPadding(dp(4), dp(8), dp(10), dp(6));
             card.setBackgroundColor(0x0F888888);
             card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-            card.setGravity(android.view.Gravity.CENTER_VERTICAL);
 
-            // Telegram-style quote block: colored side bar + quote text.
+            final android.widget.LinearLayout row = new android.widget.LinearLayout(themed);
+            row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+            // Telegram-style quote block: colored side bar + quote text (max 3 lines).
             final android.view.View quoteBar = new android.view.View(themed);
             quoteBar.setBackgroundColor(0xFF4CAF50);
             final android.widget.LinearLayout.LayoutParams barLp = new android.widget.LinearLayout.LayoutParams(dp(3), android.view.ViewGroup.LayoutParams.MATCH_PARENT);
             barLp.setMarginEnd(dp(10));
-            card.addView(quoteBar, barLp);
+            row.addView(quoteBar, barLp);
 
             final android.widget.TextView tv = new android.widget.TextView(themed);
             tv.setTextColor(fg);
@@ -4051,73 +4055,56 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
             final String collapsedText = text.length() > 600 ? text.substring(0, 600) : text;
             tv.setText(collapsedText);
-            tv.setMaxLines(4);
+            tv.setMaxLines(3);
             tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            card.addView(tv, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(tv, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            card.addView(row, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            // Expand/collapse chevron: shown only when the text exceeds 3 lines.
+            final android.widget.TextView arrow = new android.widget.TextView(themed);
+            arrow.setText("⌄");
+            arrow.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20);
+            arrow.setTextColor(fg);
+            arrow.setAlpha(0.7f);
+            arrow.setGravity(android.view.Gravity.CENTER);
+            arrow.setPadding(dp(8), 0, dp(8), 0);
+            arrow.setVisibility(View.GONE);
+            arrow.setClickable(true);
+            card.addView(arrow, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(24)));
 
             final boolean[] expanded = {false};
-            final boolean[] truncated = {false};
-            final float[] downY = {0f};
-
-            final Runnable applyCollapsedFade = new Runnable() {
-                @Override public void run() {
+            tv.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                @Override public void onGlobalLayout() {
                     try {
-                        tv.setText(collapsedText);
-                        tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
-                        tv.setMaxLines(4);
-                        tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                        if (expanded[0]) return;
                         final android.text.Layout layout = tv.getLayout();
                         if (layout == null) return;
-                        final boolean isTruncated = layout.getLineCount() >= 4
-                                && (layout.getEllipsisCount(3) > 0 || collapsedText.length() < text.length());
-                        truncated[0] = isTruncated;
-                        if (!isTruncated) {
-                            tv.getPaint().setShader(null);
-                            tv.invalidate();
-                            return;
-                        }
-                        final int y1 = tv.getCompoundPaddingTop() + layout.getLineTop(3);
-                        final int y2 = tv.getCompoundPaddingTop() + layout.getLineBottom(3);
-                        final int full = (fg & 0x00FFFFFF) | 0xFF000000;
-                        final int faded = (fg & 0x00FFFFFF) | 0x22000000;
-                        final android.graphics.LinearGradient shader = new android.graphics.LinearGradient(
-                                0, y1, 0, Math.max(y2, y1 + 1), full, faded,
-                                android.graphics.Shader.TileMode.CLAMP);
-                        tv.getPaint().setShader(shader);
-                        tv.invalidate();
+                        final boolean truncated = layout.getLineCount() >= 3
+                                && (layout.getEllipsisCount(2) > 0 || collapsedText.length() < text.length());
+                        arrow.setVisibility(truncated ? View.VISIBLE : View.GONE);
+                        tv.getViewTreeObserver().removeOnGlobalLayoutListener(this);
                     } catch (Throwable ignored) {}
                 }
-            };
-            tv.post(applyCollapsedFade);
+            });
+
+            arrow.setOnClickListener(v -> {
+                expanded[0] = !expanded[0];
+                if (expanded[0]) {
+                    tv.setText(text);
+                    tv.setMaxLines(1000);
+                    tv.setEllipsize(null);
+                    arrow.setText("⌃");
+                } else {
+                    tv.setText(collapsedText);
+                    tv.setMaxLines(3);
+                    tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    arrow.setText("⌄");
+                }
+            });
 
             card.setClickable(true);
-            card.setOnTouchListener((v, event) -> {
-                if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
-                    downY[0] = event.getY();
-                }
-                return false;
-            });
             card.setOnClickListener(v -> {
-                if (!expanded[0] && truncated[0]) {
-                    final android.text.Layout layout = tv.getLayout();
-                    int line = -1;
-                    if (layout != null) {
-                        final int yy = (int) (downY[0] - tv.getTop() - tv.getCompoundPaddingTop());
-                        line = layout.getLineForVertical(Math.max(0, yy));
-                    }
-                    if (line >= 3) {
-                        // Tapping the semi-hidden 4th line expands the full text.
-                        expanded[0] = true;
-                        tv.setText(text);
-                        tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
-                        tv.setMaxLines(1000);
-                        tv.setEllipsize(null);
-                        tv.getPaint().setShader(null);
-                        tv.invalidate();
-                        return;
-                    }
-                }
-                // Tapping the text itself pastes it into the field.
+                // Tapping the text pastes it into the field.
                 onTextInput(text);
                 if (mClipboardDialog != null) mClipboardDialog.dismiss();
             });
