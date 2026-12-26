@@ -4038,7 +4038,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             tv.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
             tv.setPadding(dp(6), dp(11), dp(6), dp(11));
             tv.setText(text.length() > 3000 ? text.substring(0, 3000) : text);
-            tv.setMaxLines(20);
+            tv.setMaxLines(12);
             tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
             tv.setClickable(true);
 
@@ -4067,7 +4067,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                         final int avail = tv.getWidth() - tv.getPaddingLeft() - tv.getPaddingRight();
                         if (avail <= 0) return;
                         tv.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-                        if (clipboardLineCount(text, tv.getPaint(), avail) <= 20) {
+                        if (clipboardLineCount(text, tv.getPaint(), avail) <= 12) {
                             tv.setText(text); // fits fully: no "more" link needed
                             return;
                         }
@@ -4112,7 +4112,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         while (lo <= hi) {
             final int mid = (lo + hi) >>> 1;
             final String candidate = full.substring(0, mid) + suffix;
-            if (clipboardLineCount(candidate, paint, width) <= 20) {
+            if (clipboardLineCount(candidate, paint, width) <= 12) {
                 best = candidate;
                 lo = mid + 1;
             } else {
