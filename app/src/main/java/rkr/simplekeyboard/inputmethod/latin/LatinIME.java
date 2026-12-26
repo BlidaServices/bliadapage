@@ -4037,8 +4037,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             tv.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
             tv.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
             tv.setPadding(dp(6), dp(11), dp(6), dp(11));
-            tv.setText(text.length() > 1200 ? text.substring(0, 1200) : text);
-            tv.setMaxLines(5);
+            tv.setText(text.length() > 3000 ? text.substring(0, 3000) : text);
+            tv.setMaxLines(20);
             tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
             tv.setClickable(true);
 
@@ -4047,8 +4047,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 expanded[0] = true;
                 tv.setMovementMethod(null);
                 tv.setText(text);
-                tv.setMaxLines(10);
-                tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                tv.setMaxLines(1000);
+                tv.setEllipsize(null);
             };
             tv.setOnClickListener(v -> {
                 onTextInput(text);
@@ -4067,16 +4067,18 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                         final int avail = tv.getWidth() - tv.getPaddingLeft() - tv.getPaddingRight();
                         if (avail <= 0) return;
                         tv.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-                        if (clipboardLineCount(text, tv.getPaint(), avail) <= 5) {
+                        if (clipboardLineCount(text, tv.getPaint(), avail) <= 20) {
                             tv.setText(text); // fits fully: no "more" link needed
                             return;
                         }
                         final CharSequence collapsed = buildClipboardCollapsedText(tv, text, avail, expand);
                         if (collapsed != null) {
                             tv.setEllipsize(null);
+                            // Important: set the Spannable text BEFORE installing LinkMovementMethod,
+                            // otherwise TextView casts the previous String to Spannable and crashes on touch.
+                            tv.setText(collapsed);
                             tv.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
                             tv.setHighlightColor(android.graphics.Color.TRANSPARENT);
-                            tv.setText(collapsed);
                         }
                     } catch (Throwable ignored) {}
                 }
@@ -4110,7 +4112,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         while (lo <= hi) {
             final int mid = (lo + hi) >>> 1;
             final String candidate = full.substring(0, mid) + suffix;
-            if (clipboardLineCount(candidate, paint, width) <= 5) {
+            if (clipboardLineCount(candidate, paint, width) <= 20) {
                 best = candidate;
                 lo = mid + 1;
             } else {
