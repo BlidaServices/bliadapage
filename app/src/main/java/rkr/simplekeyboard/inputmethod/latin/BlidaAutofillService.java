@@ -502,7 +502,10 @@ public class BlidaAutofillService extends AutofillService {
         // autocomplete=new-password/current-password alone is a weak signal:
         // ignore it on phone/email/username shaped fields (used by sites to block autofill).
         if (weakNew || weakCurrent) {
-            if ((f.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_PHONE) return false;
+            int inputClass = f.inputType & InputType.TYPE_MASK_CLASS;
+            // Numeric / phone fields are often usernames (CCP, account number...)
+            // that just carry autocomplete="new-password" to block autofill.
+            if (inputClass == InputType.TYPE_CLASS_PHONE || inputClass == InputType.TYPE_CLASS_NUMBER) return false;
             if (hasStrongUserSignal(f) || isPhoneField(f)) return false;
             return true;
         }
@@ -651,6 +654,11 @@ public class BlidaAutofillService extends AutofillService {
         return cls == InputType.TYPE_CLASS_TEXT || cls == 0;
     }
 
+    private static boolean isNumericField(Field f) {
+        if (f == null) return false;
+        return (f.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_NUMBER;
+    }
+
     private static boolean looksLikeUsernameField(Field f) {
         if (f == null) return false;
         if (isPasswordField(f) || isOtpField(f) || isPhoneField(f)) return false;
@@ -743,10 +751,10 @@ public class BlidaAutofillService extends AutofillService {
             if (isOtpField(f)) continue;
             if (isPasswordField(f)) { pwdOut.add(f); continue; }
             if (isEmailField(f) || isUsernameField(f)) { userOut.add(f); continue; }
-            if (isTextLikeField(f) || isPhoneField(f)) fallbackCandidates.add(f);
+            if (isTextLikeField(f) || isPhoneField(f) || isNumericField(f)) fallbackCandidates.add(f);
         }
         // If we found password field(s) but no classified username/email field,
-        // treat the closest text/phone field before the password as the username.
+        // treat the closest text/phone/number field before the password as the username.
         if (userOut.isEmpty() && !pwdOut.isEmpty()) {
             int firstPwdIdx = fields.indexOf(pwdOut.get(0));
             Field before = null;
