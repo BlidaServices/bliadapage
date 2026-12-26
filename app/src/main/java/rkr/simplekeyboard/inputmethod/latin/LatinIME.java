@@ -4037,10 +4037,19 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             tv.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
             tv.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
             tv.setPadding(dp(6), dp(11), dp(6), dp(11));
-            tv.setText(text.length() > 800 ? text.substring(0, 800) : text);
+            tv.setText(text.length() > 1200 ? text.substring(0, 1200) : text);
             tv.setMaxLines(5);
             tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
             tv.setClickable(true);
+
+            final boolean[] expanded = {false};
+            final Runnable expand = () -> {
+                expanded[0] = true;
+                tv.setMovementMethod(null);
+                tv.setText(text);
+                tv.setMaxLines(10);
+                tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            };
             tv.setOnClickListener(v -> {
                 onTextInput(text);
                 if (mClipboardDialog != null) mClipboardDialog.dismiss();
@@ -4049,6 +4058,27 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 showClipboardItemMenu(themed, text, tab, refresh);
                 return true;
             });
+
+            // After the width is known, replace the 5th line tail with a clickable "عرض المزيد".
+            tv.post(() -> {
+                try {
+                    if (expanded[0]) return;
+                    final int avail = tv.getWidth() - tv.getPaddingLeft() - tv.getPaddingRight();
+                    if (avail <= 0) return;
+                    if (clipboardLineCount(text, tv.getPaint(), avail) <= 5) {
+                        tv.setText(text); // fits fully: no "more" link needed
+                        return;
+                    }
+                    final CharSequence collapsed = buildClipboardCollapsedText(tv, text, avail, expand);
+                    if (collapsed != null) {
+                        tv.setEllipsize(null);
+                        tv.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
+                        tv.setHighlightColor(android.graphics.Color.TRANSPARENT);
+                        tv.setText(collapsed);
+                    }
+                } catch (Throwable ignored) {}
+            });
+
             list.addView(tv, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
             if (idx < items.size() - 1) {
                 final android.view.View line = new android.view.View(themed);
@@ -4058,6 +4088,44 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 list.addView(line, dlp);
             }
         }
+    }
+
+    private static int clipboardLineCount(final String text, final android.text.TextPaint paint, final int width) {
+        if (width <= 0) return 1;
+        final android.text.StaticLayout layout = new android.text.StaticLayout(
+                text, paint, width, android.text.Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
+        return layout.getLineCount();
+    }
+
+    private static CharSequence buildClipboardCollapsedText(final android.widget.TextView tv, final String full,
+            final int width, final Runnable onMore) {
+        final android.text.TextPaint paint = tv.getPaint();
+        final String moreLabel = "عرض المزيد";
+        final String suffix = "… " + moreLabel;
+        int lo = 0, hi = full.length();
+        String best = null;
+        while (lo <= hi) {
+            final int mid = (lo + hi) >>> 1;
+            final String candidate = full.substring(0, mid) + suffix;
+            if (clipboardLineCount(candidate, paint, width) <= 5) {
+                best = candidate;
+                lo = mid + 1;
+            } else {
+                hi = mid - 1;
+            }
+        }
+        if (best == null) best = suffix;
+        final android.text.SpannableString ss = new android.text.SpannableString(best);
+        final int start = best.length() - moreLabel.length();
+        ss.setSpan(new android.text.style.ClickableSpan() {
+            @Override public void onClick(final android.view.View widget) { onMore.run(); }
+            @Override public void updateDrawState(final android.text.TextPaint ds) {
+                ds.setColor(0xFF4CAF50);
+                ds.setUnderlineText(false);
+                ds.setFakeBoldText(true);
+            }
+        }, start, best.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return ss;
     }
 
     private void showClipboardItemMenu(final android.content.Context themed, final String text, final int tab, final Runnable refresh) {
