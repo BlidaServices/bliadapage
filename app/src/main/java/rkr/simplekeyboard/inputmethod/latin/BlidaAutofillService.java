@@ -92,12 +92,35 @@ public class BlidaAutofillService extends AutofillService {
                         if (added >= 8) break;
                         Dataset.Builder d = new Dataset.Builder();
                         boolean anyD = false;
+                        // collect roles
+                        java.util.List<Field> pwdFields = new java.util.ArrayList<>();
+                        java.util.List<Field> userFields = new java.util.ArrayList<>();
                         for (Field f : fields) {
-                            if (isPasswordField(f) && login.password != null && !login.password.isEmpty()) {
-                                anyD |= fillField(d, f, login.password, labelForLogin(login));
-                            } else if ((isEmailField(f) || isUsernameField(f)) && login.username != null && !login.username.isEmpty()) {
-                                anyD |= fillField(d, f, login.username, labelForLogin(login));
+                            if (isOtpField(f)) continue;
+                            boolean pwd = isPasswordField(f);
+                            boolean user = !pwd && (isEmailField(f) || isUsernameField(f) || looksLikeUsernameField(f));
+                            if (pwd) pwdFields.add(f);
+                            else if (user) userFields.add(f);
+                        }
+                        // fallback: one unknown text field + password field => unknown is username
+                        if (userFields.isEmpty() && !pwdFields.isEmpty()) {
+                            for (Field f : fields) {
+                                if (isOtpField(f) || isPasswordField(f)) continue;
+                                if (isTextLikeField(f)) { userFields.add(f); break; }
                             }
+                        }
+                        // fallback: one unknown text field and no password field classified but only 1 field => username
+                        if (userFields.isEmpty() && pwdFields.isEmpty()) {
+                            for (Field f : fields) {
+                                if (isOtpField(f)) continue;
+                                if (isTextLikeField(f)) { userFields.add(f); break; }
+                            }
+                        }
+                        for (Field f : pwdFields) {
+                            if (login.password != null && !login.password.isEmpty()) anyD |= fillField(d, f, login.password, labelForLogin(login));
+                        }
+                        for (Field f : userFields) {
+                            if (login.username != null && !login.username.isEmpty()) anyD |= fillField(d, f, login.username, labelForLogin(login));
                         }
                         if (anyD) { response.addDataset(d.build()); added++; }
                     }
@@ -418,6 +441,18 @@ public class BlidaAutofillService extends AutofillService {
         String all = ((f.hint == null ? "" : f.hint) + " " + (f.nodeHint == null ? "" : f.nodeHint) + " " + (f.nodeId == null ? "" : f.nodeId) + " " + (f.label == null ? "" : f.label)).toLowerCase(Locale.ROOT);
         if (all.contains("password") || all.contains("search") || all.contains("email") || all.contains("username")) return false;
         return true;
+    }
+
+    private static boolean isTextLikeField(Field f) {
+        if (f == null) return false;
+        int cls = f.inputType & InputType.TYPE_MASK_CLASS;
+        return cls == InputType.TYPE_CLASS_TEXT || cls == 0;
+    }
+
+    private static boolean looksLikeUsernameField(Field f) {
+        if (f == null) return false;
+        String all = ((f.hint == null ? "" : f.hint) + " " + (f.nodeHint == null ? "" : f.nodeHint) + " " + (f.nodeId == null ? "" : f.nodeId)).toLowerCase(Locale.ROOT);
+        return all.contains("user") || all.contains("login") || all.contains("email") || all.contains("account") || all.contains("identifier");
     }
 
     private static boolean looksLikeSingleCodeField(Field f) {
