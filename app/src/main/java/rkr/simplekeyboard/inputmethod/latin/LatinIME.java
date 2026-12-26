@@ -1931,6 +1931,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private android.widget.LinearLayout mQuranResultsList;
     private android.widget.TextView mQuranCountView;
     private String mQuranQuery = "";
+    // Position in the field (length of text before cursor) at the moment Quran mode
+    // was enabled. Suggestions only use text typed after this point.
+    private int mQuranBaseLen = 0;
+    private String mQuranTypedRaw = "";
     private final Runnable mQuranSearchRunnable = new Runnable() {
         @Override public void run() { performQuranSearch(); }
     };
@@ -1940,11 +1944,17 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         mQuranModeEnabled = !mQuranModeEnabled;
         updateToolbarState();
         if (!mQuranModeEnabled) {
+            mQuranBaseLen = 0;
+            mQuranTypedRaw = "";
             hideQuranSuggestions();
             Toast.makeText(this, "وضع القرآن: إيقاف", Toast.LENGTH_SHORT).show();
         } else {
+            // Ignore whatever was already in the field: start from the current cursor position.
+            mQuranBaseLen = getQuranBeforeCursorLength();
+            mQuranTypedRaw = "";
+            mQuranQuery = "";
+            hideQuranSuggestions();
             Toast.makeText(this, "وضع القرآن: اكتب للبحث عن آية", Toast.LENGTH_SHORT).show();
-            triggerQuranSuggestFromInput();
         }
     }
 
@@ -1968,18 +1978,31 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         mHandler.postDelayed(mQuranSearchRunnable, 80);
     }
 
-    private String getQuranQueryFromInput() {
+    private int getQuranBeforeCursorLength() {
+        try {
+            final InputConnection ic = getCurrentInputConnection();
+            if (ic == null) return 0;
+            final CharSequence before = ic.getTextBeforeCursor(200000, 0);
+            return before == null ? 0 : before.length();
+        } catch (Throwable t) { return 0; }
+    }
+
+    private String getQuranTypedRaw() {
         try {
             final InputConnection ic = getCurrentInputConnection();
             if (ic == null) return "";
-            final CharSequence before = ic.getTextBeforeCursor(120, 0);
+            final CharSequence before = ic.getTextBeforeCursor(200000, 0);
             if (before == null) return "";
-            String s = before.toString();
-            // use text after last newline for query
-            int nl = s.lastIndexOf('\n');
-            if (nl >= 0) s = s.substring(nl + 1);
-            return s.trim();
+            final String s = before.toString();
+            if (mQuranBaseLen <= 0) return s;
+            if (s.length() < mQuranBaseLen) return "";
+            return s.substring(mQuranBaseLen);
         } catch (Throwable t) { return ""; }
+    }
+
+    private String getQuranQueryFromInput() {
+        mQuranTypedRaw = getQuranTypedRaw();
+        return mQuranTypedRaw.trim();
     }
 
     private void ensureQuranSuggestDialog() {
@@ -2111,22 +2134,15 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             final String full = text + " ﴿" + ref + "﴾";
             final InputConnection ic = getCurrentInputConnection();
             if (ic != null) {
-                // remove typed query
-                final String q = mQuranQuery == null ? "" : mQuranQuery;
-                final CharSequence before = ic.getTextBeforeCursor(Math.max(q.length() + 5, 40), 0);
-                int del = 0;
-                if (before != null) {
-                    String bs = before.toString();
-                    int nl = bs.lastIndexOf('\n');
-                    String line = nl >= 0 ? bs.substring(nl + 1) : bs;
-                    // delete the whole current line/query tail
-                    del = line.length();
-                }
-                if (del > 0) ic.deleteSurroundingText(del, 0);
+                // Remove only the text typed since Quran mode was enabled (never previous text).
+                final String raw = getQuranTypedRaw();
+                if (raw.length() > 0) ic.deleteSurroundingText(raw.length(), 0);
                 ic.commitText(full, 1);
             }
             hideQuranSuggestions();
             mQuranModeEnabled = false;
+            mQuranBaseLen = 0;
+            mQuranTypedRaw = "";
             updateToolbarState();
             if (mToolbar instanceof ToolbarPager) {
                 ((ToolbarPager) mToolbar).setPage(0, true);
@@ -3088,6 +3104,15 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         hideEmojiPanel();
         hideSymbolsPanel();
         hideClipboardPanel();
+        if (mQuranModeEnabled || mQuranSuggestDialog != null) {
+            hideQuranSuggestions();
+            mQuranModeEnabled = false;
+            mQuranBaseLen = 0;
+            mQuranTypedRaw = "";
+            mQuranQuery = "";
+            try { updateToolbarState(); } catch (Throwable ignored) {}
+        }
+        resetToolbarToFirstPage();
         super.onWindowHidden();
         final MainKeyboardView mainKeyboardView = mKeyboardSwitcher.getMainKeyboardView();
         if (mainKeyboardView != null) {
@@ -3109,7 +3134,24 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             mAutofillInlineStrip.removeAllViews();
             setAutofillInlineStripVisible(false);
         }
+        // Leaving the keyboard disables Quran mode and returns the toolbar to the first page.
+        if (mQuranModeEnabled || mQuranSuggestDialog != null) {
+            hideQuranSuggestions();
+            mQuranModeEnabled = false;
+            mQuranBaseLen = 0;
+            mQuranTypedRaw = "";
+            mQuranQuery = "";
+            try { updateToolbarState(); } catch (Throwable ignored) {}
+        }
+        resetToolbarToFirstPage();
         super.onFinishInputView(finishingInput);
+    }
+
+    private void resetToolbarToFirstPage() {
+        mToolbarPage = 0;
+        if (mToolbar instanceof ToolbarPager) {
+            try { ((ToolbarPager) mToolbar).setPage(0, false); } catch (Throwable ignored) {}
+        }
     }
 
     protected void deallocateMemory() {
