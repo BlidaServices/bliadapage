@@ -3998,12 +3998,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 Toast.makeText(this, "تم مسح المنسوخات", Toast.LENGTH_SHORT).show();
             }
         });
-        // Show immediately, then populate the list on the next frame.
-        styleClipboardTab(copiesTab, mClipboardDialogTab == 0, fg, density);
-        styleClipboardTab(savedTab, mClipboardDialogTab == 1, fg, density);
+        // Build the list content before showing so there is no empty frame or delayed text.
+        refresh.run();
         mClipboardDialog = showImeDialog(builder);
         mClipboardDialog.setOnDismissListener(d -> { if (mClipboardDialog == d) mClipboardDialog = null; });
-        list.post(refresh);
     }
 
     private void styleClipboardTab(final android.widget.TextView tab, final boolean selected, final int fg, final float density) {
@@ -4031,6 +4029,12 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         final float density = getResources().getDisplayMetrics().density;
         final int shortBg = 0x334CAF50; // soft green for short texts
         final int moreBg = 0x33F44336;  // soft red for long texts showing "عرض المزيد"
+        final String moreLabel = "عرض المزيد";
+        final String suffix = "… " + moreLabel;
+        // Conservative width (slightly narrower than actual) so the precomputed 12-line preview
+        // never overflows when rendered; everything is ready before the dialog is shown.
+        final int screenW = getResources().getDisplayMetrics().widthPixels;
+        final int avail = Math.max(dp(140), Math.min(screenW - dp(96), dp(560)));
         for (int idx = 0; idx < items.size(); idx++) {
             final String text = items.get(idx);
             final android.widget.TextView tv = new android.widget.TextView(themed);
@@ -4039,8 +4043,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             tv.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
             tv.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
             tv.setPadding(dp(12), dp(11), dp(12), dp(11));
-            tv.setBackground(roundedBg(shortBg, 10, density));
-            tv.setText(text.length() > 3000 ? text.substring(0, 3000) : text);
             tv.setMaxLines(12);
             tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
             tv.setClickable(true);
@@ -4053,8 +4055,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 tv.setMaxLines(1000);
                 tv.setEllipsize(null);
             };
-            // No LinkMovementMethod (it can crash on some Android versions when text changes).
-            // Handle taps ourselves: tap on "عرض المزيد" expands, tap elsewhere pastes.
             final boolean[] longPressed = {false};
             final android.view.GestureDetector tapDetector = new android.view.GestureDetector(themed,
                     new android.view.GestureDetector.SimpleOnGestureListener() {
@@ -4092,28 +4092,56 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 if (mClipboardDialog != null) mClipboardDialog.dismiss();
             });
 
-            // After the width is known, replace the 5th line tail with a clickable "عرض المزيد".
-            tv.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
-                @Override public void onGlobalLayout() {
-                    try {
-                        if (expanded[0]) return;
-                        final int avail = tv.getWidth() - tv.getPaddingLeft() - tv.getPaddingRight();
-                        if (avail <= 0) return;
-                        tv.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-                        if (clipboardLineCount(text, tv.getPaint(), avail) <= 12) {
-                            tv.setText(text); // fits fully: no "more" link needed
-                            tv.setBackground(roundedBg(shortBg, 10, density));
-                            return;
-                        }
-                        tv.setBackground(roundedBg(moreBg, 10, density));
-                        final CharSequence collapsed = buildClipboardCollapsedText(tv, text, avail, moreRange);
-                        if (collapsed != null) {
-                            tv.setEllipsize(null);
-                            tv.setText(collapsed, android.widget.TextView.BufferType.SPANNABLE);
-                        }
-                    } catch (Throwable ignored) {}
+            // Precompute the preview synchronously (no waiting for layout/frames).
+            final String preview = text.length() > 2000 ? text.substring(0, 2000) : text;
+            final android.text.TextPaint paint = tv.getPaint();
+            final android.text.StaticLayout base = new android.text.StaticLayout(
+                    preview, paint, avail, android.text.Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
+            if (base.getLineCount() <= 12) {
+                tv.setBackground(roundedBg(shortBg, 10, density));
+                tv.setText(text.length() > 3000 ? text.substring(0, 3000) : text);
+            } else {
+                tv.setBackground(roundedBg(moreBg, 10, density));
+                final int lineStart = base.getLineStart(11);
+                final int lineEnd = Math.min(preview.length(), base.getLineEnd(11));
+                final String line12 = preview.substring(lineStart, lineEnd);
+                final float remain = Math.max(0f, avail - paint.measureText(suffix));
+                int fit = paint.breakText(line12, true, remain, null);
+                if (fit < 0) fit = 0;
+                if (fit > line12.length()) fit = line12.length();
+                String best = preview.substring(0, lineStart + fit) + suffix;
+                // Safety: shrink a little if wrapping produced more than 12 lines.
+                int guard = 0;
+                while (fit > 0 && clipboardLineCount(best, paint, avail) > 12 && guard++ < 30) {
+                    fit = Math.max(0, fit - 2);
+                    best = preview.substring(0, lineStart + fit) + suffix;
                 }
-            });
+                final android.text.SpannableString ss = new android.text.SpannableString(best);
+                final int start = best.length() - moreLabel.length();
+                final int end = best.length();
+                ss.setSpan(new android.text.style.ForegroundColorSpan(0xFF4CAF50), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ss.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                moreRange[0] = start;
+                moreRange[1] = end;
+                tv.setText(ss, android.widget.TextView.BufferType.SPANNABLE);
+                // Safety net for unusual widths (e.g. tablets/multi-window): verify once after layout.
+                final int fallbackWidth = avail;
+                tv.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                    @Override public void onGlobalLayout() {
+                        try {
+                            if (expanded[0]) { tv.getViewTreeObserver().removeOnGlobalLayoutListener(this); return; }
+                            final int actualAvail = tv.getWidth() - tv.getPaddingLeft() - tv.getPaddingRight();
+                            if (actualAvail <= 0) return;
+                            tv.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                            if (actualAvail >= fallbackWidth) return;
+                            if (tv.getLineCount() > 12) {
+                                final CharSequence collapsed = buildClipboardCollapsedText(tv, text, actualAvail, moreRange);
+                                if (collapsed != null) tv.setText(collapsed, android.widget.TextView.BufferType.SPANNABLE);
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                });
+            }
 
             final android.widget.LinearLayout.LayoutParams ilp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
             ilp.setMargins(0, 0, 0, dp(8));
@@ -4133,19 +4161,27 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         final android.text.TextPaint paint = tv.getPaint();
         final String moreLabel = "عرض المزيد";
         final String suffix = "… " + moreLabel;
-        int lo = 0, hi = full.length();
-        String best = null;
-        while (lo <= hi) {
-            final int mid = (lo + hi) >>> 1;
-            final String candidate = full.substring(0, mid) + suffix;
-            if (clipboardLineCount(candidate, paint, width) <= 12) {
-                best = candidate;
-                lo = mid + 1;
-            } else {
-                hi = mid - 1;
-            }
+        final String preview = full.length() > 2000 ? full.substring(0, 2000) : full;
+        final android.text.StaticLayout base = new android.text.StaticLayout(
+                preview, paint, width, android.text.Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
+        if (base.getLineCount() <= 12) {
+            moreRange[0] = Integer.MAX_VALUE;
+            moreRange[1] = -1;
+            return preview;
         }
-        if (best == null) best = suffix;
+        final int lineStart = base.getLineStart(11);
+        final int lineEnd = Math.min(preview.length(), base.getLineEnd(11));
+        final String line12 = preview.substring(lineStart, lineEnd);
+        final float remain = Math.max(0f, width - paint.measureText(suffix));
+        int fit = paint.breakText(line12, true, remain, null);
+        if (fit < 0) fit = 0;
+        if (fit > line12.length()) fit = line12.length();
+        String best = preview.substring(0, lineStart + fit) + suffix;
+        int guard = 0;
+        while (fit > 0 && clipboardLineCount(best, paint, width) > 12 && guard++ < 30) {
+            fit = Math.max(0, fit - 2);
+            best = preview.substring(0, lineStart + fit) + suffix;
+        }
         final android.text.SpannableString ss = new android.text.SpannableString(best);
         final int start = best.length() - moreLabel.length();
         final int end = best.length();
