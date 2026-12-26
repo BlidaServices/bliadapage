@@ -4046,13 +4046,41 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             tv.setClickable(true);
 
             final boolean[] expanded = {false};
+            final int[] moreRange = {Integer.MAX_VALUE, -1};
             final Runnable expand = () -> {
                 expanded[0] = true;
-                tv.setMovementMethod(null);
-                tv.setText(text, android.widget.TextView.BufferType.NORMAL);
+                tv.setText(text, android.widget.TextView.BufferType.SPANNABLE);
                 tv.setMaxLines(1000);
                 tv.setEllipsize(null);
             };
+            // No LinkMovementMethod (it can crash on some Android versions when text changes).
+            // Handle taps ourselves: tap on "عرض المزيد" expands, tap elsewhere pastes.
+            final android.view.GestureDetector tapDetector = new android.view.GestureDetector(themed,
+                    new android.view.GestureDetector.SimpleOnGestureListener() {
+                @Override public boolean onDown(android.view.MotionEvent e) { return true; }
+                @Override public boolean onSingleTapUp(android.view.MotionEvent e) {
+                    try {
+                        if (!expanded[0] && moreRange[0] <= moreRange[1]) {
+                            final android.text.Layout layout = tv.getLayout();
+                            if (layout != null) {
+                                final float x = e.getX() - tv.getTotalPaddingLeft() + tv.getScrollX();
+                                final float y = e.getY() - tv.getTotalPaddingTop() + tv.getScrollY();
+                                if (y >= 0 && y <= layout.getHeight()) {
+                                    final int line = layout.getLineForVertical((int) y);
+                                    final int off = layout.getOffsetForHorizontal(line, x);
+                                    if (off >= moreRange[0] && off <= moreRange[1]) {
+                                        expand.run();
+                                        return true;
+                                    }
+                                }
+                            }
+                        }
+                    } catch (Throwable ignored) {}
+                    tv.performClick();
+                    return true;
+                }
+            });
+            tv.setOnTouchListener((v, event) -> tapDetector.onTouchEvent(event));
             tv.setOnClickListener(v -> {
                 onTextInput(text);
                 if (mClipboardDialog != null) mClipboardDialog.dismiss();
@@ -4076,14 +4104,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                             return;
                         }
                         tv.setBackground(roundedBg(moreBg, 10, density));
-                        final CharSequence collapsed = buildClipboardCollapsedText(tv, text, avail, expand);
+                        final CharSequence collapsed = buildClipboardCollapsedText(tv, text, avail, moreRange);
                         if (collapsed != null) {
                             tv.setEllipsize(null);
-                            // Keep the text SPANNABLE before attaching LinkMovementMethod so TextView
-                            // never casts a plain String/SpannedString to Spannable on touch.
                             tv.setText(collapsed, android.widget.TextView.BufferType.SPANNABLE);
-                            tv.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
-                            tv.setHighlightColor(android.graphics.Color.TRANSPARENT);
                         }
                     } catch (Throwable ignored) {}
                 }
@@ -4103,7 +4127,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     }
 
     private static CharSequence buildClipboardCollapsedText(final android.widget.TextView tv, final String full,
-            final int width, final Runnable onMore) {
+            final int width, final int[] moreRange) {
         final android.text.TextPaint paint = tv.getPaint();
         final String moreLabel = "عرض المزيد";
         final String suffix = "… " + moreLabel;
@@ -4122,14 +4146,11 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         if (best == null) best = suffix;
         final android.text.SpannableString ss = new android.text.SpannableString(best);
         final int start = best.length() - moreLabel.length();
-        ss.setSpan(new android.text.style.ClickableSpan() {
-            @Override public void onClick(final android.view.View widget) { onMore.run(); }
-            @Override public void updateDrawState(final android.text.TextPaint ds) {
-                ds.setColor(0xFF4CAF50);
-                ds.setUnderlineText(false);
-                ds.setFakeBoldText(true);
-            }
-        }, start, best.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        final int end = best.length();
+        ss.setSpan(new android.text.style.ForegroundColorSpan(0xFF4CAF50), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        ss.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        moreRange[0] = start;
+        moreRange[1] = end;
         return ss;
     }
 
