@@ -3941,7 +3941,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         final float density = getResources().getDisplayMetrics().density;
         final android.widget.LinearLayout root = new android.widget.LinearLayout(themed);
         root.setOrientation(android.widget.LinearLayout.VERTICAL);
-        root.setPadding(dp(12), dp(10), dp(12), dp(4));
+        root.setPadding(dp(10), dp(8), dp(10), dp(2));
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
 
         // Segmented pill tabs.
@@ -3969,12 +3969,12 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
         final android.widget.LinearLayout list = new android.widget.LinearLayout(themed);
         list.setOrientation(android.widget.LinearLayout.VERTICAL);
-        list.setPadding(0, dp(10), 0, dp(2));
+        list.setPadding(0, dp(4), 0, 0);
         list.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         final android.widget.ScrollView sv = new android.widget.ScrollView(themed);
         sv.setFillViewport(false);
         sv.addView(list, new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(sv, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(360)));
+        root.addView(sv, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(330)));
 
         final Runnable refresh = new Runnable() {
             @Override public void run() {
@@ -4015,7 +4015,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private void fillClipboardDialogList(final android.content.Context themed, final android.widget.LinearLayout list,
             final int tab, final int fg, final Runnable refresh) {
         list.removeAllViews();
-        final float density = getResources().getDisplayMetrics().density;
         final java.util.Set<String> pinnedSet = new java.util.HashSet<>(ClipboardHistory.loadPinned(this));
         final java.util.List<String> loaded = (tab == 1) ? new java.util.ArrayList<>(pinnedSet) : ClipboardHistory.load(this);
         final java.util.List<String> items = new java.util.ArrayList<>(new java.util.LinkedHashSet<>(loaded));
@@ -4025,83 +4024,39 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             empty.setTextColor(fg);
             empty.setAlpha(0.6f);
             empty.setGravity(android.view.Gravity.CENTER);
-            empty.setPadding(dp(12), dp(36), dp(12), dp(36));
+            empty.setPadding(dp(12), dp(32), dp(12), dp(32));
             list.addView(empty, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
             return;
         }
-        for (final String text : items) {
-            // Clean rounded card: readable 3-line preview + inline expand chevron when needed.
-            final android.widget.LinearLayout card = new android.widget.LinearLayout(themed);
-            card.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-            card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-            card.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            card.setPadding(dp(12), dp(10), dp(12), dp(10));
-            card.setBackground(roundedBg(0x14888888, 10, density));
-            card.setClickable(true);
-
+        final int dividerColor = (fg & 0x00FFFFFF) | 0x22000000;
+        for (int idx = 0; idx < items.size(); idx++) {
+            final String text = items.get(idx);
             final android.widget.TextView tv = new android.widget.TextView(themed);
             tv.setTextColor(fg);
             tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
             tv.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
-            final String collapsedText = text.length() > 600 ? text.substring(0, 600) : text;
-            tv.setText(collapsedText);
-            tv.setMaxLines(3);
+            tv.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            tv.setPadding(dp(6), dp(11), dp(6), dp(11));
+            tv.setText(text.length() > 800 ? text.substring(0, 800) : text);
+            tv.setMaxLines(5);
             tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            card.addView(tv, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-            final android.widget.TextView expand = new android.widget.TextView(themed);
-            expand.setText("⌄");
-            expand.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18);
-            expand.setTextColor(fg);
-            expand.setAlpha(0.7f);
-            expand.setPadding(dp(10), dp(2), dp(2), dp(2));
-            expand.setClickable(true);
-            expand.setVisibility(View.GONE);
-            card.addView(expand, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-
-            final boolean[] expanded = {false};
-            tv.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
-                @Override public void onGlobalLayout() {
-                    try {
-                        if (expanded[0]) return;
-                        final android.text.Layout layout = tv.getLayout();
-                        if (layout == null) return;
-                        final boolean truncated = layout.getLineCount() >= 3
-                                && (layout.getEllipsisCount(2) > 0 || collapsedText.length() < text.length());
-                        expand.setVisibility(truncated ? View.VISIBLE : View.GONE);
-                        tv.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-                    } catch (Throwable ignored) {}
-                }
-            });
-
-            expand.setOnClickListener(v -> {
-                expanded[0] = !expanded[0];
-                if (expanded[0]) {
-                    tv.setText(text);
-                    tv.setMaxLines(1000);
-                    tv.setEllipsize(null);
-                    expand.setText("⌃");
-                } else {
-                    tv.setText(collapsedText);
-                    tv.setMaxLines(3);
-                    tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                    expand.setText("⌄");
-                }
-            });
-
-            card.setOnClickListener(v -> {
-                // Tapping the text pastes it into the field.
+            tv.setClickable(true);
+            tv.setOnClickListener(v -> {
                 onTextInput(text);
                 if (mClipboardDialog != null) mClipboardDialog.dismiss();
             });
-            card.setOnLongClickListener(v -> {
+            tv.setOnLongClickListener(v -> {
                 showClipboardItemMenu(themed, text, tab, refresh);
                 return true;
             });
-
-            final android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.setMargins(0, 0, 0, dp(8));
-            list.addView(card, lp);
+            list.addView(tv, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+            if (idx < items.size() - 1) {
+                final android.view.View line = new android.view.View(themed);
+                line.setBackgroundColor(dividerColor);
+                final android.widget.LinearLayout.LayoutParams dlp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
+                dlp.setMargins(dp(6), 0, dp(6), 0);
+                list.addView(line, dlp);
+            }
         }
     }
 
