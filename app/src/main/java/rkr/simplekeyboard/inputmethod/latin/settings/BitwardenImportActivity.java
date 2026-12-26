@@ -124,7 +124,15 @@ public class BitwardenImportActivity extends Activity {
         final EditText name = mk(box, "Name", existing == null ? "" : safe(existing.name));
         final EditText user = mk(box, "Username / Email", existing == null ? "" : safe(existing.username));
         final EditText pass = mk(box, "Password", existing == null ? "" : safe(existing.password));
-        pass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        pass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        final android.widget.CheckBox showPass = new android.widget.CheckBox(this);
+        showPass.setText("Show password");
+        showPass.setOnCheckedChangeListener((b, checked) -> {
+            int sel = pass.getSelectionEnd();
+            pass.setInputType(InputType.TYPE_CLASS_TEXT | (checked ? InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD : InputType.TYPE_TEXT_VARIATION_PASSWORD));
+            pass.setSelection(Math.max(0, Math.min(sel, pass.getText() == null ? 0 : pass.getText().length())));
+        });
+        box.addView(showPass);
         final EditText uri = mk(box, "URI (https://... or package)", existing == null ? "" : safe(existing.uri));
         final EditText totp = mk(box, "TOTP secret (optional)", existing == null ? "" : safe(existing.totp));
         new AlertDialog.Builder(this)
