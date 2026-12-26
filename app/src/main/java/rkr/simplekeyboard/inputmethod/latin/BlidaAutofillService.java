@@ -400,8 +400,8 @@ public class BlidaAutofillService extends AutofillService {
                 if (nodeHintStr.contains("phone") || nodeId.contains("phone")) return "Phone";
                 return "Email";
             }
+            if (hint.contains("phone") || hasToken(hint, "tel")) return "Phone";
             if (hint.contains("password")) return "Password";
-            if (hint.contains("phone")) return "Phone";
             if (hint.contains("name")) return "Name";
             if (hint.contains("postal") || hint.contains("address")) return "Address";
             if (hint.contains("city")) return "City";
@@ -793,14 +793,26 @@ public class BlidaAutofillService extends AutofillService {
 
     private static void partitionLoginFields(List<Field> fields, List<Field> pwdOut, List<Field> userOut) {
         List<Field> fallbackCandidates = new ArrayList<>();
+        List<Field> phoneOrNumeric = new ArrayList<>();
         for (Field f : fields) {
             if (isOtpField(f)) continue;
             if (isPasswordField(f)) { pwdOut.add(f); continue; }
             if (isEmailField(f) || isUsernameField(f)) { userOut.add(f); continue; }
+            if (isPhoneField(f) || isNumericField(f)) phoneOrNumeric.add(f);
             if (isTextLikeField(f) || isPhoneField(f) || isNumericField(f)) fallbackCandidates.add(f);
         }
-        // If we found password field(s) but no classified username/email field,
-        // treat the closest text/phone/number field before the password as the username.
+        // Usernames are often phone numbers / account numbers presented as a
+        // numeric or tel field just before the password (e.g. CCP login).
+        // Fill those too whenever a password field exists.
+        if (!pwdOut.isEmpty()) {
+            int firstPwdIdx = fields.indexOf(pwdOut.get(0));
+            for (Field f : phoneOrNumeric) {
+                int idx = fields.indexOf(f);
+                if (idx >= 0 && idx < firstPwdIdx && !userOut.contains(f)) userOut.add(f);
+            }
+        }
+        // If we still found no classified username/email field, treat the closest
+        // text/phone/number field before the password as the username.
         if (userOut.isEmpty() && !pwdOut.isEmpty()) {
             int firstPwdIdx = fields.indexOf(pwdOut.get(0));
             Field before = null;
