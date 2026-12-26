@@ -3986,7 +3986,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 savedTab.setTextColor(mClipboardDialogTab == 1 ? fg : (fg & 0x00FFFFFF) | 0x99000000);
                 copiesTab.setTypeface(null, mClipboardDialogTab == 0 ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
                 savedTab.setTypeface(null, mClipboardDialogTab == 1 ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
-                fillClipboardDialogList(themed, list, mClipboardDialogTab, fg, LatinIME.this);
+                fillClipboardDialogList(themed, list, mClipboardDialogTab, fg, this);
             }
         };
         copiesTab.setOnClickListener(v -> { mClipboardDialogTab = 0; refresh.run(); });
