@@ -4055,10 +4055,16 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             };
             // No LinkMovementMethod (it can crash on some Android versions when text changes).
             // Handle taps ourselves: tap on "عرض المزيد" expands, tap elsewhere pastes.
+            final boolean[] longPressed = {false};
             final android.view.GestureDetector tapDetector = new android.view.GestureDetector(themed,
                     new android.view.GestureDetector.SimpleOnGestureListener() {
-                @Override public boolean onDown(android.view.MotionEvent e) { return true; }
+                @Override public boolean onDown(android.view.MotionEvent e) { longPressed[0] = false; return true; }
+                @Override public void onLongPress(android.view.MotionEvent e) {
+                    longPressed[0] = true;
+                    showClipboardItemMenu(themed, text, tab, refresh);
+                }
                 @Override public boolean onSingleTapUp(android.view.MotionEvent e) {
+                    if (longPressed[0]) return true;
                     try {
                         if (!expanded[0] && moreRange[0] <= moreRange[1]) {
                             final android.text.Layout layout = tv.getLayout();
@@ -4084,10 +4090,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             tv.setOnClickListener(v -> {
                 onTextInput(text);
                 if (mClipboardDialog != null) mClipboardDialog.dismiss();
-            });
-            tv.setOnLongClickListener(v -> {
-                showClipboardItemMenu(themed, text, tab, refresh);
-                return true;
             });
 
             // After the width is known, replace the 5th line tail with a clickable "عرض المزيد".
