@@ -41,6 +41,7 @@ public final class AppearanceSettingsFragment extends SubScreenFragment {
         setupKeyboardColorSettings();
         setupVerticalGapSettings();
         setupKeyFontScaleSettings();
+        setupLandscapeKeyboardSettings();
     }
 
     @Override
@@ -195,6 +196,55 @@ public final class AppearanceSettingsFragment extends SubScreenFragment {
             @Override
             public void feedbackValue(final int value) {}
         });
+    }
+
+    private void setupLandscapeKeyboardSettings() {
+        final SharedPreferences prefs = getSharedPreferences();
+        final Resources res = getResources();
+        final SeekBarDialogPreference fontPref = (SeekBarDialogPreference) findPreference(
+                Settings.PREF_LANDSCAPE_FONT_SCALE);
+        if (fontPref != null) {
+            fontPref.setInterface(new SeekBarDialogPreference.ValueProxy() {
+                @Override public void writeValue(final int value, final String key) {
+                    prefs.edit().putInt(key, value).apply();
+                }
+                @Override public void writeDefaultValue(final String key) {
+                    prefs.edit().remove(key).apply();
+                }
+                @Override public int readValue(final String key) {
+                    return Settings.readLandscapeFontScale(prefs);
+                }
+                @Override public int readDefaultValue(final String key) {
+                    return 85;
+                }
+                @Override public String getValueText(final int value) {
+                    return res.getString(R.string.abbreviation_unit_percent, value);
+                }
+                @Override public void feedbackValue(final int value) {}
+            });
+        }
+        final SeekBarDialogPreference widthPref = (SeekBarDialogPreference) findPreference(
+                Settings.PREF_LANDSCAPE_WIDTH_SCALE);
+        if (widthPref != null) {
+            widthPref.setInterface(new SeekBarDialogPreference.ValueProxy() {
+                @Override public void writeValue(final int value, final String key) {
+                    prefs.edit().putInt(key, value).apply();
+                }
+                @Override public void writeDefaultValue(final String key) {
+                    prefs.edit().remove(key).apply();
+                }
+                @Override public int readValue(final String key) {
+                    return Settings.readLandscapeWidthScale(prefs);
+                }
+                @Override public int readDefaultValue(final String key) {
+                    return 88;
+                }
+                @Override public String getValueText(final int value) {
+                    return res.getString(R.string.abbreviation_unit_percent, value);
+                }
+                @Override public void feedbackValue(final int value) {}
+            });
+        }
     }
 
     private void setupBottomOffsetPortraitSettings() {

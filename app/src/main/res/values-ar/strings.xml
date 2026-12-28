@@ -44,6 +44,8 @@
     <string name="prefs_key_longpress_timeout_settings">"تأخير الضغط الطويل للمفاتيح"</string>
     <string name="button_default">"الافتراضية"</string>
     <string name="prefs_keyboard_height_settings">ارتفاع لوحة المفاتيح</string>
+    <string name="prefs_landscape_font_scale">حجم حروف الكيبورد الأفقي</string>
+    <string name="prefs_landscape_width_scale">عرض الكيبورد الأفقي (التمديد)</string>
     <string name="prefs_bottom_offset_portrait_settings">إزاحة سفلية</string>
     <string name="keyboard_color">اختيار لون مخصص للوحة المفاتيح</string>
     <string name="pref_use_on_screen_summary">إظهار لوحة المفاتيح على الشاشة أثناء استخدام لوحة المفاتيح الفعلية</string>
