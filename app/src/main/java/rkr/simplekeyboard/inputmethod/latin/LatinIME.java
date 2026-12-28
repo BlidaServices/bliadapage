@@ -386,6 +386,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
 
         mKeyboardSwitcher.onConfigurationChanged();
+        updateKeyboardContainerLayout();
 
         super.onConfigurationChanged(conf);
     }
@@ -409,8 +410,13 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         super.setInputView(view);
         mInputView = view;
         updateSoftInputWindowLayoutParameters();
+        view.setOnApplyWindowInsetsListener((v, insets) -> {
+            updateKeyboardContainerLayout();
+            return v.onApplyWindowInsets(insets);
+        });
         view.requestApplyInsets();
         setupToolbar(view);
+        updateKeyboardContainerLayout();
     }
 
     private void setupToolbar(final View view) {
@@ -817,6 +823,82 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
     }
 
+    /**
+     * Keeps the toolbar + keyboard as one centered block in landscape with equal transparent gutters,
+     * and clips the block's bottom corners symmetrically using the display's real rounded-corner geometry.
+     */
+    public void updateKeyboardContainerLayout() {
+        if (mInputView == null) return;
+        final View root = mInputView.findViewById(R.id.keyboard_root);
+        if (root == null) return;
+        final boolean landscape = getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+        final MainKeyboardView kbv = mKeyboardSwitcher.getMainKeyboardView();
+        final rkr.simplekeyboard.inputmethod.keyboard.Keyboard kb =
+                kbv != null ? kbv.getKeyboard() : null;
+        final int keyboardWidth = kb != null ? kb.mOccupiedWidth : 0;
+        final ViewGroup.LayoutParams lp = root.getLayoutParams();
+        if (lp instanceof android.widget.FrameLayout.LayoutParams) {
+            final android.widget.FrameLayout.LayoutParams flp =
+                    (android.widget.FrameLayout.LayoutParams) lp;
+            if (landscape && keyboardWidth > 0) {
+                flp.width = keyboardWidth;
+                flp.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL;
+            } else {
+                flp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                flp.gravity = android.view.Gravity.BOTTOM;
+            }
+            if (flp.width != root.getLayoutParams().width
+                    || flp.gravity != ((android.widget.FrameLayout.LayoutParams) root.getLayoutParams()).gravity) {
+                root.setLayoutParams(flp);
+            }
+        }
+        final float radius = landscape ? resolveSymmetricBottomCornerRadius() : 0f;
+        root.setClipToOutline(radius > 0f);
+        if (radius > 0f) {
+            root.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override
+                public void getOutline(final View view, final android.graphics.Outline outline) {
+                    final int w = view.getWidth();
+                    final int h = view.getHeight();
+                    if (w <= 0 || h <= 0) return;
+                    final android.graphics.Path path = new android.graphics.Path();
+                    final float[] radii = new float[] {0f, 0f, 0f, 0f, radius, radius, radius, radius};
+                    path.addRoundRect(new android.graphics.RectF(0f, 0f, w, h), radii,
+                            android.graphics.Path.Direction.CW);
+                    outline.setConvexPath(path);
+                }
+            });
+        } else {
+            root.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
+        }
+        root.invalidateOutline();
+    }
+
+    private float resolveSymmetricBottomCornerRadius() {
+        float r = 0f;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            android.view.WindowInsets insets = mInputView != null
+                    ? mInputView.getRootWindowInsets() : null;
+            if (insets == null && getWindow() != null && getWindow().getWindow() != null) {
+                insets = getWindow().getWindow().getDecorView().getRootWindowInsets();
+            }
+            if (insets != null) {
+                final android.view.RoundedCorner bl =
+                        insets.getRoundedCorner(android.view.RoundedCorner.POSITION_BOTTOM_LEFT);
+                final android.view.RoundedCorner br =
+                        insets.getRoundedCorner(android.view.RoundedCorner.POSITION_BOTTOM_RIGHT);
+                if (bl != null) r = Math.max(r, bl.getRadius());
+                if (br != null) r = Math.max(r, br.getRadius());
+            }
+        }
+        if (r <= 0f) {
+            final int id = getResources().getIdentifier("rounded_corner_radius", "dimen", "android");
+            if (id > 0) r = getResources().getDimension(id);
+        }
+        return Math.max(0f, r);
+    }
+
     private void applyToolbarColors() {
         if (mToolbar == null) {
             return;
@@ -835,7 +917,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             backgroundRes = R.color.background_lxx_system;
             foregroundRes = R.color.key_text_color_lxx_system;
         }
-        mToolbar.setBackgroundColor(getResources().getColor(backgroundRes));
+        final int toolbarBg = getResources().getColor(backgroundRes);
+        mToolbar.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        final View keyboardRoot = mInputView != null ? mInputView.findViewById(R.id.keyboard_root) : null;
+        if (keyboardRoot != null) keyboardRoot.setBackgroundColor(toolbarBg);
         updateToolbarState();
     }
 
@@ -3223,9 +3308,16 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         final int visibleTopY = inputHeight - visibleKeyboardView.getHeight() - toolbarHeight;
         // Need to set expanded touchable region only if a keyboard view is being shown.
         if (visibleKeyboardView.isShown()) {
-            final int touchLeft = 0;
+            int touchLeft = 0;
+            int touchRight = mInputView.getWidth();
+            if (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                final View keyboardRoot = mInputView.findViewById(R.id.keyboard_root);
+                if (keyboardRoot != null && keyboardRoot.getWidth() > 0) {
+                    touchLeft = keyboardRoot.getLeft();
+                    touchRight = keyboardRoot.getRight();
+                }
+            }
             final int touchTop = mKeyboardSwitcher.isShowingMoreKeysPanel() ? 0 : visibleTopY;
-            final int touchRight = mInputView.getWidth();
             final int touchBottom = inputHeight
                     // Extend touchable region below the keyboard.
                     + EXTENDED_TOUCHABLE_REGION_HEIGHT;
