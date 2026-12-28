@@ -3365,7 +3365,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         // Force the IME window to span the full screen width. Otherwise, when the visible keyboard
         // block is narrower than the screen, the window shrink-wraps to the block width and stays
         // anchored to the left edge instead of centering with equal transparent side gutters.
-        final WindowManager.LayoutParams windowLp = window.getAttributes();
+        final android.view.WindowManager.LayoutParams windowLp = window.getAttributes();
         if (windowLp != null && windowLp.width != LayoutParams.MATCH_PARENT) {
             windowLp.width = LayoutParams.MATCH_PARENT;
             window.setAttributes(windowLp);
