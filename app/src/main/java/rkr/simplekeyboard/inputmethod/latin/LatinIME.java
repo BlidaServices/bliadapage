@@ -837,7 +837,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         final rkr.simplekeyboard.inputmethod.keyboard.Keyboard kb =
                 kbv != null ? kbv.getKeyboard() : null;
         final int keyboardWidth = kb != null ? kb.mOccupiedWidth : 0;
-        final ViewGroup.LayoutParams lp = root.getLayoutParams();
+        final android.view.ViewGroup.LayoutParams lp = root.getLayoutParams();
         if (lp instanceof android.widget.FrameLayout.LayoutParams) {
             final android.widget.FrameLayout.LayoutParams flp =
                     (android.widget.FrameLayout.LayoutParams) lp;
@@ -847,7 +847,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 flp.width = keyboardWidth;
                 flp.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL;
             } else {
-                flp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                flp.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
                 flp.gravity = android.view.Gravity.BOTTOM;
             }
             if (flp.width != oldWidth || flp.gravity != oldGravity) {
