@@ -25,16 +25,10 @@
     android:layout_height="wrap_content"
     style="?attr/inputViewStyle">
     <LinearLayout
-        android:id="@+id/keyboard_root"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:orientation="vertical">
-        <LinearLayout
-            android:id="@+id/keyboard_block"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
         <HorizontalScrollView
             android:id="@+id/autofill_inline_strip_scroll"
             android:layout_width="match_parent"
@@ -118,19 +112,12 @@
                 android:src="@drawable/ic_material_quran_allah"
                 android:contentDescription="@string/toolbar_quran" />
         </rkr.simplekeyboard.inputmethod.latin.ToolbarPager>
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+        <rkr.simplekeyboard.inputmethod.keyboard.MainKeyboardView
+            android:id="@+id/keyboard_view"
+            android:layoutDirection="ltr"
             android:layout_gravity="bottom"
-            android:background="@android:color/transparent">
-            <rkr.simplekeyboard.inputmethod.keyboard.MainKeyboardView
-                android:id="@+id/keyboard_view"
-                android:layoutDirection="ltr"
-                android:layout_gravity="bottom|center_horizontal"
-                android:orientation="vertical"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-        </FrameLayout>
-        </LinearLayout>
+            android:orientation="vertical"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
     </LinearLayout>
 </rkr.simplekeyboard.inputmethod.latin.InputView>

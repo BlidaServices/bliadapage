@@ -112,15 +112,7 @@ public final class KeyboardSwitcher implements KeyboardState.SwitchActions {
         final KeyboardLayoutSet.Builder builder = new KeyboardLayoutSet.Builder(
                 mThemeContext, editorInfo);
         final Resources res = mThemeContext.getResources();
-        final int maxKeyboardWidth = mLatinIME.getMaxWidth();
-        final boolean landscape = res.getConfiguration().orientation
-                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
-        final int keyboardWidth = landscape
-                ? Math.max(1, Math.round(maxKeyboardWidth
-                        * Settings.readLandscapeWidthScale(
-                                rkr.simplekeyboard.inputmethod.compat.PreferenceManagerCompat
-                                        .getDeviceSharedPreferences(mLatinIME)) / 100.0f))
-                : maxKeyboardWidth;
+        final int keyboardWidth = mLatinIME.getMaxWidth();
         final int keyboardHeight = ResourceUtils.getKeyboardHeight(mLatinIME, res, settingsValues);
         final int keyboardBottomOffset = ResourceUtils.getKeyboardBottomOffset(res, settingsValues);
         builder.setKeyboardTheme(mKeyboardTheme.mThemeId);
@@ -155,7 +147,6 @@ public final class KeyboardSwitcher implements KeyboardState.SwitchActions {
         final Keyboard oldKeyboard = keyboardView.getKeyboard();
         final Keyboard newKeyboard = mKeyboardLayoutSet.getKeyboard(keyboardId);
         keyboardView.setKeyboard(newKeyboard);
-        mLatinIME.updateKeyboardContainerLayout();
         keyboardView.setKeyPreviewPopupEnabled(
                 currentSettingsValues.mKeyPreviewPopupOn,
                 currentSettingsValues.mKeyPreviewPopupDismissDelay);

@@ -54,13 +54,6 @@
         latin:maxValue="150"
         latin:stepValue="5" />
     <rkr.simplekeyboard.inputmethod.latin.settings.SeekBarDialogPreference
-        android:key="pref_landscape_width_scale"
-        android:title="@string/prefs_landscape_width_scale"
-        android:defaultValue="88"
-        latin:minValue="60"
-        latin:maxValue="100"
-        latin:stepValue="2" />
-    <rkr.simplekeyboard.inputmethod.latin.settings.SeekBarDialogPreference
         android:key="pref_bottom_offset_portrait"
         android:title="@string/prefs_bottom_offset_portrait_settings"
         latin:minValue="@integer/config_min_bottom_offset_portrait"
