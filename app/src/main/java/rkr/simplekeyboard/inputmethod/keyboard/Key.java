@@ -507,6 +507,26 @@ public class Key implements Comparable<Key> {
         mHitbox.right = right;
     }
 
+    public Rect getHitBox() {
+        return mHitbox;
+    }
+
+    public boolean isHitboxCoveringVisualRect() {
+        return mHitbox.left <= mX && mHitbox.top <= mY
+                && mHitbox.right >= mX + mWidth && mHitbox.bottom >= mY + mHeight;
+    }
+
+    // A key's background/drawable is drawn in its visual rect [mX,mY,mX+mWidth,mY+mHeight].
+    // Keep the touchable hit box at least as large as anything that is visibly drawn.
+    public void ensureHitboxCoversVisualRect() {
+        final int visualRight = mX + mWidth;
+        final int visualBottom = mY + mHeight;
+        if (mHitbox.left > mX) mHitbox.left = mX;
+        if (mHitbox.top > mY) mHitbox.top = mY;
+        if (mHitbox.right < visualRight) mHitbox.right = visualRight;
+        if (mHitbox.bottom < visualBottom) mHitbox.bottom = visualBottom;
+    }
+
     public final boolean isSpacer() {
         return this instanceof Spacer;
     }

@@ -61,6 +61,10 @@
         android:title="@string/delete_swipe"
         android:defaultValue="true" />
     <Preference
+        android:key="pref_reset_tap_calibration"
+        android:title="@string/prefs_reset_tap_calibration"
+        android:summary="@string/prefs_reset_tap_calibration_summary" />
+    <Preference
         android:key="pref_toolbar_settings"
         android:title="@string/toolbar_settings_title"
         android:summary="@string/toolbar_settings_summary" />

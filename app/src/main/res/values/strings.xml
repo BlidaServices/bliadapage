@@ -116,6 +116,8 @@
     <string name="prefs_landscape_width_scale">Landscape keyboard width</string>
     <string name="pref_text_style_title">Fancy text style (English)</string>
     <string name="prefs_bottom_offset_portrait_settings">Bottom offset</string>
+    <string name="prefs_reset_tap_calibration">Reset learned key tap offsets</string>
+    <string name="prefs_reset_tap_calibration_summary">Clear the saved per-key touch correction.</string>
     <string name="keyboard_color">Set custom keyboard color</string>
     <string name="show_special_chars">Show special characters</string>
     <string name="show_language_switch_key">Show language switch key</string>

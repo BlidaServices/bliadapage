@@ -18,6 +18,8 @@
 
 package rkr.simplekeyboard.inputmethod.keyboard;
 
+import android.graphics.Rect;
+import android.util.Log;
 import android.util.SparseArray;
 
 import java.util.ArrayList;
@@ -48,6 +50,8 @@ import rkr.simplekeyboard.inputmethod.latin.common.Constants;
  * </pre>
  */
 public class Keyboard {
+    private static final String TAG = "Keyboard";
+
     public final KeyboardId mId;
 
     /** Total height of the keyboard, including the padding and keys */
@@ -98,8 +102,39 @@ public class Keyboard {
         mAltCodeKeysWhileTyping = Collections.unmodifiableList(params.mAltCodeKeysWhileTyping);
         mIconsSet = params.mIconsSet;
 
+        ensureHitboxesCoverDrawnKeys();
+        validateHitboxIntersections();
+
         mProximityInfo = new ProximityInfo(params.mGridWidth, params.mGridHeight,
                 mOccupiedWidth, mOccupiedHeight, mSortedKeys);
+    }
+
+    private void ensureHitboxesCoverDrawnKeys() {
+        for (final Key key : mSortedKeys) {
+            if (key.isSpacer()) {
+                continue;
+            }
+            if (!key.isHitboxCoveringVisualRect()) {
+                key.ensureHitboxCoversVisualRect();
+                Log.w(TAG, "Expanded key hitbox to cover drawn rect: " + key);
+            }
+        }
+    }
+
+    private void validateHitboxIntersections() {
+        final int count = mSortedKeys.size();
+        for (int i = 0; i < count; i++) {
+            final Key a = mSortedKeys.get(i);
+            if (a.isSpacer()) continue;
+            final Rect aRect = a.getHitBox();
+            for (int j = i + 1; j < count; j++) {
+                final Key b = mSortedKeys.get(j);
+                if (b.isSpacer()) continue;
+                if (Rect.intersects(aRect, b.getHitBox())) {
+                    Log.e(TAG, "Intersecting key hitboxes: " + a + " and " + b);
+                }
+            }
+        }
     }
 
     /**

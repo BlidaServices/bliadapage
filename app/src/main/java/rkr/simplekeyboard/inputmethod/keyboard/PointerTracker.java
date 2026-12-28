@@ -103,6 +103,8 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
 
     // true if this pointer is no longer triggering any action because it has been canceled.
     private boolean mIsTrackingForActionDisabled;
+    // true if the current down event may still commit a key on ACTION_UP.
+    private boolean mCommitOnUpAllowed;
 
     // the more keys panel currently being shown. equals null if no panel is active.
     private MoreKeysPanel mMoreKeysPanel;
@@ -442,6 +444,7 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
                     Log.w(TAG, String.format("[%d] onDownEvent:"
                             + " ignore potential noise: time=%d distance=%d",
                             mPointerId, deltaT, distance));
+                mCommitOnUpAllowed = false;
                 cancelTrackingForAction();
                 return;
             }
@@ -479,6 +482,7 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
                 || mKeyDetector.alwaysAllowsKeySelectionByDraggingFinger();
         mKeyboardLayoutHasBeenChanged = false;
         mIsTrackingForActionDisabled = false;
+        mCommitOnUpAllowed = true;
         resetKeySelectionByDraggingFinger();
         if (key != null) {
             // This onPress call may have changed keyboard layout. Those cases are detected at
@@ -639,6 +643,8 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
         if (DEBUG_EVENT) {
             printTouchEvent("onUpEvent  :", x, y, eventTime);
         }
+        mLastX = x;
+        mLastY = y;
 
         if (mCurrentKey != null && mCurrentKey.isModifier()) {
             // Before processing an up event of modifier key, all pointers already being
@@ -647,7 +653,7 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
         } else {
             sPointerTrackerQueue.releaseAllPointersOlderThan(this, eventTime);
         }
-        onUpEventInternal(x, y);
+        onUpEventInternal(x, y, true /* recordCalibration */);
         sPointerTrackerQueue.remove(this);
     }
 
@@ -659,14 +665,16 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
         if (DEBUG_EVENT) {
             printTouchEvent("onPhntEvent:", mLastX, mLastY, eventTime);
         }
-        onUpEventInternal(mLastX, mLastY);
+        onUpEventInternal(mLastX, mLastY, false /* recordCalibration */);
         cancelTrackingForAction();
     }
 
-    private void onUpEventInternal(final int x, final int y) {
+    private void onUpEventInternal(final int x, final int y, final boolean recordCalibration) {
         sTimerProxy.cancelKeyTimersOf(this);
         final boolean isInDraggingFinger = mIsInDraggingFinger;
         final boolean isInSlidingKeyInput = mIsInSlidingKeyInput;
+        final boolean commitOnUpAllowed = mCommitOnUpAllowed;
+        mCommitOnUpAllowed = false;
         resetKeySelectionByDraggingFinger();
         final Key currentKey = mCurrentKey;
         mCurrentKey = null;
@@ -675,10 +683,10 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
         // Release the last pressed key.
         setReleasedKeyGraphics(currentKey, true /* withAnimation */);
 
-        if (mCursorMoved && currentKey.getCode() == Constants.CODE_DELETE) {
+        if (mCursorMoved && currentKey != null && currentKey.getCode() == Constants.CODE_DELETE) {
             sListener.onUpWithDeletePointerActive();
         }
-        if (mCursorMoved && currentKey.getCode() == Constants.CODE_SPACE) {
+        if (mCursorMoved && currentKey != null && currentKey.getCode() == Constants.CODE_SPACE) {
             sListener.onUpWithSpacePointerActive();
         }
 
@@ -696,14 +704,39 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
             mCursorMoved = false;
             return;
         }
-        if (mIsTrackingForActionDisabled) {
+        if (!commitOnUpAllowed) {
             return;
         }
         if (currentKey != null && currentKey.isRepeatable()
                 && (currentKey.getCode() == currentRepeatingKeyCode) && !isInDraggingFinger) {
             return;
         }
-        detectAndSendKey(currentKey, mKeyX, mKeyY);
+
+        // Resolve the committed key from the lift coordinates, not from the earlier DOWN point
+        // or the last highlighted key. This keeps the highlight behaviour while ensuring the
+        // key physically under the finger at lift time is sent.
+        Key keyToCommit = mKeyDetector.detectHitKey(x, y);
+        if (keyToCommit == null) {
+            keyToCommit = currentKey;
+        }
+        if (keyToCommit == null) {
+            return;
+        }
+        if (keyToCommit != currentKey) {
+            if (currentKey != null && !mIsTrackingForActionDisabled) {
+                callListenerOnRelease(currentKey, currentKey.getCode(), true /* withSliding */);
+            }
+            if (callListenerOnPressAndCheckKeyboardLayoutChange(keyToCommit, 0 /* repeatCount */)) {
+                final Key layoutKey = mKeyDetector.detectHitKey(x, y);
+                if (layoutKey != null) {
+                    keyToCommit = layoutKey;
+                }
+            }
+        }
+        if (recordCalibration) {
+            mKeyDetector.recordTap(keyToCommit, x, y);
+        }
+        detectAndSendKey(keyToCommit, x, y);
         if (isInSlidingKeyInput) {
             callListenerOnFinishSlidingInput();
         }
@@ -760,6 +793,7 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
     }
 
     private void cancelKeyTracking() {
+        mCommitOnUpAllowed = false;
         resetKeySelectionByDraggingFinger();
         cancelTrackingForAction();
         setReleasedKeyGraphics(mCurrentKey, true /* withAnimation */);
@@ -777,6 +811,7 @@ public final class PointerTracker implements PointerTrackerQueue.Element {
     }
 
     private void onCancelEventInternal() {
+        mCommitOnUpAllowed = false;
         sTimerProxy.cancelKeyTimersOf(this);
         setReleasedKeyGraphics(mCurrentKey, true /* withAnimation */);
         resetKeySelectionByDraggingFinger();

@@ -22,8 +22,10 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.preference.Preference;
+import android.widget.Toast;
 
 import rkr.simplekeyboard.inputmethod.R;
+import rkr.simplekeyboard.inputmethod.keyboard.KeyDetector;
 
 /**
  * "Preferences" settings sub screen.
@@ -48,6 +50,18 @@ public final class PreferencesSettingsFragment extends SubScreenFragment {
             removePreference(Settings.PREF_USE_ON_SCREEN);
         }
 
+        final Preference resetCalibrationPref = findPreference("pref_reset_tap_calibration");
+        if (resetCalibrationPref != null) {
+            resetCalibrationPref.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+                @Override
+                public boolean onPreferenceClick(final Preference preference) {
+                    KeyDetector.clearLearnedTapOffsets(getSharedPreferences());
+                    Toast.makeText(getActivity(), R.string.prefs_reset_tap_calibration_summary,
+                            Toast.LENGTH_SHORT).show();
+                    return true;
+                }
+            });
+        }
         final Preference toolbarPref = findPreference("pref_toolbar_settings");
         if (toolbarPref != null) {
             toolbarPref.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
