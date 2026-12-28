@@ -414,6 +414,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             updateKeyboardContainerLayout();
             return v.onApplyWindowInsets(insets);
         });
+        view.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if ((r - l) != (or - ol)) updateKeyboardContainerLayout();
+        });
         view.requestApplyInsets();
         setupToolbar(view);
         updateKeyboardContainerLayout();
@@ -829,35 +832,26 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
      */
     public void updateKeyboardContainerLayout() {
         if (mInputView == null) return;
-        final View root = mInputView.findViewById(R.id.keyboard_root);
-        if (root == null) return;
+        final View outer = mInputView.findViewById(R.id.keyboard_root);
+        final View block = mInputView.findViewById(R.id.keyboard_block);
+        if (outer == null || block == null) return;
         final boolean landscape = getResources().getConfiguration().orientation
                 == Configuration.ORIENTATION_LANDSCAPE;
         final MainKeyboardView kbv = mKeyboardSwitcher.getMainKeyboardView();
         final rkr.simplekeyboard.inputmethod.keyboard.Keyboard kb =
                 kbv != null ? kbv.getKeyboard() : null;
         final int keyboardWidth = kb != null ? kb.mOccupiedWidth : 0;
-        final android.view.ViewGroup.LayoutParams lp = root.getLayoutParams();
-        if (lp instanceof android.widget.FrameLayout.LayoutParams) {
-            final android.widget.FrameLayout.LayoutParams flp =
-                    (android.widget.FrameLayout.LayoutParams) lp;
-            final int oldWidth = flp.width;
-            final int oldGravity = flp.gravity;
-            if (landscape && keyboardWidth > 0) {
-                flp.width = keyboardWidth;
-                flp.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL;
-            } else {
-                flp.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
-                flp.gravity = android.view.Gravity.BOTTOM;
-            }
-            if (flp.width != oldWidth || flp.gravity != oldGravity) {
-                root.setLayoutParams(flp);
-            }
+        int parentWidth = mInputView.getWidth();
+        if (parentWidth <= 0) parentWidth = getResources().getDisplayMetrics().widthPixels;
+        final int sidePad = (landscape && keyboardWidth > 0 && keyboardWidth < parentWidth)
+                ? (parentWidth - keyboardWidth) / 2 : 0;
+        if (outer.getPaddingLeft() != sidePad || outer.getPaddingRight() != sidePad) {
+            outer.setPadding(sidePad, 0, sidePad, 0);
         }
         final float radius = landscape ? resolveSymmetricBottomCornerRadius() : 0f;
-        root.setClipToOutline(radius > 0f);
+        block.setClipToOutline(radius > 0f);
         if (radius > 0f) {
-            root.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            block.setOutlineProvider(new android.view.ViewOutlineProvider() {
                 @Override
                 public void getOutline(final View view, final android.graphics.Outline outline) {
                     final int w = view.getWidth();
@@ -871,9 +865,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 }
             });
         } else {
-            root.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
+            block.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
         }
-        root.invalidateOutline();
+        block.invalidateOutline();
     }
 
     private float resolveSymmetricBottomCornerRadius() {
@@ -920,8 +914,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
         final int toolbarBg = getResources().getColor(backgroundRes);
         mToolbar.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-        final View keyboardRoot = mInputView != null ? mInputView.findViewById(R.id.keyboard_root) : null;
-        if (keyboardRoot != null) keyboardRoot.setBackgroundColor(toolbarBg);
+        final View keyboardBlock = mInputView != null ? mInputView.findViewById(R.id.keyboard_block) : null;
+        if (keyboardBlock != null) keyboardBlock.setBackgroundColor(toolbarBg);
         updateToolbarState();
     }
 
@@ -3314,8 +3308,8 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             if (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
                 final View keyboardRoot = mInputView.findViewById(R.id.keyboard_root);
                 if (keyboardRoot != null && keyboardRoot.getWidth() > 0) {
-                    touchLeft = keyboardRoot.getLeft();
-                    touchRight = keyboardRoot.getRight();
+                    touchLeft = keyboardRoot.getLeft() + keyboardRoot.getPaddingLeft();
+                    touchRight = keyboardRoot.getRight() - keyboardRoot.getPaddingRight();
                 }
             }
             final int touchTop = mKeyboardSwitcher.isShowingMoreKeysPanel() ? 0 : visibleTopY;

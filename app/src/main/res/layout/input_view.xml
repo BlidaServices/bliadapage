@@ -30,6 +30,11 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:orientation="vertical">
+        <LinearLayout
+            android:id="@+id/keyboard_block"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
         <HorizontalScrollView
             android:id="@+id/autofill_inline_strip_scroll"
             android:layout_width="match_parent"
@@ -126,5 +131,6 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
         </FrameLayout>
+        </LinearLayout>
     </LinearLayout>
 </rkr.simplekeyboard.inputmethod.latin.InputView>
