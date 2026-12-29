@@ -110,7 +110,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private int mClipboardDialogTab = 0;
     private int mToolbarPage = 0;
     private int mPendingPrefixKey = 0;
-    private AlertDialog mFKeysDialog;
+    private android.app.Dialog mFKeysDialog;
     private final java.util.ArrayDeque<String> mUndoStack = new java.util.ArrayDeque<>();
     private boolean mDeleteSwipeConsumed = false;
     private boolean mDeleteSwipeActive = false;
@@ -3573,27 +3573,76 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     private void showFKeysDialog() {
         if (mFKeysDialog != null && mFKeysDialog.isShowing()) return;
-        final int foreground = getToolbarForegroundColor();
+        final int colSurface = 0xFF1D1B20;
+        final int colCard = 0xFF2B2930;
+        final int colOnSurface = 0xFFE6E0E9;
+        final int colOnSurfaceVar = 0xFFCAC4D0;
+        final int colPrimary = 0xFFD0BCFF;
+        final float density = getResources().getDisplayMetrics().density;
+
+        final android.widget.LinearLayout root = new android.widget.LinearLayout(this);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+        root.setPadding(dp(14), 0, dp(14), dp(16));
+        final android.graphics.drawable.GradientDrawable sheetBg = new android.graphics.drawable.GradientDrawable();
+        sheetBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        sheetBg.setColor(colSurface);
+        final float r = 28 * density;
+        sheetBg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        root.setBackground(sheetBg);
+
+        final android.view.View handle = new android.view.View(this);
+        final android.graphics.drawable.GradientDrawable handleBg = new android.graphics.drawable.GradientDrawable();
+        handleBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        handleBg.setColor(0x66CAC4D0);
+        handleBg.setCornerRadius(2 * density);
+        handle.setBackground(handleBg);
+        final android.widget.LinearLayout.LayoutParams hlp = new android.widget.LinearLayout.LayoutParams(dp(30), dp(4));
+        hlp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+        hlp.topMargin = dp(10);
+        hlp.bottomMargin = dp(8);
+        root.addView(handle, hlp);
+
+        final android.widget.LinearLayout header = new android.widget.LinearLayout(this);
+        header.setOrientation(android.widget.LinearLayout.VERTICAL);
+        header.setPadding(dp(2), 0, dp(2), dp(8));
+        final android.widget.TextView title = new android.widget.TextView(this);
+        title.setText("F1 - F12");
+        title.setTextColor(colPrimary);
+        title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
+        title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        header.addView(title, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        final android.widget.TextView subtitle = new android.widget.TextView(this);
+        subtitle.setText("اختر مفتاحًا");
+        subtitle.setTextColor(colOnSurfaceVar);
+        subtitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
+        header.addView(subtitle, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(header, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+
         final android.widget.LinearLayout grid = new android.widget.LinearLayout(this);
         grid.setOrientation(android.widget.LinearLayout.VERTICAL);
-        final int pad = dp(10);
-        grid.setPadding(pad, pad, pad, pad);
-        final float density = getResources().getDisplayMetrics().density;
+        root.addView(grid, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        final android.app.Dialog dialog = new android.app.Dialog(new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert));
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        dialog.setContentView(root);
+        dialog.setCanceledOnTouchOutside(true);
+
         int keyNumber = 1;
-        for (int r = 0; r < 3; r++) {
+        for (int rowIdx = 0; rowIdx < 3; rowIdx++) {
             final android.widget.LinearLayout row = new android.widget.LinearLayout(this);
             row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
             for (int c = 0; c < 4; c++, keyNumber++) {
                 final int keyCode = KeyEvent.KEYCODE_F1 + keyNumber - 1;
+                final int shownNumber = keyNumber;
                 final android.widget.TextView key = new android.widget.TextView(this);
-                key.setText("F" + keyNumber);
+                key.setText("F" + shownNumber);
                 key.setGravity(android.view.Gravity.CENTER);
-                key.setTextColor(foreground);
-                key.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
-                key.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                key.setTextColor(colOnSurface);
+                key.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18);
+                key.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
                 key.setIncludeFontPadding(false);
-                key.setPadding(dp(6), dp(12), dp(6), dp(12));
-                key.setBackground(roundedBg(0x33888888, 8, density));
+                key.setClickable(true);
+                key.setBackground(rippleBg(colCard, 0x22FFFFFF, 14, density));
                 key.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(final View v) {
                         if (mFKeysDialog != null) {
@@ -3603,27 +3652,50 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                         sendHardwareKey(keyCode);
                     }
                 });
-                final android.widget.LinearLayout.LayoutParams lp =
-                        new android.widget.LinearLayout.LayoutParams(0,
-                                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                final android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(0,
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT, 1f);
                 final int margin = dp(4);
                 lp.setMargins(margin, margin, margin, margin);
                 row.addView(key, lp);
             }
-            grid.addView(row);
+            grid.addView(row, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         }
-        final AlertDialog.Builder builder = new AlertDialog.Builder(this)
-                .setTitle("F1 - F12")
-                .setView(grid)
-                .setNegativeButton(android.R.string.cancel, null);
-        mFKeysDialog = showImeDialog(builder);
-        final AlertDialog shown = mFKeysDialog;
-        if (shown != null) {
-            shown.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
-                @Override public void onDismiss(final android.content.DialogInterface d) {
-                    if (mFKeysDialog == shown) mFKeysDialog = null;
-                }
-            });
+
+        mFKeysDialog = dialog;
+        final android.app.Dialog shown = dialog;
+        dialog.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
+            @Override public void onDismiss(final android.content.DialogInterface d) {
+                if (mFKeysDialog == shown) mFKeysDialog = null;
+            }
+        });
+        final android.view.Window window = dialog.getWindow();
+        final android.view.Window windowTokenSource = getWindow().getWindow();
+        final android.view.View tokenView = mInputView != null ? mInputView : windowTokenSource != null ? windowTokenSource.getDecorView() : null;
+        if (window != null) {
+            window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0x00000000));
+            window.setGravity(android.view.Gravity.BOTTOM);
+            window.setWindowAnimations(R.style.BottomSheetAnimation);
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            final android.view.WindowManager.LayoutParams lp = window.getAttributes();
+            final android.view.View kv = (mKeyboardSwitcher != null) ? mKeyboardSwitcher.getMainKeyboardView() : null;
+            final int kbHeight = (kv != null && kv.getHeight() > 0) ? kv.getHeight() : dp(260);
+            final int toolbarHeight = (mToolbar != null && mToolbar.getVisibility() == View.VISIBLE && mToolbar.getHeight() > 0) ? mToolbar.getHeight() : 0;
+            lp.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
+            lp.height = kbHeight + toolbarHeight;
+            lp.y = 0;
+            lp.dimAmount = 0.32f;
+            if (tokenView != null && tokenView.getWindowToken() != null) {
+                lp.token = tokenView.getWindowToken();
+                lp.type = android.view.WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG;
+                window.addFlags(android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+            }
+            window.setAttributes(lp);
+        }
+        try {
+            dialog.show();
+        } catch (final RuntimeException e) {
+            Log.w(TAG, "Unable to show F keys sheet", e);
+            mFKeysDialog = null;
         }
     }
 
