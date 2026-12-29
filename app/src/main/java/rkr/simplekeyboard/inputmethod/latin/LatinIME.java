@@ -106,11 +106,11 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private View mSymbolsPanelView;
     private ClipboardPanelHelper mClipboardPanel;
     private View mClipboardPanelView;
-    private DesktopKeysPanelHelper mDesktopKeysPanel;
-    private View mDesktopKeysPanelView;
     private AlertDialog mClipboardDialog;
     private int mClipboardDialogTab = 0;
     private int mToolbarPage = 0;
+    private boolean mCtrlArmed = false;
+    private AlertDialog mFKeysDialog;
     private final java.util.ArrayDeque<String> mUndoStack = new java.util.ArrayDeque<>();
     private boolean mDeleteSwipeConsumed = false;
     private boolean mDeleteSwipeActive = false;
@@ -137,13 +137,17 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     private static final int[] TOOLBAR_BUTTON_IDS = {
             R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut, R.id.toolbar_select_word, R.id.toolbar_undo,
-            R.id.toolbar_email, R.id.toolbar_paste, R.id.toolbar_history, R.id.toolbar_otp, R.id.toolbar_gmail, R.id.toolbar_translate, R.id.toolbar_quran
+            R.id.toolbar_email, R.id.toolbar_paste, R.id.toolbar_history, R.id.toolbar_otp, R.id.toolbar_gmail, R.id.toolbar_translate, R.id.toolbar_quran,
+            R.id.toolbar_esc, R.id.toolbar_ctrl, R.id.toolbar_tab, R.id.toolbar_f
     };
     private static final int[] TOOLBAR_PAGE1_IDS = {
             R.id.toolbar_select_all, R.id.toolbar_copy, R.id.toolbar_cut, R.id.toolbar_select_word, R.id.toolbar_translate, R.id.toolbar_undo, R.id.toolbar_paste, R.id.toolbar_history
     };
     private static final int[] TOOLBAR_PAGE2_IDS = {
             R.id.toolbar_email, R.id.toolbar_otp, R.id.toolbar_gmail, R.id.toolbar_quran
+    };
+    private static final int[] TOOLBAR_PAGE3_IDS = {
+            R.id.toolbar_esc, R.id.toolbar_ctrl, R.id.toolbar_tab, R.id.toolbar_f
     };
 
     public final UIHandler mHandler = new UIHandler(this);
@@ -408,8 +412,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         mSymbolsPanel = null;
         mClipboardPanelView = null;
         mClipboardPanel = null;
-        mDesktopKeysPanelView = null;
-        mDesktopKeysPanel = null;
         super.setInputView(view);
         mInputView = view;
         updateSoftInputWindowLayoutParameters();
@@ -427,7 +429,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             }
             mToolbar = toolbar;
             if (mToolbar instanceof ToolbarPager) {
-                ((ToolbarPager) mToolbar).configure(TOOLBAR_PAGE1_IDS, TOOLBAR_PAGE2_IDS, new ToolbarPager.PageListener() {
+                ((ToolbarPager) mToolbar).configure(TOOLBAR_PAGE1_IDS, TOOLBAR_PAGE2_IDS, TOOLBAR_PAGE3_IDS, new ToolbarPager.PageListener() {
                     @Override public void onPageChanged(final int page) {
                         mToolbarPage = page;
                     }
@@ -766,6 +768,15 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 openGmailInbox();
             } else if (id == R.id.toolbar_quran) {
                 toggleQuranPanel();
+            } else if (id == R.id.toolbar_esc) {
+                sendHardwareKey(KeyEvent.KEYCODE_ESCAPE);
+            } else if (id == R.id.toolbar_ctrl) {
+                mCtrlArmed = !mCtrlArmed;
+                updateToolbarState();
+            } else if (id == R.id.toolbar_tab) {
+                sendHardwareKey(KeyEvent.KEYCODE_TAB);
+            } else if (id == R.id.toolbar_f) {
+                showFKeysDialog();
             }
         }
     };
@@ -954,6 +965,18 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
         final View trAlways = mToolbar.findViewById(R.id.toolbar_translate);
         if (trAlways != null) trAlways.setVisibility(View.VISIBLE);
+        setToolbarTextKeyColor(R.id.toolbar_esc, foreground);
+        setToolbarTextKeyColor(R.id.toolbar_tab, foreground);
+        setToolbarTextKeyColor(R.id.toolbar_f, foreground);
+        setToolbarTextKeyColor(R.id.toolbar_ctrl, mCtrlArmed ? 0xFF4CAF50 : foreground);
+    }
+
+    private void setToolbarTextKeyColor(final int id, final int color) {
+        final View button = mToolbar.findViewById(id);
+        if (button instanceof android.widget.TextView) {
+            ((android.widget.TextView) button).setTextColor(color);
+            button.setAlpha(1.0f);
+        }
     }
 
     private void setToolbarButtonState(final int id, final boolean enabled, final int foreground) {
@@ -2953,7 +2976,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         hideEmojiPanel();
         hideSymbolsPanel();
         hideClipboardPanel();
-        hideDesktopKeysPanel();
         mHandler.onStartInputView(editorInfo, restarting);
     }
 
@@ -2962,7 +2984,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         hideEmojiPanel();
         hideSymbolsPanel();
         hideClipboardPanel();
-        hideDesktopKeysPanel();
         mInputLogic.clearCaches();
         mRichImm.resetSubtypeCycleOrder();
         mHandler.onFinishInputView(finishingInput);
@@ -3112,7 +3133,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         hideEmojiPanel();
         hideSymbolsPanel();
         hideClipboardPanel();
-        hideDesktopKeysPanel();
         if (mQuranModeEnabled || mQuranSuggestDialog != null) {
             hideQuranSuggestions();
             mQuranModeEnabled = false;
@@ -3158,6 +3178,11 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     private void resetToolbarToFirstPage() {
         mToolbarPage = 0;
+        mCtrlArmed = false;
+        if (mFKeysDialog != null && mFKeysDialog.isShowing()) {
+            try { mFKeysDialog.dismiss(); } catch (Throwable ignored) {}
+        }
+        mFKeysDialog = null;
         if (mToolbar instanceof ToolbarPager) {
             try { ((ToolbarPager) mToolbar).setPage(0, false); } catch (Throwable ignored) {}
         }
@@ -3454,11 +3479,123 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         return codePoint;
     }
 
+    private void sendHardwareKey(final int keyCode) {
+        sendHardwareKey(keyCode, 0);
+    }
+
+    private void sendHardwareKey(final int keyCode, final int extraMetaState) {
+        final InputConnection ic = getCurrentInputConnection();
+        final boolean ctrl = mCtrlArmed;
+        mCtrlArmed = false;
+        if (ic == null) {
+            updateToolbarState();
+            return;
+        }
+        final int flags = KeyEvent.FLAG_SOFT_KEYBOARD | KeyEvent.FLAG_KEEP_TOUCH_MODE;
+        final long eventTime = android.os.SystemClock.uptimeMillis();
+        if (ctrl) {
+            ic.sendKeyEvent(new KeyEvent(eventTime, eventTime, KeyEvent.ACTION_DOWN,
+                    KeyEvent.KEYCODE_CTRL_LEFT, 0, 0, android.view.KeyCharacterMap.VIRTUAL_KEYBOARD,
+                    0, flags));
+        }
+        final int metaState = extraMetaState
+                | (ctrl ? (KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON) : 0);
+        ic.sendKeyEvent(new KeyEvent(eventTime, eventTime, KeyEvent.ACTION_DOWN, keyCode, 0,
+                metaState, android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags));
+        ic.sendKeyEvent(new KeyEvent(android.os.SystemClock.uptimeMillis(), eventTime,
+                KeyEvent.ACTION_UP, keyCode, 0, metaState,
+                android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags));
+        if (ctrl) {
+            ic.sendKeyEvent(new KeyEvent(android.os.SystemClock.uptimeMillis(), eventTime,
+                    KeyEvent.ACTION_UP, KeyEvent.KEYCODE_CTRL_LEFT, 0, 0,
+                    android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags));
+        }
+        if (mInputLogic != null) mInputLogic.reloadTextCache();
+        updateToolbarState();
+    }
+
+    private boolean sendCtrlCombo(final int codePoint) {
+        if (!mCtrlArmed) return false;
+        try {
+            final KeyEvent[] events = android.view.KeyCharacterMap
+                    .load(android.view.KeyCharacterMap.VIRTUAL_KEYBOARD)
+                    .getEvents(new char[]{(char) codePoint});
+            if (events != null && events.length > 0
+                    && events[0].getKeyCode() != KeyEvent.KEYCODE_UNKNOWN) {
+                sendHardwareKey(events[0].getKeyCode(), events[0].getMetaState());
+                return true;
+            }
+        } catch (final Throwable ignored) {
+        }
+        mCtrlArmed = false;
+        updateToolbarState();
+        return false;
+    }
+
+    private void showFKeysDialog() {
+        if (mFKeysDialog != null && mFKeysDialog.isShowing()) return;
+        final int foreground = getToolbarForegroundColor();
+        final android.widget.LinearLayout grid = new android.widget.LinearLayout(this);
+        grid.setOrientation(android.widget.LinearLayout.VERTICAL);
+        final int pad = dp(10);
+        grid.setPadding(pad, pad, pad, pad);
+        final float density = getResources().getDisplayMetrics().density;
+        int keyNumber = 1;
+        for (int r = 0; r < 3; r++) {
+            final android.widget.LinearLayout row = new android.widget.LinearLayout(this);
+            row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            for (int c = 0; c < 4; c++, keyNumber++) {
+                final int keyCode = KeyEvent.KEYCODE_F1 + keyNumber - 1;
+                final android.widget.TextView key = new android.widget.TextView(this);
+                key.setText("F" + keyNumber);
+                key.setGravity(android.view.Gravity.CENTER);
+                key.setTextColor(foreground);
+                key.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
+                key.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                key.setIncludeFontPadding(false);
+                key.setPadding(dp(6), dp(12), dp(6), dp(12));
+                key.setBackground(roundedBg(0x33888888, 8, density));
+                key.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(final View v) {
+                        if (mFKeysDialog != null) {
+                            try { mFKeysDialog.dismiss(); } catch (Throwable ignored) {}
+                            mFKeysDialog = null;
+                        }
+                        sendHardwareKey(keyCode);
+                    }
+                });
+                final android.widget.LinearLayout.LayoutParams lp =
+                        new android.widget.LinearLayout.LayoutParams(0,
+                                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                final int margin = dp(4);
+                lp.setMargins(margin, margin, margin, margin);
+                row.addView(key, lp);
+            }
+            grid.addView(row);
+        }
+        final AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle("F1 - F12")
+                .setView(grid)
+                .setNegativeButton(android.R.string.cancel, null);
+        mFKeysDialog = showImeDialog(builder);
+        final AlertDialog shown = mFKeysDialog;
+        if (shown != null) {
+            shown.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
+                @Override public void onDismiss(final android.content.DialogInterface d) {
+                    if (mFKeysDialog == shown) mFKeysDialog = null;
+                }
+            });
+        }
+    }
+
     // Implementation of {@link KeyboardActionListener}.
     @Override
     public void onCodeInput(final int codePoint, final int x, final int y,
             final boolean isKeyRepeat) {
         final int remapped = remapBracketForArabic(getCodePointForKeyboard(codePoint));
+        if (mCtrlArmed && remapped > 0 && sendCtrlCombo(remapped)) {
+            return;
+        }
         if (remapped >= 0) {
             try {
                 final String style = rkr.simplekeyboard.inputmethod.latin.settings.Settings.readTextStyle(
@@ -3695,93 +3832,11 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         dialog.show();
     }
 
-    public void showDesktopKeysPanel() {
-        if (mInputView == null) return;
-        try {
-            hideEmojiPanel();
-            hideSymbolsPanel();
-            hideClipboardPanel();
-            if (mDesktopKeysPanel == null) {
-                mDesktopKeysPanel = new DesktopKeysPanelHelper(this, new DesktopKeysPanelHelper.Listener() {
-                    @Override public void onDesktopKey(final int keyCode) {
-                        sendDesktopKey(keyCode);
-                    }
-                    @Override public void onClose() {
-                        hideDesktopKeysPanel();
-                    }
-                });
-            }
-            final View keyboardView = mKeyboardSwitcher.getMainKeyboardView();
-            final android.view.ViewGroup container = keyboardView != null ? (android.view.ViewGroup) keyboardView.getParent() : null;
-            if (container == null) return;
-            final int panelHeight = keyboardView.getHeight() > 0 ? keyboardView.getHeight() : dp(260);
-            if (mDesktopKeysPanelView == null) {
-                mDesktopKeysPanelView = mDesktopKeysPanel.getView();
-                container.addView(mDesktopKeysPanelView);
-            } else if (mDesktopKeysPanelView.getParent() != container) {
-                if (mDesktopKeysPanelView.getParent() instanceof android.view.ViewGroup) {
-                    ((android.view.ViewGroup) mDesktopKeysPanelView.getParent()).removeView(mDesktopKeysPanelView);
-                }
-                container.addView(mDesktopKeysPanelView);
-            }
-            mDesktopKeysPanelView.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
-                    android.view.ViewGroup.LayoutParams.MATCH_PARENT, panelHeight));
-            if (keyboardView != null) keyboardView.setVisibility(View.GONE);
-            mDesktopKeysPanelView.setVisibility(View.VISIBLE);
-            final int themeId = KeyboardTheme.getKeyboardTheme(this).mThemeId;
-            final int panelBg;
-            final int fg;
-            if (themeId == KeyboardTheme.THEME_ID_LIGHT || themeId == KeyboardTheme.THEME_ID_LIGHT_BORDER) {
-                panelBg = getResources().getColor(R.color.background_lxx_light);
-                fg = getResources().getColor(R.color.key_text_color_lxx_light);
-            } else if (themeId == KeyboardTheme.THEME_ID_SYSTEM || themeId == KeyboardTheme.THEME_ID_SYSTEM_BORDER) {
-                panelBg = getResources().getColor(R.color.background_lxx_system);
-                fg = getResources().getColor(R.color.key_text_color_lxx_system);
-            } else {
-                panelBg = getResources().getColor(R.color.background_lxx_dark);
-                fg = getResources().getColor(R.color.key_text_color_lxx_dark);
-            }
-            mDesktopKeysPanel.setColors(panelBg, fg);
-        } catch (final Throwable t) {
-            Log.w(TAG, "Unable to show desktop keys panel", t);
-        }
-    }
-
-    public void hideDesktopKeysPanel() {
-        try {
-            if (mDesktopKeysPanelView != null) mDesktopKeysPanelView.setVisibility(View.GONE);
-            final View keyboardView = mKeyboardSwitcher == null ? null : mKeyboardSwitcher.getMainKeyboardView();
-            if (keyboardView != null
-                    && (mEmojiPanelView == null || mEmojiPanelView.getVisibility() != View.VISIBLE)
-                    && (mSymbolsPanelView == null || mSymbolsPanelView.getVisibility() != View.VISIBLE)
-                    && (mClipboardPanelView == null || mClipboardPanelView.getVisibility() != View.VISIBLE)) {
-                keyboardView.setVisibility(View.VISIBLE);
-            }
-        } catch (final Throwable t) {
-            Log.w(TAG, "Unable to hide desktop keys panel", t);
-        }
-    }
-
-    private void sendDesktopKey(final int keyCode) {
-        final InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
-        final long eventTime = android.os.SystemClock.uptimeMillis();
-        final int flags = KeyEvent.FLAG_SOFT_KEYBOARD | KeyEvent.FLAG_KEEP_TOUCH_MODE;
-        ic.sendKeyEvent(new KeyEvent(eventTime, eventTime, KeyEvent.ACTION_DOWN, keyCode, 0, 0,
-                android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags));
-        ic.sendKeyEvent(new KeyEvent(android.os.SystemClock.uptimeMillis(), eventTime,
-                KeyEvent.ACTION_UP, keyCode, 0, 0, android.view.KeyCharacterMap.VIRTUAL_KEYBOARD,
-                0, flags));
-        if (mInputLogic != null) mInputLogic.reloadTextCache();
-        updateToolbarState();
-    }
-
     public void showEmojiPanel() {
         if (mInputView == null) return;
         try {
             hideSymbolsPanel();
             hideClipboardPanel();
-            hideDesktopKeysPanel();
             if (mEmojiPanel == null) {
                 mEmojiPanel = new EmojiPanelHelper(this, new EmojiPanelHelper.Listener() {
                     @Override public void onEmoji(final String emoji) {
@@ -3874,8 +3929,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         try {
             final View keyboardView = mKeyboardSwitcher == null ? null : mKeyboardSwitcher.getMainKeyboardView();
             if (keyboardView != null && (mSymbolsPanelView == null || mSymbolsPanelView.getVisibility() != View.VISIBLE)
-                    && (mClipboardPanelView == null || mClipboardPanelView.getVisibility() != View.VISIBLE)
-                    && (mDesktopKeysPanelView == null || mDesktopKeysPanelView.getVisibility() != View.VISIBLE)) keyboardView.setVisibility(View.VISIBLE);
+                    && (mClipboardPanelView == null || mClipboardPanelView.getVisibility() != View.VISIBLE)) keyboardView.setVisibility(View.VISIBLE);
             if (mEmojiPanelView != null) mEmojiPanelView.setVisibility(View.GONE);
             hideEmojiToolbar();
         } catch (final Throwable t) {
@@ -3888,7 +3942,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         try {
             hideEmojiPanel();
             hideClipboardPanel();
-            hideDesktopKeysPanel();
             if (mSymbolsPanel == null) {
                 mSymbolsPanel = new SymbolsPanelHelper(this, new SymbolsPanelHelper.Listener() {
                     @Override public void onSymbol(final String symbol) {
@@ -3962,8 +4015,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             if (mSymbolsPanelView != null) mSymbolsPanelView.setVisibility(View.GONE);
             final View keyboardView = mKeyboardSwitcher == null ? null : mKeyboardSwitcher.getMainKeyboardView();
             if (keyboardView != null && (mEmojiPanelView == null || mEmojiPanelView.getVisibility() != View.VISIBLE)
-                    && (mClipboardPanelView == null || mClipboardPanelView.getVisibility() != View.VISIBLE)
-                    && (mDesktopKeysPanelView == null || mDesktopKeysPanelView.getVisibility() != View.VISIBLE)) {
+                    && (mClipboardPanelView == null || mClipboardPanelView.getVisibility() != View.VISIBLE)) {
                 keyboardView.setVisibility(View.VISIBLE);
             }
             hideEmojiToolbar();
@@ -4334,7 +4386,6 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         try {
             hideEmojiPanel();
             hideSymbolsPanel();
-            hideDesktopKeysPanel();
             if (mClipboardPanel == null) {
                 mClipboardPanel = new ClipboardPanelHelper(this, new ClipboardPanelHelper.Listener() {
                     @Override public void onPaste(final String text) {
@@ -4400,8 +4451,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             final View keyboardView = mKeyboardSwitcher == null ? null : mKeyboardSwitcher.getMainKeyboardView();
             if (keyboardView != null
                     && (mEmojiPanelView == null || mEmojiPanelView.getVisibility() != View.VISIBLE)
-                    && (mSymbolsPanelView == null || mSymbolsPanelView.getVisibility() != View.VISIBLE)
-                    && (mDesktopKeysPanelView == null || mDesktopKeysPanelView.getVisibility() != View.VISIBLE)) {
+                    && (mSymbolsPanelView == null || mSymbolsPanelView.getVisibility() != View.VISIBLE)) {
                 keyboardView.setVisibility(View.VISIBLE);
             }
         } catch (final Throwable t) {

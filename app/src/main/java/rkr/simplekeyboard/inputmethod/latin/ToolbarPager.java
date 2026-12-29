@@ -24,6 +24,7 @@ public final class ToolbarPager extends ViewGroup {
 
     private int[] mPage1Ids = new int[0];
     private int[] mPage2Ids = new int[0];
+    private int[] mPage3Ids = new int[0];
     private PageListener mListener;
     private final int mTouchSlop;
     private final int mMinFlingVelocity;
@@ -43,9 +44,11 @@ public final class ToolbarPager extends ViewGroup {
         setClipChildren(true);
     }
 
-    public void configure(final int[] page1Ids, final int[] page2Ids, final PageListener listener) {
+    public void configure(final int[] page1Ids, final int[] page2Ids, final int[] page3Ids,
+            final PageListener listener) {
         mPage1Ids = page1Ids != null ? page1Ids : new int[0];
         mPage2Ids = page2Ids != null ? page2Ids : new int[0];
+        mPage3Ids = page3Ids != null ? page3Ids : new int[0];
         mListener = listener;
         requestLayout();
     }
@@ -55,7 +58,7 @@ public final class ToolbarPager extends ViewGroup {
     }
 
     public void setPage(final int page, final boolean animate) {
-        final int target = Math.max(0, Math.min(1, page));
+        final int target = Math.max(0, Math.min(2, page));
         if (animate) {
             animateToPage(target, 0f);
         } else {
@@ -81,6 +84,7 @@ public final class ToolbarPager extends ViewGroup {
         final int id = c.getId();
         for (final int pid : mPage1Ids) if (pid == id) return 0;
         for (final int pid : mPage2Ids) if (pid == id) return 1;
+        for (final int pid : mPage3Ids) if (pid == id) return 2;
         return -1;
     }
 
@@ -96,7 +100,7 @@ public final class ToolbarPager extends ViewGroup {
     }
 
     private void setOffset(final float offset) {
-        mOffset = Math.max(0f, Math.min(pageWidth(), offset));
+        mOffset = Math.max(0f, Math.min(pageWidth() * 2f, offset));
         applyTranslations();
     }
 
@@ -106,7 +110,7 @@ public final class ToolbarPager extends ViewGroup {
         final int height = MeasureSpec.getSize(heightMeasureSpec);
         setMeasuredDimension(width, height);
         final boolean single = hasTabs();
-        int count1 = 0, count2 = 0, countAll = 0;
+        int count1 = 0, count2 = 0, count3 = 0, countAll = 0;
         for (int i = 0; i < getChildCount(); i++) {
             final View c = getChildAt(i);
             if (c == null || c.getVisibility() == View.GONE) continue;
@@ -114,6 +118,7 @@ public final class ToolbarPager extends ViewGroup {
             final int page = pageOf(c);
             if (page == 0) count1++;
             else if (page == 1) count2++;
+            else if (page == 2) count3++;
             else countAll++;
         }
         for (int i = 0; i < getChildCount(); i++) {
@@ -126,6 +131,7 @@ public final class ToolbarPager extends ViewGroup {
                 final int page = pageOf(c);
                 if (page == 0) w = Math.max(1, width / Math.max(1, count1));
                 else if (page == 1) w = Math.max(1, width / Math.max(1, count2));
+                else if (page == 2) w = Math.max(1, width / Math.max(1, count3));
                 else w = Math.max(1, width / Math.max(1, countAll));
             }
             c.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
@@ -151,7 +157,7 @@ public final class ToolbarPager extends ViewGroup {
             applyTranslations();
             return;
         }
-        int x1 = 0, x2 = width;
+        int x1 = 0, x2 = width, x3 = width * 2;
         for (int i = 0; i < getChildCount(); i++) {
             final View c = getChildAt(i);
             if (c == null || c.getVisibility() == View.GONE) continue;
@@ -163,6 +169,9 @@ public final class ToolbarPager extends ViewGroup {
             } else if (page == 1) {
                 c.layout(x2, 0, x2 + cw, height);
                 x2 += cw;
+            } else if (page == 2) {
+                c.layout(x3, 0, x3 + cw, height);
+                x3 += cw;
             } else {
                 c.layout(x1, 0, x1 + cw, height);
                 x1 += cw;
@@ -171,7 +180,7 @@ public final class ToolbarPager extends ViewGroup {
         if (changed && mAnimator == null && !mDragging) {
             mOffset = mPage * width;
         }
-        mOffset = Math.max(0f, Math.min(width, mOffset));
+        mOffset = Math.max(0f, Math.min(width * 2f, mOffset));
         applyTranslations();
     }
 
@@ -242,7 +251,7 @@ public final class ToolbarPager extends ViewGroup {
             } else {
                 target = Math.round(mOffset / width);
             }
-            target = Math.max(0, Math.min(1, target));
+            target = Math.max(0, Math.min(2, target));
             animateToPage(target, vx);
             return true;
         }

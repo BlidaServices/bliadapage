@@ -14,4 +14,8 @@
     <string name="translation_settings_title">الترجمة</string>
     <string name="translation_settings_summary">مفتاح API لـ Gemini / DeepL / Groq</string>
     <string name="toolbar_quran">بحث القرآن</string>
+    <string name="toolbar_key_esc">Esc</string>
+    <string name="toolbar_key_ctrl">Ctrl</string>
+    <string name="toolbar_key_tab">Tab</string>
+    <string name="toolbar_key_f">F</string>
 </resources>
