@@ -58,6 +58,7 @@ public final class KeyboardCodesSet {
         "key_emoji",
         "key_text_style",
         "key_symbols",
+        "key_desktop_keys",
     };
 
     private static final int[] DEFAULT = {
@@ -81,6 +82,7 @@ public final class KeyboardCodesSet {
         Constants.CODE_EMOJI,
         Constants.CODE_TEXT_STYLE,
         Constants.CODE_SYMBOLS,
+        Constants.CODE_DESKTOP_KEYS,
     };
 
     static {

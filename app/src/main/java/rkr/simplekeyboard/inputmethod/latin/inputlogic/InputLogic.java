@@ -209,6 +209,9 @@ public final class InputLogic {
             case Constants.CODE_SYMBOLS:
                 mLatinIME.showSymbolsPanel();
                 break;
+            case Constants.CODE_DESKTOP_KEYS:
+                mLatinIME.showDesktopKeysPanel();
+                break;
             case Constants.CODE_PASTE:
                 mConnection.pasteClipboard();
                 break;
