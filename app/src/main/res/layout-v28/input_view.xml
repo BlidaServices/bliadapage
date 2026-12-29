@@ -111,6 +111,22 @@
                 style="@style/KeyboardToolbarButton"
                 android:src="@drawable/ic_material_quran_allah"
                 android:contentDescription="@string/toolbar_quran" />
+            <TextView
+                android:id="@+id/toolbar_esc"
+                style="@style/KeyboardToolbarTextButton"
+                android:text="@string/toolbar_key_esc" />
+            <TextView
+                android:id="@+id/toolbar_ctrl"
+                style="@style/KeyboardToolbarTextButton"
+                android:text="@string/toolbar_key_ctrl" />
+            <TextView
+                android:id="@+id/toolbar_tab"
+                style="@style/KeyboardToolbarTextButton"
+                android:text="@string/toolbar_key_tab" />
+            <TextView
+                android:id="@+id/toolbar_f"
+                style="@style/KeyboardToolbarTextButton"
+                android:text="@string/toolbar_key_f" />
         </rkr.simplekeyboard.inputmethod.latin.ToolbarPager>
         <rkr.simplekeyboard.inputmethod.keyboard.MainKeyboardView
             android:id="@+id/keyboard_view"

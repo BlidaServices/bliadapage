@@ -109,7 +109,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private AlertDialog mClipboardDialog;
     private int mClipboardDialogTab = 0;
     private int mToolbarPage = 0;
-    private boolean mCtrlArmed = false;
+    private int mPendingPrefixKey = 0;
     private AlertDialog mFKeysDialog;
     private final java.util.ArrayDeque<String> mUndoStack = new java.util.ArrayDeque<>();
     private boolean mDeleteSwipeConsumed = false;
@@ -769,12 +769,11 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             } else if (id == R.id.toolbar_quran) {
                 toggleQuranPanel();
             } else if (id == R.id.toolbar_esc) {
-                sendHardwareKey(KeyEvent.KEYCODE_ESCAPE);
+                togglePrefixKey(KeyEvent.KEYCODE_ESCAPE);
             } else if (id == R.id.toolbar_ctrl) {
-                mCtrlArmed = !mCtrlArmed;
-                updateToolbarState();
+                togglePrefixKey(KeyEvent.KEYCODE_CTRL_LEFT);
             } else if (id == R.id.toolbar_tab) {
-                sendHardwareKey(KeyEvent.KEYCODE_TAB);
+                togglePrefixKey(KeyEvent.KEYCODE_TAB);
             } else if (id == R.id.toolbar_f) {
                 showFKeysDialog();
             }
@@ -965,10 +964,14 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
         final View trAlways = mToolbar.findViewById(R.id.toolbar_translate);
         if (trAlways != null) trAlways.setVisibility(View.VISIBLE);
-        setToolbarTextKeyColor(R.id.toolbar_esc, foreground);
-        setToolbarTextKeyColor(R.id.toolbar_tab, foreground);
+        final int activePrefixColor = 0xFF4CAF50;
+        setToolbarTextKeyColor(R.id.toolbar_esc,
+                mPendingPrefixKey == KeyEvent.KEYCODE_ESCAPE ? activePrefixColor : foreground);
+        setToolbarTextKeyColor(R.id.toolbar_tab,
+                mPendingPrefixKey == KeyEvent.KEYCODE_TAB ? activePrefixColor : foreground);
+        setToolbarTextKeyColor(R.id.toolbar_ctrl,
+                mPendingPrefixKey == KeyEvent.KEYCODE_CTRL_LEFT ? activePrefixColor : foreground);
         setToolbarTextKeyColor(R.id.toolbar_f, foreground);
-        setToolbarTextKeyColor(R.id.toolbar_ctrl, mCtrlArmed ? 0xFF4CAF50 : foreground);
     }
 
     private void setToolbarTextKeyColor(final int id, final int color) {
@@ -3178,7 +3181,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     private void resetToolbarToFirstPage() {
         mToolbarPage = 0;
-        mCtrlArmed = false;
+        mPendingPrefixKey = 0;
         if (mFKeysDialog != null && mFKeysDialog.isShowing()) {
             try { mFKeysDialog.dismiss(); } catch (Throwable ignored) {}
         }
@@ -3479,56 +3482,92 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         return codePoint;
     }
 
+    private void togglePrefixKey(final int keyCode) {
+        final boolean wasActive = mPendingPrefixKey == keyCode;
+        mPendingPrefixKey = 0;
+        if (wasActive) {
+            // Tapping the already active key again sends it by itself.
+            sendHardwareKey(keyCode);
+        } else {
+            mPendingPrefixKey = keyCode;
+            updateToolbarState();
+        }
+    }
+
     private void sendHardwareKey(final int keyCode) {
         sendHardwareKey(keyCode, 0);
     }
 
     private void sendHardwareKey(final int keyCode, final int extraMetaState) {
         final InputConnection ic = getCurrentInputConnection();
-        final boolean ctrl = mCtrlArmed;
-        mCtrlArmed = false;
+        final int prefix = mPendingPrefixKey;
+        mPendingPrefixKey = 0;
         if (ic == null) {
             updateToolbarState();
             return;
         }
         final int flags = KeyEvent.FLAG_SOFT_KEYBOARD | KeyEvent.FLAG_KEEP_TOUCH_MODE;
-        final long eventTime = android.os.SystemClock.uptimeMillis();
-        if (ctrl) {
-            ic.sendKeyEvent(new KeyEvent(eventTime, eventTime, KeyEvent.ACTION_DOWN,
-                    KeyEvent.KEYCODE_CTRL_LEFT, 0, 0, android.view.KeyCharacterMap.VIRTUAL_KEYBOARD,
-                    0, flags));
+        final int virtualKeyboard = android.view.KeyCharacterMap.VIRTUAL_KEYBOARD;
+        if (prefix == KeyEvent.KEYCODE_CTRL_LEFT) {
+            ic.sendKeyEvent(new KeyEvent(android.os.SystemClock.uptimeMillis(),
+                    android.os.SystemClock.uptimeMillis(), KeyEvent.ACTION_DOWN,
+                    KeyEvent.KEYCODE_CTRL_LEFT, 0, 0, virtualKeyboard, 0, flags));
+        } else if (prefix == KeyEvent.KEYCODE_ESCAPE || prefix == KeyEvent.KEYCODE_TAB) {
+            final long t = android.os.SystemClock.uptimeMillis();
+            ic.sendKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_DOWN, prefix, 0, 0,
+                    virtualKeyboard, 0, flags));
+            ic.sendKeyEvent(new KeyEvent(android.os.SystemClock.uptimeMillis(), t,
+                    KeyEvent.ACTION_UP, prefix, 0, 0, virtualKeyboard, 0, flags));
         }
-        final int metaState = extraMetaState
-                | (ctrl ? (KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON) : 0);
-        ic.sendKeyEvent(new KeyEvent(eventTime, eventTime, KeyEvent.ACTION_DOWN, keyCode, 0,
-                metaState, android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags));
-        ic.sendKeyEvent(new KeyEvent(android.os.SystemClock.uptimeMillis(), eventTime,
-                KeyEvent.ACTION_UP, keyCode, 0, metaState,
-                android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags));
-        if (ctrl) {
-            ic.sendKeyEvent(new KeyEvent(android.os.SystemClock.uptimeMillis(), eventTime,
+        int metaState = extraMetaState;
+        if (prefix == KeyEvent.KEYCODE_CTRL_LEFT) {
+            metaState |= KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON;
+        }
+        final long downTime = android.os.SystemClock.uptimeMillis();
+        ic.sendKeyEvent(new KeyEvent(downTime, downTime, KeyEvent.ACTION_DOWN, keyCode, 0,
+                metaState, virtualKeyboard, 0, flags));
+        ic.sendKeyEvent(new KeyEvent(android.os.SystemClock.uptimeMillis(), downTime,
+                KeyEvent.ACTION_UP, keyCode, 0, metaState, virtualKeyboard, 0, flags));
+        if (prefix == KeyEvent.KEYCODE_CTRL_LEFT) {
+            ic.sendKeyEvent(new KeyEvent(android.os.SystemClock.uptimeMillis(), downTime,
                     KeyEvent.ACTION_UP, KeyEvent.KEYCODE_CTRL_LEFT, 0, 0,
-                    android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags));
+                    virtualKeyboard, 0, flags));
         }
         if (mInputLogic != null) mInputLogic.reloadTextCache();
         updateToolbarState();
     }
 
-    private boolean sendCtrlCombo(final int codePoint) {
-        if (!mCtrlArmed) return false;
-        try {
-            final KeyEvent[] events = android.view.KeyCharacterMap
-                    .load(android.view.KeyCharacterMap.VIRTUAL_KEYBOARD)
-                    .getEvents(new char[]{(char) codePoint});
-            if (events != null && events.length > 0
-                    && events[0].getKeyCode() != KeyEvent.KEYCODE_UNKNOWN) {
-                sendHardwareKey(events[0].getKeyCode(), events[0].getMetaState());
-                return true;
+    private boolean handlePendingPrefixCode(final int codePoint) {
+        if (mPendingPrefixKey == 0) return false;
+        int keyCode = 0;
+        int metaState = 0;
+        if (codePoint > 0) {
+            try {
+                final KeyEvent[] events = android.view.KeyCharacterMap
+                        .load(android.view.KeyCharacterMap.VIRTUAL_KEYBOARD)
+                        .getEvents(new char[]{(char) codePoint});
+                if (events != null && events.length > 0
+                        && events[0].getKeyCode() != KeyEvent.KEYCODE_UNKNOWN) {
+                    keyCode = events[0].getKeyCode();
+                    metaState = events[0].getMetaState();
+                }
+            } catch (final Throwable ignored) {
             }
-        } catch (final Throwable ignored) {
+        } else if (codePoint == Constants.CODE_DELETE) {
+            keyCode = KeyEvent.KEYCODE_DEL;
         }
-        mCtrlArmed = false;
-        updateToolbarState();
+        if (keyCode != 0) {
+            sendHardwareKey(keyCode, metaState);
+            return true;
+        }
+        // Character cannot be mapped to a hardware key: apply Esc/Tab alone, ignore Ctrl.
+        final int prefix = mPendingPrefixKey;
+        mPendingPrefixKey = 0;
+        if (prefix == KeyEvent.KEYCODE_ESCAPE || prefix == KeyEvent.KEYCODE_TAB) {
+            sendHardwareKey(prefix);
+        } else {
+            updateToolbarState();
+        }
         return false;
     }
 
@@ -3593,7 +3632,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     public void onCodeInput(final int codePoint, final int x, final int y,
             final boolean isKeyRepeat) {
         final int remapped = remapBracketForArabic(getCodePointForKeyboard(codePoint));
-        if (mCtrlArmed && remapped > 0 && sendCtrlCombo(remapped)) {
+        if (mPendingPrefixKey != 0 && handlePendingPrefixCode(remapped)) {
             return;
         }
         if (remapped >= 0) {
